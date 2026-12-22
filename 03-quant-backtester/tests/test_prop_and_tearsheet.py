@@ -2,6 +2,7 @@
 
 from datetime import date
 from pathlib import Path
+import numpy as np
 import pytest
 import pandas as pd
 
@@ -14,6 +15,8 @@ from quant_lab.validation.metrics import build_daily_returns_from_trades, comput
 from quant_lab.validation.prop_simulator import (
     PropSimSummary,
     PropSimulator,
+    _DayPool,
+    _build_day_pool,
     check_daily_dd_breach,
     update_eod_trailing_floor,
 )
@@ -227,14 +230,25 @@ def test_prop_simulator_on_real_leonqt22_and_tearsheet_generation(tmp_path: Path
 
     html_text = html_path.read_text(encoding="utf-8")
     md_text = md_path.read_text(encoding="utf-8")
+    expected_pf = f"{metrics['profit_factor']:.2f}"
     for content in (html_text, md_text):
         for gate_id in ("G1", "G2", "G3", "G4", "G5", "G6", "G7"):
             assert gate_id in content
+        assert "FORBIDDEN" in content
+        assert "G7 Multi-Year Check:" in content and "ATTRIBUTION" in content
+        assert "G7 Multi-Year Check: FAIL" not in content
+        assert "36" in content
+        assert expected_pf in content
         assert "A+" in content
         assert "NY_AM" in content or "NY AM" in content
         assert "NY_PM" in content or "NY PM" in content
         assert "0.25%" in content
         assert "2.00%" in content or "2.0%" in content
+        assert "max_sl_points" in content
+        assert "1.52" in content
+    assert "Parameter Plateau Heatmap" in html_text
+    assert "G7 Multi-Year Check: <strong>ATTRIBUTION</strong>" in html_text
+    assert "(G7 Multi-Year Check: ATTRIBUTION)" in md_text
 
 
 def test_evaluate_promotion_gates_matrix() -> None:
@@ -347,6 +361,86 @@ def test_evaluate_promotion_gates_matrix() -> None:
         "IS", neg_aplus, pass_prop, stress2x_pf=1.20
     )["G1"]["status"] == "FAIL"
 
+    # None max_year_r_share does not raise TypeError and formats as N/A
+    none_share_is = evaluate_promotion_gates(
+        "IS",
+        base_metrics,
+        pass_prop,
+        stress2x_pf=1.20,
+        regimes={"max_year_r_share": None, "passes_g7": False},
+    )
+    assert none_share_is["G7"]["status"] == "FAIL"
+    assert none_share_is["G7"]["actual"] == "N/A"
+    none_share_wf = evaluate_promotion_gates(
+        "WF",
+        base_metrics,
+        pass_prop,
+        stress2x_pf=1.20,
+        regimes={"max_year_r_share": None, "passes_g7": False},
+    )
+    assert none_share_wf["G7"]["status"] == "ATTRIBUTION"
+    assert none_share_wf["G7"]["actual"] == "N/A"
+
+
+class _SequentialDayRng:
+    def __init__(self, day_sequence: list[int]) -> None:
+        self._seq = day_sequence
+        self._idx = 0
+
+    def integers(self, low: int, high: int, size: int) -> np.ndarray:
+        val = self._seq[self._idx]
+        self._idx += 1
+        return np.full(size, val, dtype=np.int64)
+
+
+def test_vectorized_funded_trailing_lock_static_dd_and_flat_day_padding() -> None:
+    # (a) Vectorized _simulate_funded +6% EOD trailing lock:
+    #     Day 1: +7% (107k -> hwm=107k, floor locks at 100k)
+    #     Day 2: -3% (104k), Day 3: -3% (101k) -> survives (above 100k, each day < 4% daily DD)
+    survive_pool = _DayPool(
+        day_pnl_r=np.array([[7.0], [-3.0], [-3.0]], dtype=np.float64),
+        day_mae_r=np.array([[0.0], [3.0], [3.0]], dtype=np.float64),
+        day_active=np.array([[True], [True], [True]], dtype=bool),
+    )
+    sim_surv = PropSimulator(PropConfig(n_simulations=10, funded_horizon_days=3, seed=1))
+    blowup_surv, med_ret_surv = sim_surv._simulate_funded(
+        survive_pool, 1.0, 0.0, _SequentialDayRng([0, 1, 2])  # type: ignore[arg-type]
+    )
+    assert blowup_surv == 0.0
+    assert med_ret_surv == pytest.approx(1.0)
+
+    #     Day 4: -1.5% (99.5k <= 100k locked floor, even though < 4% daily DD and > 94k initial floor)
+    breach_pool = _DayPool(
+        day_pnl_r=np.array([[7.0], [-3.0], [-3.0], [-1.5]], dtype=np.float64),
+        day_mae_r=np.array([[0.0], [3.0], [3.0], [1.5]], dtype=np.float64),
+        day_active=np.array([[True], [True], [True], [True]], dtype=bool),
+    )
+    sim_breach = PropSimulator(PropConfig(n_simulations=10, funded_horizon_days=4, seed=1))
+    blowup_breach, med_ret_breach = sim_breach._simulate_funded(
+        breach_pool, 1.0, 0.0, _SequentialDayRng([0, 1, 2, 3])  # type: ignore[arg-type]
+    )
+    assert blowup_breach == 1.0
+    assert med_ret_breach == pytest.approx(-0.5)
+
+    # (b) static_max_dd_pct (8%) breached independently of daily_dd_pct (4%):
+    #     Three consecutive -3% days = -9% total (never hits -4% intraday/daily DD).
+    static_dd_trades = [_make_trade(i, i, -3.0, mae_pts=60.0, sl_points=20.0) for i in range(3)]
+    static_res = PropSimulator(
+        PropConfig(n_simulations=50, daily_dd_pct=4.0, static_max_dd_pct=8.0, seed=42)
+    ).simulate_from_trades(
+        static_dd_trades, risk_pcts=(1.0,), cost_jitter_r=0.0, max_challenge_days=20
+    )[0]
+    assert static_res.blowup_rate == 1.0
+    assert static_res.combined_pass_rate == 0.0
+
+    # (c) Flat-weekday padding in _build_day_pool:
+    #     Monday 2024-01-08 (offset +6 from 2024-01-02) to Friday 2024-01-19 (offset +17) = 10 weekdays.
+    spaced_trades = [_make_trade(0, 6, 3.0), _make_trade(1, 17, -1.0)]
+    pool = _build_day_pool(spaced_trades)
+    assert pool.n_days == 10
+    assert int(pool.day_active.sum()) == 2
+    assert int((~pool.day_active.any(axis=1)).sum()) == 8
+
 
 def test_cli_benchmark_import_st_and_backtest_oos_guard(tmp_path: Path) -> None:
     out_bench = tmp_path / "bench"
@@ -403,6 +497,36 @@ def test_cli_benchmark_import_st_and_backtest_oos_guard(tmp_path: Path) -> None:
             "volume": [10.0, 12.0, 11.0],
         }
     ).to_csv(csv_path, index=False)
+
+    # Backtest half-specified --start / --end must be rejected
+    with pytest.raises(ValueError, match="Both --start and --end"):
+        cli_main(
+            [
+                "backtest",
+                "--csv",
+                str(csv_path),
+                "--start",
+                "2023-06-01",
+                "--out-dir",
+                str(tmp_path / "bt_half"),
+                "--registry",
+                str(tmp_path / "reg.jsonl"),
+            ]
+        )
+    with pytest.raises(ValueError, match="Both --start and --end"):
+        cli_main(
+            [
+                "backtest",
+                "--csv",
+                str(csv_path),
+                "--end",
+                "2023-06-30",
+                "--out-dir",
+                str(tmp_path / "bt_half"),
+                "--registry",
+                str(tmp_path / "reg.jsonl"),
+            ]
+        )
 
     with pytest.raises(OOSLockError):
         cli_main(

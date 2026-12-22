@@ -114,6 +114,8 @@ def _run_benchmark(args: argparse.Namespace) -> int:
 
 
 def _run_backtest(args: argparse.Namespace) -> int:
+    if bool(args.start) != bool(args.end):
+        raise ValueError("Both --start and --end must be specified together.")
     if args.start and args.end:
         start, end = args.start, args.end
     else:

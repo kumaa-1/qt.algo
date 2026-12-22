@@ -198,21 +198,21 @@ def evaluate_promotion_gates(
     }
 
     # G7. Regime Stability
+    raw_share = regimes.get("max_year_r_share") if regimes is not None else None
+    share = float(raw_share) if raw_share is not None else None
     if is_strategytune or split == "WF":
         g7_status = "ATTRIBUTION"
-        share = float(regimes.get("max_year_r_share", 0.0)) if regimes is not None else None
-        g7_actual = _fmt_pct(share) if share is not None else "—"
+        g7_actual = _fmt_pct(share) if share is not None else "N/A"
         g7_detail = "Attribution only on single-year WF / StrategyTune"
     elif regimes is None:
         g7_status = "N/A"
         g7_actual = "—"
         g7_detail = "Regime attribution not provided"
     else:
-        share = float(regimes.get("max_year_r_share", 0.0))
         g7_ok = bool(regimes.get("passes_g7", False))
         g7_status = "PASS" if g7_ok else "FAIL"
-        g7_actual = _fmt_pct(share)
-        g7_detail = f"max_year_r_share={_fmt_pct(share)}"
+        g7_actual = _fmt_pct(share) if share is not None else "N/A"
+        g7_detail = f"max_year_r_share={g7_actual}"
     g7 = {
         "name": "Regime Stability",
         "status": g7_status,
@@ -543,6 +543,10 @@ def generate_tearsheet(
         if key in regimes and isinstance(regimes[key], dict) and regimes[key]:
             regime_sections.append((label, _regime_rows(regimes[key])))
 
+    g7_label = str(gates.get("G7", {}).get("status", "N/A"))
+    raw_max_share = regimes.get("max_year_r_share") if regimes is not None else None
+    max_share_text = _fmt_pct(raw_max_share) if raw_max_share is not None else "N/A"
+
     # Markdown report
     md_parts = [
         f"# {title}",
@@ -575,10 +579,7 @@ def generate_tearsheet(
         "",
         "## Regime Attribution",
         "",
-        (
-            f"- **Max Year R Share:** {_fmt_pct(regimes.get('max_year_r_share', 0.0))} "
-            f"(G7 Multi-Year Check: {'PASS' if regimes.get('passes_g7') else 'FAIL'})"
-        ),
+        f"- **Max Year R Share:** {max_share_text} (G7 Multi-Year Check: {g7_label})",
         "",
     ]
     for label, rows in regime_sections:
@@ -688,8 +689,8 @@ def generate_tearsheet(
   </section>
   <section>
     <h2>Regime Attribution</h2>
-    <p><strong>Max Year R Share:</strong> {escape(_fmt_pct(regimes.get("max_year_r_share", 0.0)))}
-       (G7 Multi-Year Check: <strong>{"PASS" if regimes.get("passes_g7") else "FAIL"}</strong>)</p>
+    <p><strong>Max Year R Share:</strong> {escape(max_share_text)}
+       (G7 Multi-Year Check: <strong>{escape(g7_label)}</strong>)</p>
     {regime_html_blocks}
   </section>
   {plateau_html_block}
