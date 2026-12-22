@@ -1,0 +1,421 @@
+"""Vectorized 10,000-run prop-firm Monte Carlo challenge and funded simulator."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+import math
+
+import numpy as np
+import pandas as pd
+
+from quant_lab.config import PropConfig
+from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.strategies.base import TradeRecord
+
+
+def _qt_day_date_str(qt_day_id: int) -> str:
+    y, m, d = _civil_from_days(qt_day_id)
+    return f"{y:04d}-{m:02d}-{d:02d}"
+
+
+def check_daily_dd_breach(
+    sod_balance: float,
+    sod_equity: float,
+    equity: float,
+    mae_usd: float,
+    starting_balance: float,
+    daily_dd_pct: float,
+) -> bool:
+    """Check FTMO-strict intraday daily loss breach relative to max(SOD balance, SOD equity)."""
+    sod_ref = max(float(sod_balance), float(sod_equity))
+    daily_floor = sod_ref - (float(daily_dd_pct) / 100.0) * float(starting_balance)
+    trough = float(equity) - max(0.0, float(mae_usd))
+    return trough <= daily_floor or float(equity) <= daily_floor
+
+
+def update_eod_trailing_floor(
+    hwm: float,
+    eod_equity: float,
+    starting_balance: float,
+    funded_trailing_dd_pct: float,
+) -> tuple[float, float]:
+    """Update EOD high-water mark and trailing DD floor, locking at starting_balance."""
+    new_hwm = max(float(hwm), float(eod_equity))
+    trailing_dd_usd = (float(funded_trailing_dd_pct) / 100.0) * float(starting_balance)
+    trailing_floor = min(float(starting_balance), new_hwm - trailing_dd_usd)
+    return new_hwm, trailing_floor
+
+
+@dataclass(frozen=True)
+class PropSimSummary:
+    """Aggregated Monte Carlo prop-firm challenge and funded survival statistics."""
+
+    risk_pct: float
+    p1_pass_rate: float
+    p2_pass_rate: float
+    combined_pass_rate: float
+    blowup_rate: float
+    pass_rate_60d: float
+    median_days_to_pass: float
+    funded_trailing_blowup_rate: float
+    funded_median_return_pct: float
+    passes_g4: bool
+
+
+@dataclass(frozen=True)
+class _DayPool:
+    day_pnl_r: np.ndarray
+    day_mae_r: np.ndarray
+    day_active: np.ndarray
+
+    @property
+    def n_days(self) -> int:
+        return int(self.day_pnl_r.shape[0])
+
+    @property
+    def max_trades_per_day(self) -> int:
+        return int(self.day_pnl_r.shape[1])
+
+
+def _build_day_pool(trades: list[TradeRecord]) -> _DayPool:
+    """Group ordered intra-day trade sequences and pad empirical flat NY weekdays."""
+    by_day: dict[int, list[TradeRecord]] = defaultdict(list)
+    for trade in trades:
+        by_day[int(trade.qt_day_id)].append(trade)
+
+    if not by_day:
+        return _DayPool(
+            day_pnl_r=np.zeros((0, 0), dtype=np.float64),
+            day_mae_r=np.zeros((0, 0), dtype=np.float64),
+            day_active=np.zeros((0, 0), dtype=bool),
+        )
+
+    active_day_ids = sorted(by_day.keys())
+    active_day_dates = {_qt_day_date_str(day_id) for day_id in active_day_ids}
+    start_str = _qt_day_date_str(active_day_ids[0])
+    end_str = _qt_day_date_str(active_day_ids[-1])
+    weekday_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
+    weekday_dates.update(active_day_dates)
+
+    total_days = max(len(active_day_ids), len(weekday_dates))
+    max_trades = max(len(day_trades) for day_trades in by_day.values())
+
+    day_pnl_r = np.zeros((total_days, max_trades), dtype=np.float64)
+    day_mae_r = np.zeros((total_days, max_trades), dtype=np.float64)
+    day_active = np.zeros((total_days, max_trades), dtype=bool)
+
+    for row_idx, day_id in enumerate(active_day_ids):
+        ordered = sorted(
+            by_day[day_id],
+            key=lambda t: (t.entry_ts_ms, t.exit_ts_ms, t.trade_id),
+        )
+        for slot_idx, trade in enumerate(ordered):
+            grade_mult = 0.5 if trade.grade == "B" else 1.0
+            pnl_r = float(trade.realized_r) * grade_mult
+            mae_r = (
+                (max(0.0, float(trade.mae_pts)) / float(trade.sl_points)) * grade_mult
+                if trade.sl_points > 0.0
+                else 0.0
+            )
+            day_pnl_r[row_idx, slot_idx] = pnl_r
+            day_mae_r[row_idx, slot_idx] = mae_r
+            day_active[row_idx, slot_idx] = True
+
+    return _DayPool(day_pnl_r=day_pnl_r, day_mae_r=day_mae_r, day_active=day_active)
+
+
+class PropSimulator:
+    """Block-day bootstrap Monte Carlo simulator for FundedNext/FTMO prop rules."""
+
+    def __init__(self, cfg: PropConfig) -> None:
+        if cfg.starting_balance <= 0.0:
+            raise ValueError(f"starting_balance must be > 0, got {cfg.starting_balance}")
+        if cfg.n_simulations < 1:
+            raise ValueError(f"n_simulations must be >= 1, got {cfg.n_simulations}")
+        if cfg.daily_dd_pct <= 0.0:
+            raise ValueError(f"daily_dd_pct must be > 0, got {cfg.daily_dd_pct}")
+        if cfg.static_max_dd_pct <= 0.0:
+            raise ValueError(f"static_max_dd_pct must be > 0, got {cfg.static_max_dd_pct}")
+        if cfg.funded_trailing_dd_pct <= 0.0:
+            raise ValueError(
+                f"funded_trailing_dd_pct must be > 0, got {cfg.funded_trailing_dd_pct}"
+            )
+        if cfg.funded_horizon_days < 1:
+            raise ValueError(
+                f"funded_horizon_days must be >= 1, got {cfg.funded_horizon_days}"
+            )
+        self.cfg = cfg
+
+    def _simulate_challenge(
+        self,
+        pool: _DayPool,
+        risk_pct: float,
+        cost_jitter_r: float,
+        max_challenge_days: int,
+        rng: np.random.Generator,
+    ) -> tuple[float, float, float, float, float, float]:
+        cfg = self.cfg
+        n_sim = cfg.n_simulations
+        start_bal = float(cfg.starting_balance)
+        one_r_usd = start_bal * (risk_pct / 100.0)
+        daily_dd_usd = start_bal * (cfg.daily_dd_pct / 100.0)
+        static_floor = start_bal * (1.0 - cfg.static_max_dd_pct / 100.0)
+        p1_target = start_bal * (1.0 + cfg.p1_target_pct / 100.0)
+        p2_target = start_bal * (1.0 + cfg.p2_target_pct / 100.0)
+
+        # phase: 1=P1, 2=P2, 3=PASSED, -1=BLOWN
+        phase = np.ones(n_sim, dtype=np.int8)
+        p1_passed = np.zeros(n_sim, dtype=bool)
+        balance = np.full(n_sim, start_bal, dtype=np.float64)
+        equity = np.full(n_sim, start_bal, dtype=np.float64)
+        days_to_pass = np.zeros(n_sim, dtype=np.int32)
+
+        day_pnl_r = pool.day_pnl_r
+        day_mae_r = pool.day_mae_r
+        day_active = pool.day_active
+        n_days = pool.n_days
+        max_trades = pool.max_trades_per_day
+
+        for day_idx in range(1, max_challenge_days + 1):
+            active = np.flatnonzero((phase == 1) | (phase == 2))
+            if active.size == 0:
+                break
+
+            sampled_days = rng.integers(0, n_days, size=active.size)
+            bal_a = balance[active]
+            eq_a = equity[active]
+            ph_a = phase[active]
+            daily_floor = np.maximum(bal_a, eq_a) - daily_dd_usd
+
+            alive = np.ones(active.size, dtype=bool)
+            transitioned = np.zeros(active.size, dtype=bool)
+
+            for slot in range(max_trades):
+                sub = np.flatnonzero(alive & (~transitioned) & day_active[sampled_days, slot])
+                if sub.size == 0:
+                    continue
+
+                s_days = sampled_days[sub]
+                pnl_r = day_pnl_r[s_days, slot]
+                mae_r = day_mae_r[s_days, slot]
+                if cost_jitter_r > 0.0:
+                    pnl_r = pnl_r + rng.uniform(-cost_jitter_r, cost_jitter_r, size=sub.size)
+
+                eq_s = eq_a[sub]
+                df_s = daily_floor[sub]
+                trough = eq_s - mae_r * one_r_usd
+                bust_pre = (trough <= df_s) | (trough <= static_floor)
+                eq_after = eq_s + pnl_r * one_r_usd
+                bust_post = (eq_after <= df_s) | (eq_after <= static_floor)
+                bust = bust_pre | bust_post
+
+                eq_recorded = np.where(bust_pre, trough, eq_after)
+                eq_a[sub] = eq_recorded
+                alive[sub] = ~bust
+
+                surv = ~bust
+                if not np.any(surv):
+                    continue
+
+                ph_s = ph_a[sub]
+                is_p1 = ph_s == 1
+                is_p2 = ph_s == 2
+
+                p1_hit = surv & is_p1 & (eq_after >= p1_target)
+                if np.any(p1_hit):
+                    hit_idx = sub[p1_hit]
+                    ph_a[hit_idx] = 2
+                    p1_passed[active[hit_idx]] = True
+                    bal_a[hit_idx] = start_bal
+                    eq_a[hit_idx] = start_bal
+                    transitioned[hit_idx] = True
+
+                p2_hit = surv & is_p2 & (eq_after >= p2_target)
+                if np.any(p2_hit):
+                    hit_idx = sub[p2_hit]
+                    ph_a[hit_idx] = 3
+                    days_to_pass[active[hit_idx]] = day_idx
+                    transitioned[hit_idx] = True
+
+            eod_keep = alive & (~transitioned)
+            if np.any(eod_keep):
+                bal_a[eod_keep] = eq_a[eod_keep]
+
+            phase[active] = np.where(alive, ph_a, -1)
+            balance[active] = bal_a
+            equity[active] = eq_a
+
+        p1_passed_count = int(np.sum(p1_passed))
+        combined_passed_count = int(np.sum(phase == 3))
+        blowup_count = int(np.sum(phase == -1))
+
+        p1_pass_rate = float(p1_passed_count / n_sim)
+        p2_pass_rate = (
+            float(combined_passed_count / p1_passed_count) if p1_passed_count > 0 else 0.0
+        )
+        combined_pass_rate = float(combined_passed_count / n_sim)
+        blowup_rate = float(blowup_count / n_sim)
+
+        passed_days = days_to_pass[phase == 3]
+        pass_rate_60d = float(np.sum(passed_days <= 60) / n_sim) if passed_days.size > 0 else 0.0
+        median_days_to_pass = (
+            float(np.median(passed_days)) if passed_days.size > 0 else math.inf
+        )
+        return (
+            p1_pass_rate,
+            p2_pass_rate,
+            combined_pass_rate,
+            blowup_rate,
+            pass_rate_60d,
+            median_days_to_pass,
+        )
+
+    def _simulate_funded(
+        self,
+        pool: _DayPool,
+        risk_pct: float,
+        cost_jitter_r: float,
+        rng: np.random.Generator,
+    ) -> tuple[float, float]:
+        cfg = self.cfg
+        n_sim = cfg.n_simulations
+        start_bal = float(cfg.starting_balance)
+        one_r_usd = start_bal * (risk_pct / 100.0)
+        daily_dd_usd = start_bal * (cfg.daily_dd_pct / 100.0)
+        trailing_dd_usd = start_bal * (cfg.funded_trailing_dd_pct / 100.0)
+
+        alive_mask = np.ones(n_sim, dtype=bool)
+        balance = np.full(n_sim, start_bal, dtype=np.float64)
+        equity = np.full(n_sim, start_bal, dtype=np.float64)
+        hwm = np.full(n_sim, start_bal, dtype=np.float64)
+        trailing_floor = np.full(n_sim, start_bal - trailing_dd_usd, dtype=np.float64)
+
+        day_pnl_r = pool.day_pnl_r
+        day_mae_r = pool.day_mae_r
+        day_active = pool.day_active
+        n_days = pool.n_days
+        max_trades = pool.max_trades_per_day
+
+        for _ in range(cfg.funded_horizon_days):
+            active = np.flatnonzero(alive_mask)
+            if active.size == 0:
+                break
+
+            sampled_days = rng.integers(0, n_days, size=active.size)
+            bal_a = balance[active]
+            eq_a = equity[active]
+            hwm_a = hwm[active]
+            tf_a = trailing_floor[active]
+            daily_floor = np.maximum(bal_a, eq_a) - daily_dd_usd
+            alive = np.ones(active.size, dtype=bool)
+
+            for slot in range(max_trades):
+                sub = np.flatnonzero(alive & day_active[sampled_days, slot])
+                if sub.size == 0:
+                    continue
+
+                s_days = sampled_days[sub]
+                pnl_r = day_pnl_r[s_days, slot]
+                mae_r = day_mae_r[s_days, slot]
+                if cost_jitter_r > 0.0:
+                    pnl_r = pnl_r + rng.uniform(-cost_jitter_r, cost_jitter_r, size=sub.size)
+
+                eq_s = eq_a[sub]
+                df_s = daily_floor[sub]
+                tf_s = tf_a[sub]
+                trough = eq_s - mae_r * one_r_usd
+                bust_pre = (trough <= df_s) | (trough <= tf_s)
+                eq_after = eq_s + pnl_r * one_r_usd
+                bust_post = (eq_after <= df_s) | (eq_after <= tf_s)
+                bust = bust_pre | bust_post
+
+                eq_a[sub] = np.where(bust_pre, trough, eq_after)
+                alive[sub] = ~bust
+
+            if np.any(alive):
+                bal_a[alive] = eq_a[alive]
+                hwm_a[alive] = np.maximum(hwm_a[alive], eq_a[alive])
+                tf_a[alive] = np.minimum(start_bal, hwm_a[alive] - trailing_dd_usd)
+
+            alive_mask[active] = alive
+            balance[active] = bal_a
+            equity[active] = eq_a
+            hwm[active] = hwm_a
+            trailing_floor[active] = tf_a
+
+        funded_blowup_rate = float(np.sum(~alive_mask) / n_sim)
+        funded_median_return_pct = float(np.median((equity - start_bal) / start_bal * 100.0))
+        return funded_blowup_rate, funded_median_return_pct
+
+    def simulate_from_trades(
+        self,
+        trades: list[TradeRecord],
+        *,
+        risk_pcts: tuple[float, ...] = (0.25, 0.5, 1.0),
+        cost_jitter_r: float = 0.05,
+        max_challenge_days: int = 500,
+    ) -> list[PropSimSummary]:
+        """Run deterministic block-day bootstrap Monte Carlo sweeps across fixed-% risk tiers."""
+        if cost_jitter_r < 0.0:
+            raise ValueError(f"cost_jitter_r must be >= 0, got {cost_jitter_r}")
+        if max_challenge_days < 1:
+            raise ValueError(f"max_challenge_days must be >= 1, got {max_challenge_days}")
+
+        pool = _build_day_pool(trades)
+        summaries: list[PropSimSummary] = []
+
+        for raw_risk in risk_pcts:
+            risk_pct = float(raw_risk)
+            if risk_pct <= 0.0:
+                raise ValueError(f"Each risk_pct must be > 0, got {risk_pct}")
+
+            if pool.n_days == 0 or pool.max_trades_per_day == 0:
+                summaries.append(
+                    PropSimSummary(
+                        risk_pct=risk_pct,
+                        p1_pass_rate=0.0,
+                        p2_pass_rate=0.0,
+                        combined_pass_rate=0.0,
+                        blowup_rate=0.0,
+                        pass_rate_60d=0.0,
+                        median_days_to_pass=math.inf,
+                        funded_trailing_blowup_rate=0.0,
+                        funded_median_return_pct=0.0,
+                        passes_g4=False,
+                    )
+                )
+                continue
+
+            # Common Random Numbers across risk tiers minimize comparative MC variance.
+            rng = np.random.default_rng(self.cfg.seed)
+            (
+                p1_pass_rate,
+                p2_pass_rate,
+                combined_pass_rate,
+                blowup_rate,
+                pass_rate_60d,
+                median_days_to_pass,
+            ) = self._simulate_challenge(pool, risk_pct, cost_jitter_r, max_challenge_days, rng)
+            funded_blowup_rate, funded_median_return_pct = self._simulate_funded(
+                pool, risk_pct, cost_jitter_r, rng
+            )
+            passes_g4 = bool(
+                combined_pass_rate >= 0.85
+                and blowup_rate <= 0.15
+                and funded_blowup_rate < 0.15
+            )
+            summaries.append(
+                PropSimSummary(
+                    risk_pct=risk_pct,
+                    p1_pass_rate=p1_pass_rate,
+                    p2_pass_rate=p2_pass_rate,
+                    combined_pass_rate=combined_pass_rate,
+                    blowup_rate=blowup_rate,
+                    pass_rate_60d=pass_rate_60d,
+                    median_days_to_pass=median_days_to_pass,
+                    funded_trailing_blowup_rate=funded_blowup_rate,
+                    funded_median_return_pct=funded_median_return_pct,
+                    passes_g4=passes_g4,
+                )
+            )
+
+        return summaries
