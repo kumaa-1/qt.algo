@@ -146,7 +146,7 @@
     "slCapMode": {
       "type": "enum",
       "default": "fixed_pts",
-      "options": ["fixed_pts", "pct_price", "atr_h1"],
+      "options": ["fixed_pts", "pct_price", "pct_price_capped", "atr_h1"],
       "name": "SL Cap Mode",
       "group": "risk"
     },
@@ -156,7 +156,7 @@
       "min": 5.0,
       "max": 500.0,
       "step": 1.0,
-      "name": "Max SL Points (fixed mode)",
+      "name": "Max SL Points (fixed or hybrid ceiling)",
       "group": "risk"
     },
     "minSlPoints": {

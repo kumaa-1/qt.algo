@@ -10,10 +10,11 @@ class StrategyConfig:
     max_sl_points: float = 50.0
     min_sl_points: float = 5.0
     sl_buffer_pts: float = 1.0
-    sl_cap_mode: Literal["fixed_pts", "pct_price", "atr_h1"] = "fixed_pts"
+    sl_cap_mode: Literal["fixed_pts", "pct_price", "pct_price_capped", "atr_h1"] = "fixed_pts"
     sl_cap_pct: float = 0.002
     sl_cap_atr_mult: float = 1.5
     min_rr: float = 3.0
+    max_tp_rr: float = 0.0
     base_risk_pct: float = 0.5
     b_setup_risk_mult: float = 0.5
     max_trades_per_day: int = 2

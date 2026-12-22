@@ -127,8 +127,12 @@ class NyAmdxStrategy:
             raise ValueError(
                 f"Unsupported liquidity_consumption_mode: {cfg.liquidity_consumption_mode!r}"
             )
-        if cfg.sl_cap_mode not in ("fixed_pts", "pct_price", "atr_h1"):
+        if cfg.sl_cap_mode not in ("fixed_pts", "pct_price", "pct_price_capped", "atr_h1"):
             raise ValueError(f"Unsupported sl_cap_mode: {cfg.sl_cap_mode!r}")
+        if cfg.max_tp_rr < 0.0 or (cfg.max_tp_rr > 0.0 and cfg.max_tp_rr < cfg.min_rr):
+            raise ValueError(
+                f"max_tp_rr must be 0.0 (disabled) or >= min_rr ({cfg.min_rr}), got {cfg.max_tp_rr!r}"
+            )
         if not (450 <= cfg.ny_am_entry_start_min <= 720):
             raise ValueError(
                 f"ny_am_entry_start_min must be in [450, 720], got {cfg.ny_am_entry_start_min!r}"
@@ -207,6 +211,8 @@ class NyAmdxStrategy:
         mode = self._cfg.sl_cap_mode
         if mode == "pct_price":
             return expected_entry * self._cfg.sl_cap_pct
+        if mode == "pct_price_capped":
+            return min(expected_entry * self._cfg.sl_cap_pct, self._cfg.max_sl_points)
         if mode == "atr_h1":
             atr = self._htf.atr14_h1()
             base = atr if atr is not None else self._cfg.max_sl_points
@@ -560,6 +566,14 @@ class NyAmdxStrategy:
                 reason="RR_BELOW_MIN",
                 sl_points=sl_points,
                 best_rr=best_rr,
+            )
+
+        if self._cfg.max_tp_rr > 0.0 and target_rr > self._cfg.max_tp_rr:
+            target_rr = self._cfg.max_tp_rr
+            tp_price = (
+                expected_entry + target_rr * sl_points
+                if chosen_side == "Long"
+                else expected_entry - target_rr * sl_points
             )
 
         tdo = self._sessions.tdo

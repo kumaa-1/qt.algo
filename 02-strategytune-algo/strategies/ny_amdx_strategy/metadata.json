@@ -176,7 +176,7 @@
     "slCapMode": {
       "type": "enum",
       "default": "fixed_pts",
-      "options": ["fixed_pts", "pct_price", "atr_h1"],
+      "options": ["fixed_pts", "pct_price", "pct_price_capped", "atr_h1"],
       "name": "SL Cap Mode",
       "group": "risk"
     },
@@ -186,7 +186,7 @@
       "min": 5.0,
       "max": 500.0,
       "step": 1.0,
-      "name": "Max SL Points (fixed mode)",
+      "name": "Max SL Points (fixed or hybrid ceiling)",
       "group": "risk"
     },
     "minSlPoints": {
@@ -232,6 +232,15 @@
       "max": 10.0,
       "step": 0.1,
       "name": "Minimum Target R-R",
+      "group": "risk"
+    },
+    "maxTpRr": {
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.25,
+      "name": "Max TP R-R Cap (0=Off, Full HTF Target)",
       "group": "risk"
     },
     "managementMode": {

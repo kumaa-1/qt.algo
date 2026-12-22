@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-22  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
-**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 43`, diagnostic runs = `126`, `0` OOS runs)
+**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 55`, diagnostic runs = `186`, `0` OOS runs)
 
 ---
 
@@ -311,3 +311,55 @@ Registry: **`N = 43` cumulative selection trials** (`+12` single-factor ablation
 
 1. **SL-Width Creep Above `50` Points (`SL >= 50 pts`):** On IS (`2020–2023`, NQ `8k–16.5k`), `0.30%` never exceeded `50` pts (`avgSL = 28.7 pts`; `20–35 pts` printed `PF 2.65, +69.65R`). In `2024`, NQ surged past `17k–22k`, lifting `avgSL` to **`40.1 pts`** and allowing `11` trades with **`SL >= 50 pts`**, which lost **`-4.09R` (`PF 0.337`)** — while `SL 20–35 pts` STILL printed **`PF 1.739` (`+4.39R`)** and `35–50 pts` printed **`PF 1.058` (`+0.79R`)**! Meanwhile Gate 3 already showed `sl_cap_pct = 0.0024` (`~48 pts` at `20k`) topped IS (`mean PF 2.149`). → **Test a hybrid SL cap (`min(pct_price, 50 pts)`) / tighter `pct_price` (`0.0024`) + `min_sl_points` floor.**
 2. **Target Completion vs Trade Frequency (`min_rr = 3.0` → actual `avgRR = 3.98–4.03R`):** Because Rule 3 skips any opposing HTF level below `3.0R`, actual selected targets average **`~4.0R`**. In `2024`, `27/53` (`50.9%`) trades reached `>= 1.0R`, `15/53` (`28.3%`) reached `>= 2.0R`, `12/53` (`22.6%`) reached `>= 2.5R`, yet **`14` trades reversed back to `BE_STOP`** waiting for a `4.0R` HTF target! Simultaneously, `~43` trades/yr caps 500-day Prop MC pass rate at `66.5%` even with only `3.4%` blowup. → **Test `min_rr` (`2.0 / 2.5` vs `3.0`) strictly on IS (`2020–2023`)** to check whether cleaner target completion + higher trade count simultaneously improves `2024` consistency, lifts `DSR >= 0.95`, and pushes Prop MC `>= 85%` pass!
+
+---
+
+## 9. Iteration 3 — Hybrid SL Cap & Target R:R Ablations (`2020–2024`, Third-Pass WF)
+
+Script: [run_iteration3_rd.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_iteration3_rd.py) | Tests: [test_iteration3_sl_tp.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_iteration3_sl_tp.py)  
+Reports & Tear Sheets:
+- Primary IS (`2020–2023`): [iteration_3_hybrid_cap45_is_2020_2023.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_3_hybrid_cap45_is_2020_2023.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_3_hybrid_cap45_is_2020_2023.html)
+- Primary IS+WF (`2020–2024`): [iteration_3_hybrid_cap45_is_wf_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_3_hybrid_cap45_is_wf_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_3_hybrid_cap45_is_wf_2020_2024.html)
+- Raw JSON: [iteration3_is_ablations.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration3_is_ablations.json) | [iteration3_wf_validation.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration3_wf_validation.json)
+- StrategyTune `2024` Exports (`NY AMDX Strategy` v6, `NY AMDX Signals` v5):
+  - `cap45`: [IC Markets](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap45_2024_icmarkets_trades.json) (`ak6xh6flkb7l97xcvvb2mewd`) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap45_2024_pepperstone_trades.json) (`q3ezdf18kfn87zsszl4vl19s`)
+  - `cap50`: [IC Markets](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap50_2024_icmarkets_trades.json) (`w69lhqzz0cih89hysskxtg0w`) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap50_2024_pepperstone_trades.json) (`nkaykcfm92ovlsp6b15if23m`)
+
+Registry: **`N = 55` cumulative selection trials** (`+12` single-factor ablations; synthesis skipped to preserve DSR budget after `I3-B` was cleanly rejected) | `186` diagnostic runs (`+54` Gate 3 plateau + `+2` WF + `+4` ST `2024` broker runs) | **`0` OOS runs (`2025–2026` SEALED)**.
+
+> **Breakthrough Milestone (`i3_a_hybrid_pct030_cap45`):**  
+> Adding a hard ceiling to percentage SL scaling (**`sl_cap_mode = "pct_price_capped"`, `sl_cap_pct = 0.0030`, `max_sl_points = 45.0`**) while preserving **strict `min_rr = 3.0` uncapped HTF targets** achieved:
+> - **ALL 5 CALENDAR YEARS POSITIVE (`2020–2024`):** `194` trades, **`PF 1.979` (`1×`)**, **`PF 1.638` (`2×`)**, **`+92.02R` (`+$46,008.24 USD`)**, `Max DD 4.95%`, `G7 PASS` (`44.2%` max year share).
+> - **Gate 3 IS Plateau:** **`54 / 54` (`100.0%`) PASS** (`PF min = 1.698`, `max = 2.284`).
+> - **`2024` WF CLEARED G1 (`PF 1.280 >= 1.25`, `3 / 4` quarters profitable, `+4.81R`, `DD 3.06%`)**, and **IC Markets `2024` real ticks (`37.3M` ticks)** printed **raw `PF 1.534` (`+$4,605.77 USD`, `DD 3.69%`)**, **`1× PF 1.391` (`+$3,675.02 USD`)**, **`2× PF 1.155`**, with **`36 / 36` (`100%`) Python bar-vs-tick trade match**!
+> - **Remaining Single-Instrument Bottlenecks (why Locked OOS `2025–2026` remains SEALED until user sign-off):** (1) Low single-symbol frequency (`~39` trades/yr) leaves `27.2%` of `0.50%`-risk Prop MC paths unfinished at 500 days (`70.8%` pass / `2.0%` blowup / `2.8%` funded blowup) and keeps `DSR(N=55) = 0.827 < 0.95`; (2) Pepperstone `2024` (`n=34`, raw `PF 1.053`, `+$423.29 USD`, `1× PF 0.956`) trailed IC Markets due to small-sample spread differences on 1–3 trades (`1` `TP->SL` swing + `4` borderline 45-pt cap skips, count diff `10.5%`; `cap50` had `2.3%` count diff and raw `PF 1.333` IC / `1.034` Pep).
+
+### 9.1 Controlled IS Ablations Relative to Iteration 2 Anchor (`2020–2023`, `N = 55`)
+
+| Group | Variant | Trades | WR% | PF (`1×`) | PF (`2×`) | Total R | Sharpe | DD% | DSR (`N=55`) | Prop `0.50%` (Pass/Blow/Funded) | Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **ANCHOR** | `I2 (pct030 + am0800 + pm1430)` | `161` | `31.7%` | `2.098` | `1.823` | `+85.97R` | `1.49` | `4.95%` | `0.819` | `79.1% / 1.6% / 2.5%` | Reference |
+| I3-A | `pct024` (pure) | `99` | `30.3%` | `2.284` | `2.085` | `+61.28R` | `1.28` | `3.96%` | `0.653` | `56.9% / 0.9% / 0.8%` | Chokes `2020`/`2022` |
+| I3-A | `pct026` (pure) | `120` | `30.8%` | `2.243` | `1.967` | `+70.02R` | `1.39` | `4.02%` | `0.747` | `66.5% / 1.0% / 1.2%` | Chokes `2022` (`5t`) |
+| I3-A | `hybrid_pct030_cap50` | `161` | `31.7%` | `2.098` | `1.823` | `+85.97R` | `1.49` | `4.95%` | `0.819` | `79.1% / 1.6% / 2.5%` | Backup (caps `2024+` at `50` pts) |
+| **I3-A** | **`hybrid_pct030_cap45`** | **`158`** | **`31.6%`** | **`2.136`** | **`1.833`** | **`+87.20R`** | **`1.51`** | **`4.95%`** | **`0.835`** | **`79.9% / 1.4% / 2.1%`** | **WINNER (all 4 yrs up/tied)** |
+| I3-A | `min_sl_15` | `154` | `31.8%` | `2.111` | `1.812` | `+81.82R` | `1.45` | `4.46%` | `0.792` | `77.6% / 1.6% / 2.3%` | Lower Total R (`-4.15R`) |
+| I3-B | `min_rr = 2.0` | `173` | `32.4%` | `1.452` | `1.319` | `+38.39R` | `0.90` | `6.35%` | `0.298` | `33.5% / 4.3% / 3.8%` | **REJECTED (`-47.58R`)** |
+| I3-B | `min_rr = 2.5` | `167` | `33.5%` | `1.805` | `1.612` | `+65.78R` | `1.34` | `5.52%` | `0.692` | `65.1% / 1.8% / 2.6%` | **REJECTED (`-20.19R`)** |
+| I3-B | `tp_cap = 3.0` | `161` | `33.5%` | `1.708` | `1.528` | `+55.27R` | `1.23` | `4.95%` | `0.583` | `53.1% / 1.9% / 2.6%` | **REJECTED (`-30.70R`)** |
+| I3-B | `tp_cap = 3.5` | `161` | `32.9%` | `1.876` | `1.661` | `+68.44R` | `1.38` | `4.91%` | `0.725` | `67.8% / 1.7% / 2.4%` | **REJECTED (`-17.53R`)** |
+| I3-B | `min_rr 2.0/2.5 + tp_cap 2.0–3.0` | `167–173` | `34.1–37.0%` | `1.324–1.670` | `1.156–1.519` | `+27.42R` to `+54.73R` | `0.76–1.23` | `5.35–5.49%` | `0.213–0.582` | `17.9–52.9%` pass | **ALL REJECTED** |
+
+* **Key Structural Proof (`I3-B`):** NY AMDX alpha is overwhelmingly driven by **right-tail positive skew (`4.0R+` HTF liquidity expansions)**. Lowering `min_rr` added only `6–12` trades over 4 years while forfeiting `-20R` to `-58R` of trend expansion. Keep Rule 3 strictly at **`min_rr = 3.0`, uncapped opposing HTF target**.
+
+### 9.2 Five-Year Trajectory (`2020–2024`) & Multi-Broker `2024` Parity
+
+| Split / Engine (`i3_a_hybrid_pct030_cap45`) | Trades | WR | PF (`1×`) | PF (`2×`) | Total R / Net USD | Max DD | DSR (`N=55`) | Prop `0.50%` (Pass/Blow/Funded) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IS `2020–2023` (PY)** | `158` | `31.6%` | **`2.136`** | **`1.833`** | `+87.20R` (`+$43,602 USD`) | `4.95%` | `0.835` | `79.9% / 1.4% / 2.1%` |
+| **WF `2024` (PY)** | `36` | `19.4%` | **`1.280`** | `0.763` | `+4.81R` (`+$2,407 USD`) | `3.06%` | `0.025` | `14.5% / 9.2% / 3.8%` (`3/4` Qs profitable) |
+| **IS+WF `2020–2024` (PY)** | `194` | `29.4%` | **`1.979`** | **`1.638`** | `+92.02R` (`+$46,008 USD`) | `4.95%` | `0.827` | `70.8% / 2.0% / 2.8%` (`5/5` yrs positive) |
+| **ST IC Markets `2024` (Raw / `1×`)** | `38` | `23.7%` | **`1.534 / 1.391`** | **`1.155`** | `+$4,606 / +$3,675 USD` | `3.69%` | — | `36 / 36` (`100%`) bar-vs-tick matched |
+| **ST Pepperstone `2024` (Raw / `1×`)** | `34` | `17.6%` | `1.053 / 0.956` | `0.796` | `+$423 / -$383 USD` | `5.19%` | — | `32 / 38` matched vs IC (`1` TP->SL swing) |
+
+* **Next Natural Lever:** Single-instrument NAS100 now has a rock-solid `~2.0` PF, `100%` plateau, `5/5` positive years, and `2.0%` blowup — the sole mathematical bottleneck is **`~39` trades/yr**. Running the **exact same `NY AMDX Strategy v6` engine across 2–3 liquid NY-session instruments** (e.g., `US500`, `US30`, `XAUUSD`, `EURUSD`) on `2020–2024` (keeping `2025–2026` Locked OOS sealed) can test cross-market universality while lifting portfolio frequency to `80–120` trades/yr, DSR `>= 0.95`, and Prop MC pass rate `>= 90%`!

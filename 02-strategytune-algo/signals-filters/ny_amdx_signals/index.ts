@@ -808,6 +808,8 @@ export default class implements Script {
         let slCap = ctx.inputs.maxSlPoints;
         if (ctx.inputs.slCapMode === "pct_price") {
           slCap = expectedEntry * ctx.inputs.slCapPct;
+        } else if (ctx.inputs.slCapMode === "pct_price_capped") {
+          slCap = Math.min(expectedEntry * ctx.inputs.slCapPct, ctx.inputs.maxSlPoints);
         } else if (ctx.inputs.slCapMode === "atr_h1") {
           const atr = this.htf.atr14H1();
           slCap = (atr !== null ? atr : ctx.inputs.maxSlPoints) * ctx.inputs.slCapAtrMult;

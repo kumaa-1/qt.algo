@@ -907,6 +907,8 @@ export default class implements Script {
           let slCap = ctx.inputs.maxSlPoints;
           if (ctx.inputs.slCapMode === "pct_price") {
             slCap = expectedEntry * ctx.inputs.slCapPct;
+          } else if (ctx.inputs.slCapMode === "pct_price_capped") {
+            slCap = Math.min(expectedEntry * ctx.inputs.slCapPct, ctx.inputs.maxSlPoints);
           } else if (ctx.inputs.slCapMode === "atr_h1") {
             const atr = this.htf.atr14H1();
             slCap = (atr !== null ? atr : ctx.inputs.maxSlPoints) * ctx.inputs.slCapAtrMult;
@@ -955,6 +957,13 @@ export default class implements Script {
               if (tpPrice === null) {
                 this.skippedRr += 1;
               } else {
+                const maxTpRr = ctx.inputs.maxTpRr;
+                if (maxTpRr > 0 && Math.abs(tpPrice - expectedEntry) / slPoints > maxTpRr) {
+                  tpPrice =
+                    chosenSide === "Long"
+                      ? expectedEntry + maxTpRr * slPoints
+                      : expectedEntry - maxTpRr * slPoints;
+                }
                 const tdo = this.sessions.tdo;
                 const tdoPass =
                   tdo !== null &&

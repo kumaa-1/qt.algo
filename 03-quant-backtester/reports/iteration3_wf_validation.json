@@ -1,0 +1,552 @@
+{
+  "n_selection_trials": 55,
+  "plateau": {
+    "total_cells": 54,
+    "passing_cells": 54,
+    "plateau_pass_rate": 1.0,
+    "passes_g3": true,
+    "min_pf": 1.6980850810132397,
+    "max_pf": 2.2839356176838224
+  },
+  "cap45_is": {
+    "group": "I3-PRI",
+    "tag": "i3_cap45_is",
+    "overrides": {
+      "sl_cap_mode": "pct_price_capped",
+      "sl_cap_pct": 0.003,
+      "trade_b_setups": false,
+      "management_mode": "be_1r",
+      "ny_am_entry_start_min": 480,
+      "ny_pm_entry_end_min": 870,
+      "max_sl_points": 45.0
+    },
+    "trades": 158,
+    "wins": 50,
+    "win_rate": 0.31645569620253167,
+    "pf_1x": 2.136115054526158,
+    "pf_2x": 1.8326205629452572,
+    "exp_r": 0.5519183749629313,
+    "total_r": 87.20310324414314,
+    "net_pnl_usd": 43601.551622071565,
+    "sharpe": 1.509180360284271,
+    "sortino": 4.683762705068038,
+    "max_dd_pct": 4.950172077861727,
+    "max_loss_streak": 11,
+    "dsr": 0.8352365061096956,
+    "max_year_r_share": 0.46627280622879175,
+    "skipped_macro": 0,
+    "macro_flats": 0,
+    "eod_flats": 18,
+    "by_year": {
+      "2020": {
+        "trades": 29,
+        "pf": 1.6428642746374669,
+        "total_r": 9.344655370280488
+      },
+      "2021": {
+        "trades": 58,
+        "pf": 1.9647941560218205,
+        "total_r": 26.59679202093966
+      },
+      "2022": {
+        "trades": 14,
+        "pf": 2.275945060908823,
+        "total_r": 10.601220191417324
+      },
+      "2023": {
+        "trades": 57,
+        "pf": 2.5434592659840027,
+        "total_r": 40.66043566150567
+      }
+    },
+    "by_session": {
+      "NY_AM": {
+        "trades": 146,
+        "pf": 1.9230272172190679,
+        "total_r": 68.87523130994045
+      },
+      "NY_PM": {
+        "trades": 12,
+        "pf": 9.577776669452836,
+        "total_r": 18.32787193420269
+      }
+    },
+    "prop": {
+      "0.25": {
+        "pass": 0.2949,
+        "blow": 0.0,
+        "funded_blow": 0.0,
+        "median_days": 405.0,
+        "g4_pass": false
+      },
+      "0.50": {
+        "pass": 0.7993,
+        "blow": 0.014,
+        "funded_blow": 0.0215,
+        "median_days": 278.0,
+        "g4_pass": false
+      },
+      "1.00": {
+        "pass": 0.5636,
+        "blow": 0.4339,
+        "funded_blow": 0.4704,
+        "median_days": 121.0,
+        "g4_pass": false
+      }
+    }
+  },
+  "cap45_wf": {
+    "group": "I3-PRI",
+    "tag": "i3_cap45_wf",
+    "overrides": {
+      "sl_cap_mode": "pct_price_capped",
+      "sl_cap_pct": 0.003,
+      "trade_b_setups": false,
+      "management_mode": "be_1r",
+      "ny_am_entry_start_min": 480,
+      "ny_pm_entry_end_min": 870,
+      "max_sl_points": 45.0
+    },
+    "trades": 36,
+    "wins": 7,
+    "win_rate": 0.19444444444444445,
+    "pf_1x": 1.2799645358247007,
+    "pf_2x": 0.7631661142292043,
+    "exp_r": 0.1337050078537657,
+    "total_r": 4.813380282735566,
+    "net_pnl_usd": 2406.6901413677815,
+    "sharpe": 0.4847129406841676,
+    "sortino": 1.121810216966031,
+    "max_dd_pct": 3.062649619700873,
+    "max_loss_streak": 9,
+    "dsr": 0.025442615728046496,
+    "max_year_r_share": 0.0,
+    "skipped_macro": 0,
+    "macro_flats": 0,
+    "eod_flats": 4,
+    "by_year": {
+      "2024": {
+        "trades": 36,
+        "pf": 1.2799645358247007,
+        "total_r": 4.813380282735566
+      }
+    },
+    "by_session": {
+      "NY_AM": {
+        "trades": 31,
+        "pf": 1.4091627330738914,
+        "total_r": 6.389693285902019
+      },
+      "NY_PM": {
+        "trades": 5,
+        "pf": 0.0,
+        "total_r": -1.576313003166455
+      }
+    },
+    "prop": {
+      "0.25": {
+        "pass": 0.0019,
+        "blow": 0.001,
+        "funded_blow": 0.0,
+        "median_days": 427.0,
+        "g4_pass": false
+      },
+      "0.50": {
+        "pass": 0.1449,
+        "blow": 0.0915,
+        "funded_blow": 0.0382,
+        "median_days": 379.0,
+        "g4_pass": false
+      },
+      "1.00": {
+        "pass": 0.1906,
+        "blow": 0.7908,
+        "funded_blow": 0.6119,
+        "median_days": 186.5,
+        "g4_pass": false
+      }
+    }
+  },
+  "cap45_iswf": {
+    "group": "I3-PRI",
+    "tag": "i3_cap45_iswf",
+    "overrides": {
+      "sl_cap_mode": "pct_price_capped",
+      "sl_cap_pct": 0.003,
+      "trade_b_setups": false,
+      "management_mode": "be_1r",
+      "ny_am_entry_start_min": 480,
+      "ny_pm_entry_end_min": 870,
+      "max_sl_points": 45.0
+    },
+    "trades": 194,
+    "wins": 57,
+    "win_rate": 0.29381443298969073,
+    "pf_1x": 1.9794370058288502,
+    "pf_2x": 1.638207088775122,
+    "exp_r": 0.47431177075710673,
+    "total_r": 92.0164835268787,
+    "net_pnl_usd": 46008.241763439364,
+    "sharpe": 1.346371342823847,
+    "sortino": 4.014356847203456,
+    "max_dd_pct": 4.950172077861727,
+    "max_loss_streak": 11,
+    "dsr": 0.8272065622474765,
+    "max_year_r_share": 0.4418820857203096,
+    "skipped_macro": 0,
+    "macro_flats": 0,
+    "eod_flats": 22,
+    "by_year": {
+      "2020": {
+        "trades": 29,
+        "pf": 1.6428642746374669,
+        "total_r": 9.344655370280488
+      },
+      "2021": {
+        "trades": 58,
+        "pf": 1.9647941560218205,
+        "total_r": 26.59679202093966
+      },
+      "2022": {
+        "trades": 14,
+        "pf": 2.275945060908823,
+        "total_r": 10.601220191417324
+      },
+      "2023": {
+        "trades": 57,
+        "pf": 2.5434592659840027,
+        "total_r": 40.66043566150567
+      },
+      "2024": {
+        "trades": 36,
+        "pf": 1.2799645358247007,
+        "total_r": 4.813380282735566
+      }
+    },
+    "by_session": {
+      "NY_AM": {
+        "trades": 177,
+        "pf": 1.8340956827645016,
+        "total_r": 75.26492459584247
+      },
+      "NY_PM": {
+        "trades": 17,
+        "pf": 5.511618326099193,
+        "total_r": 16.751558931036236
+      }
+    },
+    "prop": {
+      "0.25": {
+        "pass": 0.1836,
+        "blow": 0.0001,
+        "funded_blow": 0.0,
+        "median_days": 415.0,
+        "g4_pass": false
+      },
+      "0.50": {
+        "pass": 0.708,
+        "blow": 0.0199,
+        "funded_blow": 0.0283,
+        "median_days": 297.0,
+        "g4_pass": false
+      },
+      "1.00": {
+        "pass": 0.4969,
+        "blow": 0.4975,
+        "funded_blow": 0.4945,
+        "median_days": 130.0,
+        "g4_pass": false
+      }
+    }
+  },
+  "cap50_wf": {
+    "group": "I3-BKP",
+    "tag": "i3_cap50_wf",
+    "overrides": {
+      "sl_cap_mode": "pct_price_capped",
+      "sl_cap_pct": 0.003,
+      "trade_b_setups": false,
+      "management_mode": "be_1r",
+      "ny_am_entry_start_min": 480,
+      "ny_pm_entry_end_min": 870,
+      "max_sl_points": 50.0
+    },
+    "trades": 42,
+    "wins": 8,
+    "win_rate": 0.19047619047619047,
+    "pf_1x": 1.135854293051669,
+    "pf_2x": 0.9905691172340527,
+    "exp_r": 0.07001712754228613,
+    "total_r": 2.9407193567760173,
+    "net_pnl_usd": 1470.3596783880087,
+    "sharpe": 0.2803476104738733,
+    "sortino": 0.6158199168470897,
+    "max_dd_pct": 3.563770988728796,
+    "max_loss_streak": 12,
+    "dsr": 0.017766332931310566,
+    "max_year_r_share": 0.0,
+    "skipped_macro": 0,
+    "macro_flats": 0,
+    "eod_flats": 6,
+    "by_year": {
+      "2024": {
+        "trades": 42,
+        "pf": 1.135854293051669,
+        "total_r": 2.9407193567760173
+      }
+    },
+    "by_session": {
+      "NY_AM": {
+        "trades": 36,
+        "pf": 1.2522656836141695,
+        "total_r": 4.952956729690384
+      },
+      "NY_PM": {
+        "trades": 6,
+        "pf": 0.0,
+        "total_r": -2.0122373729143677
+      }
+    },
+    "prop": {
+      "0.25": {
+        "pass": 0.0018,
+        "blow": 0.0065,
+        "funded_blow": 0.0001,
+        "median_days": 438.0,
+        "g4_pass": false
+      },
+      "0.50": {
+        "pass": 0.1125,
+        "blow": 0.1809,
+        "funded_blow": 0.0792,
+        "median_days": 369.0,
+        "g4_pass": false
+      },
+      "1.00": {
+        "pass": 0.1671,
+        "blow": 0.8181,
+        "funded_blow": 0.6858,
+        "median_days": 163.0,
+        "g4_pass": false
+      }
+    }
+  },
+  "cap50_iswf": {
+    "group": "I3-BKP",
+    "tag": "i3_cap50_iswf",
+    "overrides": {
+      "sl_cap_mode": "pct_price_capped",
+      "sl_cap_pct": 0.003,
+      "trade_b_setups": false,
+      "management_mode": "be_1r",
+      "ny_am_entry_start_min": 480,
+      "ny_pm_entry_end_min": 870,
+      "max_sl_points": 50.0
+    },
+    "trades": 203,
+    "wins": 59,
+    "win_rate": 0.29064039408866993,
+    "pf_1x": 1.889876014005092,
+    "pf_2x": 1.6557734126356054,
+    "exp_r": 0.43797640766440954,
+    "total_r": 88.90921075587514,
+    "net_pnl_usd": 44454.60537793759,
+    "sharpe": 1.2918575854069054,
+    "sortino": 3.7776936474857337,
+    "max_dd_pct": 4.950172077861727,
+    "max_loss_streak": 12,
+    "dsr": 0.7812641710522215,
+    "max_year_r_share": 0.44898242557790713,
+    "skipped_macro": 0,
+    "macro_flats": 0,
+    "eod_flats": 26,
+    "by_year": {
+      "2020": {
+        "trades": 29,
+        "pf": 1.6428642746374669,
+        "total_r": 9.344655370280488
+      },
+      "2021": {
+        "trades": 59,
+        "pf": 1.9302844819967218,
+        "total_r": 26.103942736011142
+      },
+      "2022": {
+        "trades": 14,
+        "pf": 2.275945060908823,
+        "total_r": 10.601220191417324
+      },
+      "2023": {
+        "trades": 59,
+        "pf": 2.458956358080385,
+        "total_r": 39.91867310139017
+      },
+      "2024": {
+        "trades": 42,
+        "pf": 1.135854293051669,
+        "total_r": 2.9407193567760173
+      }
+    },
+    "by_session": {
+      "NY_AM": {
+        "trades": 185,
+        "pf": 1.7580545190691563,
+        "total_r": 72.59357619458683
+      },
+      "NY_PM": {
+        "trades": 18,
+        "pf": 4.93251425271141,
+        "total_r": 16.315634561288324
+      }
+    },
+    "prop": {
+      "0.25": {
+        "pass": 0.1771,
+        "blow": 0.0004,
+        "funded_blow": 0.0001,
+        "median_days": 413.0,
+        "g4_pass": false
+      },
+      "0.50": {
+        "pass": 0.7006,
+        "blow": 0.0239,
+        "funded_blow": 0.0331,
+        "median_days": 302.0,
+        "g4_pass": false
+      },
+      "1.00": {
+        "pass": 0.4824,
+        "blow": 0.5148,
+        "funded_blow": 0.5155,
+        "median_days": 127.0,
+        "g4_pass": false
+      }
+    }
+  },
+  "strategytune_2024": {
+    "cap45": {
+      "icmarkets": {
+        "trades": 38,
+        "wr_raw": 0.23684210526315788,
+        "pf_raw": 1.5344106395495223,
+        "pnl_raw": 4605.77,
+        "pf_1x": 1.3909425227197545,
+        "pnl_1x": 3675.019999999999,
+        "pf_2x": 1.1553945730915336,
+        "max_dd_raw": 2.8997535500804923
+      },
+      "pepperstone": {
+        "trades": 34,
+        "wr_raw": 0.17647058823529413,
+        "pf_raw": 1.0526288959731043,
+        "pnl_raw": 423.29000000000013,
+        "pf_1x": 0.956275791137256,
+        "pnl_1x": -383.46000000000095,
+        "pf_2x": 0.7959586872048575,
+        "max_dd_raw": 4.498159999999989
+      },
+      "broker_parity": {
+        "trade_count_diff_pct": 10.526315789473683,
+        "ic_trades": 38,
+        "pep_trades": 34,
+        "ic_pf_raw": 1.5344106395495223,
+        "pep_pf_raw": 1.0526288959731043,
+        "ic_pf": 1.3909425227197545,
+        "pep_pf": 0.956275791137256
+      },
+      "bar_vs_tick_ic": {
+        "py_trades": 36,
+        "st_trades": 38,
+        "matched": 36,
+        "mean_delta_r_st_minus_py": 0.15090741802640842,
+        "outcome_pairs": {
+          "PY:BE_STOP->ST:BE_STOP": 11,
+          "PY:EOD->ST:EOD": 4,
+          "PY:FULL_SL->ST:BE_STOP": 1,
+          "PY:FULL_SL->ST:FULL_SL": 14,
+          "PY:FULL_SL->ST:TP": 1,
+          "PY:TP->ST:TP": 5
+        }
+      },
+      "ic_vs_pep": {
+        "py_trades": 38,
+        "st_trades": 34,
+        "matched": 32,
+        "mean_delta_r_st_minus_py": -0.1929331022591224,
+        "outcome_pairs": {
+          "PY:BE_STOP->ST:BE_STOP": 11,
+          "PY:EOD->ST:BE_STOP": 1,
+          "PY:EOD->ST:EOD": 3,
+          "PY:FULL_SL->ST:FULL_SL": 13,
+          "PY:TP->ST:FULL_SL": 1,
+          "PY:TP->ST:TP": 3
+        }
+      }
+    },
+    "cap50": {
+      "icmarkets": {
+        "trades": 44,
+        "wr_raw": 0.22727272727272727,
+        "pf_raw": 1.3326554961299901,
+        "pnl_raw": 3621.810000000001,
+        "pf_1x": 1.2210225541382733,
+        "pnl_1x": 2596.709999999999,
+        "pf_2x": 1.0328325429612608,
+        "max_dd_raw": 3.883266139458915
+      },
+      "pepperstone": {
+        "trades": 43,
+        "wr_raw": 0.18604651162790697,
+        "pf_raw": 1.0335958084176584,
+        "pnl_raw": 379.8500000000003,
+        "pf_1x": 0.9536052676220106,
+        "pnl_1x": -563.4,
+        "pf_2x": 0.8152297034918616,
+        "max_dd_raw": 4.513925578988031
+      },
+      "broker_parity": {
+        "trade_count_diff_pct": 2.272727272727273,
+        "ic_trades": 44,
+        "pep_trades": 43,
+        "ic_pf_raw": 1.3326554961299901,
+        "pep_pf_raw": 1.0335958084176584,
+        "ic_pf": 1.2210225541382733,
+        "pep_pf": 0.9536052676220106
+      },
+      "bar_vs_tick_ic": {
+        "py_trades": 42,
+        "st_trades": 44,
+        "matched": 42,
+        "mean_delta_r_st_minus_py": 0.12593491118213476,
+        "outcome_pairs": {
+          "PY:BE_STOP->ST:BE_STOP": 11,
+          "PY:EOD->ST:EOD": 6,
+          "PY:FULL_SL->ST:BE_STOP": 1,
+          "PY:FULL_SL->ST:FULL_SL": 18,
+          "PY:FULL_SL->ST:TP": 1,
+          "PY:TP->ST:TP": 5
+        }
+      },
+      "ic_vs_pep": {
+        "py_trades": 44,
+        "st_trades": 43,
+        "matched": 40,
+        "mean_delta_r_st_minus_py": -0.14098735357454242,
+        "outcome_pairs": {
+          "PY:BE_STOP->ST:BE_STOP": 11,
+          "PY:EOD->ST:BE_STOP": 1,
+          "PY:EOD->ST:EOD": 5,
+          "PY:FULL_SL->ST:FULL_SL": 18,
+          "PY:TP->ST:FULL_SL": 1,
+          "PY:TP->ST:TP": 4
+        }
+      }
+    }
+  },
+  "tearsheets": {
+    "is_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_3_hybrid_cap45_is_2020_2023.html",
+    "is_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_3_hybrid_cap45_is_2020_2023.md",
+    "iswf_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_3_hybrid_cap45_is_wf_2020_2024.html",
+    "iswf_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_3_hybrid_cap45_is_wf_2020_2024.md"
+  }
+}

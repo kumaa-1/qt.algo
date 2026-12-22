@@ -20,6 +20,7 @@ def test_default_configs_match_spec() -> None:
     assert s.sl_cap_pct == 0.002
     assert s.sl_cap_atr_mult == 1.5
     assert s.min_rr == 3.0
+    assert s.max_tp_rr == 0.0
     assert s.base_risk_pct == 0.5
     assert s.b_setup_risk_mult == 0.5
     assert s.max_trades_per_day == 2
