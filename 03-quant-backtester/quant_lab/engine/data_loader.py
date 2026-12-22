@@ -1,6 +1,5 @@
 """Market data loaders, resampler, Dukascopy .bi5 decoder, and bar quality checks."""
 
-import calendar
 from datetime import date, datetime, timedelta, timezone
 import lzma
 from pathlib import Path
@@ -240,7 +239,7 @@ def download_dukascopy_bars(
     interval_min: int = 1,
     price_scale: float = 1000.0,
 ) -> pd.DataFrame:
-    """Download Dukascopy hourly .bi5 ticks with per-month 1m Parquet caching."""
+    """Download Dukascopy hourly .bi5 ticks with per-day 1m Parquet caching."""
     if interval_min < 1:
         raise ValueError(f"interval_min must be >= 1, got {interval_min}")
     start_dt = date.fromisoformat(start)
@@ -251,65 +250,56 @@ def download_dukascopy_bars(
     cache_path_dir = Path(cache_dir)
     cache_path_dir.mkdir(parents=True, exist_ok=True)
 
-    month_frames: list[pd.DataFrame] = []
-    year, month = start_dt.year, start_dt.month
+    day_frames: list[pd.DataFrame] = []
     session: requests.Session | None = None
 
     try:
-        while (year, month) <= (end_dt.year, end_dt.month):
-            cache_file = cache_path_dir / f"{symbol}_{year:04d}-{month:02d}_1m.parquet"
+        cur = start_dt
+        while cur <= end_dt:
+            cache_file = (
+                cache_path_dir / f"{symbol}_{cur.year:04d}-{cur.month:02d}-{cur.day:02d}_1m.parquet"
+            )
             if cache_file.exists():
-                month_frames.append(normalize_bars_df(pd.read_parquet(cache_file)))
+                day_frames.append(normalize_bars_df(pd.read_parquet(cache_file)))
             else:
                 if session is None:
                     session = requests.Session()
                     session.__enter__()
-                last_day_of_month = calendar.monthrange(year, month)[1]
-                m_start = max(start_dt, date(year, month, 1))
-                m_end = min(end_dt, date(year, month, last_day_of_month))
+                day_base_ms = _date_to_utc_ms(cur)
                 hour_bars: list[pd.DataFrame] = []
+                for hour in range(24):
+                    url = (
+                        f"https://datafeed.dukascopy.com/datafeed/{symbol}/"
+                        f"{cur.year:04d}/{cur.month - 1:02d}/{cur.day:02d}/{hour:02d}h_ticks.bi5"
+                    )
+                    resp = session.get(url, timeout=20)
+                    if resp.status_code == 404 or not resp.content:
+                        continue
+                    resp.raise_for_status()
+                    hour_ticks = decode_dukascopy_bi5_ticks(
+                        resp.content,
+                        day_base_ms + hour * 3_600_000,
+                        price_scale=price_scale,
+                    )
+                    if not hour_ticks.empty:
+                        hour_bars.append(_ticks_to_1m_bars(hour_ticks))
 
-                cur = m_start
-                while cur <= m_end:
-                    day_base_ms = _date_to_utc_ms(cur)
-                    for hour in range(24):
-                        url = (
-                            f"https://datafeed.dukascopy.com/datafeed/{symbol}/"
-                            f"{cur.year:04d}/{cur.month - 1:02d}/{cur.day:02d}/{hour:02d}h_ticks.bi5"
-                        )
-                        resp = session.get(url, timeout=20)
-                        if resp.status_code == 404 or not resp.content:
-                            continue
-                        resp.raise_for_status()
-                        hour_ticks = decode_dukascopy_bi5_ticks(
-                            resp.content,
-                            day_base_ms + hour * 3_600_000,
-                            price_scale=price_scale,
-                        )
-                        if not hour_ticks.empty:
-                            hour_bars.append(_ticks_to_1m_bars(hour_ticks))
-                    cur += timedelta(days=1)
-
-                month_df = (
+                day_df = (
                     normalize_bars_df(pd.concat(hour_bars, ignore_index=True))
                     if hour_bars
                     else _empty_bars_df()
                 )
-                month_df.to_parquet(cache_file, index=False)
-                month_frames.append(month_df)
+                day_df.to_parquet(cache_file, index=False)
+                day_frames.append(day_df)
 
-            if month == 12:
-                year += 1
-                month = 1
-            else:
-                month += 1
+            cur += timedelta(days=1)
     finally:
         if session is not None:
             session.__exit__(None, None, None)
 
     combined = (
-        normalize_bars_df(pd.concat(month_frames, ignore_index=True))
-        if month_frames
+        normalize_bars_df(pd.concat(day_frames, ignore_index=True))
+        if day_frames
         else _empty_bars_df()
     )
     filtered = _filter_date_range(combined, start, end)

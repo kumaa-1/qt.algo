@@ -488,7 +488,7 @@ def test_decode_dukascopy_bi5_ticks(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     with pytest.raises(ValueError, match="multiple of 20"):
         decode_dukascopy_bi5_ticks(bad_bi5, hour_start_ms)
 
-    # Verify download_dukascopy_bars uses 0-indexed month URL, skips 404/empty, caches monthly Parquet
+    # Verify download_dukascopy_bars uses 0-indexed month URL, skips 404/empty, caches per-day Parquet
     requested_urls: list[str] = []
 
     class FakeResponse:
@@ -509,9 +509,9 @@ def test_decode_dukascopy_bi5_ticks(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
         def get(self, url: str, timeout: int = 20) -> FakeResponse:
             requested_urls.append(url)
-            if url.endswith("/14h_ticks.bi5"):
+            if url.endswith("/15/14h_ticks.bi5") or url.endswith("/16/10h_ticks.bi5"):
                 return FakeResponse(200, bi5_bytes)
-            if url.endswith("/15h_ticks.bi5"):
+            if url.endswith("/15/15h_ticks.bi5"):
                 return FakeResponse(200, b"")
             return FakeResponse(404, b"")
 
@@ -528,13 +528,13 @@ def test_decode_dukascopy_bi5_ticks(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert any("USATECHIDXUSD/2024/02/15/14h_ticks.bi5" in u for u in requested_urls)
     assert len(requested_urls) == 24
     assert len(bars) == 2
-    assert (cache_dir / "USATECHIDXUSD_2024-03_1m.parquet").exists()
+    assert (cache_dir / "USATECHIDXUSD_2024-03-15_1m.parquet").exists()
     # Mid price of first tick: (18123.45 + 18121.95) / 2 = 18122.70
     assert bars.iloc[0]["open"] == pytest.approx(18122.70)
     assert bars.iloc[0]["close"] == pytest.approx(18124.00)
     assert bars.iloc[0]["volume"] == pytest.approx(1.5 + 2.25 + 3.0 + 4.0)
 
-    # Second run must hit the Parquet cache with zero network requests
+    # Second run for the same day must hit the Parquet cache with zero network requests
     requested_urls.clear()
     bars_cached = download_dukascopy_bars(
         "2024-03-15",
@@ -546,3 +546,24 @@ def test_decode_dukascopy_bi5_ticks(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     )
     assert requested_urls == []
     assert len(bars_cached) == 1
+
+    # Regression: widening to a multi-day range in the same month must NOT return only day 15
+    requested_urls.clear()
+    bars_wide = download_dukascopy_bars(
+        "2024-03-15",
+        "2024-03-16",
+        cache_dir=cache_dir,
+        symbol="USATECHIDXUSD",
+        interval_min=1,
+        price_scale=1000.0,
+    )
+    assert len(requested_urls) == 24
+    assert all("/2024/02/16/" in u for u in requested_urls)
+    assert (cache_dir / "USATECHIDXUSD_2024-03-16_1m.parquet").exists()
+    assert len(bars_wide) == 4
+    assert bars_wide.iloc[0]["ts_ms"] == _utc_ms(2024, 3, 15, 14, 0)
+    assert bars_wide.iloc[2]["ts_ms"] == _utc_ms(2024, 3, 16, 10, 0)
+
+    # load_or_build_parquet must seamlessly aggregate all per-day 1m shards
+    bars_pq = load_or_build_parquet(1, cache_dir, start="2024-03-01", end="2024-03-31")
+    assert len(bars_pq) == 4
