@@ -271,6 +271,36 @@ def test_tier1_synthetic_mismatches_fail() -> None:
     assert tp_drift_res["passed"] is False
     assert any("TP" in m for m in tp_drift_res["mismatches"])
 
+    # Large bogus entry offset (20 pts > max_borderline_entry_diff_pts=5.0) must FAIL
+    # even though py_tp crosses below 3.0R at the bogus fill price and st_tp is >= 3.0R.
+    bogus_fill_res = check_tier1_logic_parity(
+        [sig],
+        [_synth_trade(0, entry=15_020.0, sl=14_980.0, tp=15_160.0)],
+        allow_next_target_on_borderline_rr=True,
+    )
+    assert bogus_fill_res["passed"] is False
+    assert bogus_fill_res["borderline_rr_tp_shifts"] == []
+    assert any("TP" in m for m in bogus_fill_res["mismatches"])
+
+    # Small valid borderline RR shift (1.0 pt <= 5.0) with py_tp crossing 3.0R -> 2.86R passes.
+    valid_shift_res = check_tier1_logic_parity(
+        [sig],
+        [_synth_trade(0, entry=15_001.0, sl=14_980.0, tp=15_070.0)],
+        allow_next_target_on_borderline_rr=True,
+    )
+    assert valid_shift_res["passed"] is True, valid_shift_res["mismatches"]
+    assert len(valid_shift_res["borderline_rr_tp_shifts"]) == 1
+
+    # Same small entry shift fails if py_tp was already < 3.0R at py_entry.
+    sub_min_sig = _synth_signal(0, entry=15_000.0, sl=14_980.0, tp=15_059.0)
+    sub_min_res = check_tier1_logic_parity(
+        [sub_min_sig],
+        [_synth_trade(0, entry=15_001.0, sl=14_980.0, tp=15_070.0)],
+        allow_next_target_on_borderline_rr=True,
+    )
+    assert sub_min_res["passed"] is False
+    assert sub_min_res["borderline_rr_tp_shifts"] == []
+
 
 def test_tier2_synthetic_mismatches_fail() -> None:
     py_base = [

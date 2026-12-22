@@ -34,10 +34,15 @@ def _check_borderline_rr_shift(
     *,
     min_rr: float,
     tol_pts: float,
+    max_borderline_entry_diff_pts: float,
 ) -> dict[str, Any] | None:
-    """Verify whether a TP discrepancy is provably caused by a live-tick entry crossing min_rr."""
+    """Verify whether a TP discrepancy is consistent with a small live-tick entry crossing min_rr.
+
+    Note: `SignalEvent` carries only the selected target rather than the full HTF candidate
+    ladder, so next-target optimality cannot be independently proven from `SignalEvent` alone.
+    """
     entry_diff = abs(float(trade.entry_price) - float(sig.expected_entry_price))
-    if entry_diff <= 0.0:
+    if entry_diff <= 0.0 or entry_diff > max_borderline_entry_diff_pts:
         return None
 
     st_sl_dist = _signed_distance(float(trade.entry_price), float(trade.sl_price), sig.side)
@@ -45,12 +50,14 @@ def _check_borderline_rr_shift(
     if st_sl_dist <= 0.0 or py_sl_dist <= 0.0:
         return None
 
+    py_tp_dist_at_py = _signed_distance(float(sig.tp_price), float(sig.expected_entry_price), sig.side)
     py_tp_dist_at_st = _signed_distance(float(sig.tp_price), float(trade.entry_price), sig.side)
     st_tp_dist_at_st = _signed_distance(float(trade.tp_price), float(trade.entry_price), sig.side)
     st_tp_dist_at_py = _signed_distance(
         float(trade.tp_price), float(sig.expected_entry_price), sig.side
     )
 
+    py_tp_rr_at_py = py_tp_dist_at_py / py_sl_dist
     py_tp_rr_at_st = py_tp_dist_at_st / st_sl_dist
     st_tp_rr_at_st = st_tp_dist_at_st / st_sl_dist
     st_tp_rr_at_py = st_tp_dist_at_py / py_sl_dist
@@ -58,6 +65,7 @@ def _check_borderline_rr_shift(
     py_to_st_tp_advance = _signed_distance(float(trade.tp_price), float(sig.tp_price), sig.side)
     shifted_further = (
         py_to_st_tp_advance > tol_pts
+        and py_tp_rr_at_py >= min_rr
         and py_tp_rr_at_st < min_rr <= st_tp_rr_at_st
     )
     shifted_closer = (
@@ -77,7 +85,7 @@ def _check_borderline_rr_shift(
         "py_tp": float(sig.tp_price),
         "st_tp": float(trade.tp_price),
         "tp_diff_pts": abs(float(trade.tp_price) - float(sig.tp_price)),
-        "py_tp_rr_at_py_entry": float(sig.target_rr),
+        "py_tp_rr_at_py_entry": float(py_tp_rr_at_py),
         "py_tp_rr_at_st_entry": float(py_tp_rr_at_st),
         "st_tp_rr_at_st_entry": float(st_tp_rr_at_st),
         "st_tp_rr_at_py_entry": float(st_tp_rr_at_py),
@@ -113,6 +121,7 @@ def check_tier1_logic_parity(
     base_risk_pct: float = 0.5,
     b_setup_risk_mult: float = 0.5,
     allow_next_target_on_borderline_rr: bool = True,
+    max_borderline_entry_diff_pts: float = 5.0,
 ) -> dict[str, Any]:
     """Verify exact Tier-1 logic parity between Python SignalEvents and StrategyTune trades.
 
@@ -120,13 +129,19 @@ def check_tier1_logic_parity(
     StrategyTune `entry_ts_ms` within `tol_ms` using closest-distance 1-to-1 matching.
     Verifies exact count, side, grade (inferred from `risk_usd` when `grade == "MANUAL"`),
     and SL/TP prices within `tol_pts`. When `allow_next_target_on_borderline_rr=True`,
-    a TP difference caused provably by a live-tick entry offset crossing the `min_rr`
-    threshold is recorded in `borderline_rr_tp_shifts` rather than failing parity.
+    a TP difference consistent with a small live-tick entry offset (`<= max_borderline_entry_diff_pts`)
+    crossing the `min_rr` threshold is recorded in `borderline_rr_tp_shifts` rather than failing
+    parity. Because `SignalEvent` carries only the chosen target and not the full HTF candidate
+    ladder, next-target optimality cannot be independently proven from `SignalEvent` alone.
     """
     if tol_pts < 0.0:
         raise ValueError(f"tol_pts must be >= 0, got {tol_pts}")
     if tol_ms < 0:
         raise ValueError(f"tol_ms must be >= 0, got {tol_ms}")
+    if max_borderline_entry_diff_pts < 0.0:
+        raise ValueError(
+            f"max_borderline_entry_diff_pts must be >= 0, got {max_borderline_entry_diff_pts}"
+        )
 
     mismatches: list[str] = []
     count_py = len(py_signals)
@@ -217,7 +232,13 @@ def check_tier1_logic_parity(
             exact_tp_count += 1
         else:
             shift_info = (
-                _check_borderline_rr_shift(sig, trade, min_rr=min_rr, tol_pts=tol_pts)
+                _check_borderline_rr_shift(
+                    sig,
+                    trade,
+                    min_rr=min_rr,
+                    tol_pts=tol_pts,
+                    max_borderline_entry_diff_pts=max_borderline_entry_diff_pts,
+                )
                 if (allow_next_target_on_borderline_rr and sig.side == trade.side)
                 else None
             )

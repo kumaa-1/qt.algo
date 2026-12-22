@@ -1,14 +1,14 @@
 # NY AMDX + Quarterly Theory — Quant Experiment Log
 
 **Last Updated:** 2026-12-22  
-**Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched)**  
+**Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
 **Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 1`, diagnostic runs = `1`)
 
 ---
 
-## 1. Empirical IC Markets Spread Calibration (June 2023)
+## 1. Empirical IC Markets Spread Calibration (`2023-06-01..2023-06-15`)
 
-Source fixture: [icmarkets_m15_parity_fixture.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/icmarkets_m15_parity_fixture.json) (`Nasdaq 100`, `icmarkets`, M15, `1,391` bars staged spanning `2023-05-25 11:00 UTC` – `2023-06-15 23:30 UTC` including 400 warmup bars; spread stats measured over `1,411` bars).
+Source fixture: [icmarkets_m15_parity_fixture.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/icmarkets_m15_parity_fixture.json) (`Nasdaq 100`, `icmarkets`, M15, staged Tier-1 fixture window `2023-06-01..2023-06-15` with 400 warmup bars from `2023-05-25 11:00 UTC` – `2023-06-15 23:30 UTC`: `1,391` extracted M15 bars out of `1,411` total updates in that run; does **not** cover full June 1–30).
 
 | NY Window | Sample Bars | Empirical p50 (pts) | Empirical p90 (pts) | Default `CostConfig` (pts) | Assessment |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -46,7 +46,7 @@ Dataset: `bars_15m.parquet` (`117,559` exact IC Markets M15 bars, `2019-12-31..2
 | **PY (`spread=1.0, 0, 0`) vs Raw ST** | **PASS** | `155 vs 154` | `0.65%` | `62.6% (97/58) vs 62.3% (96/58)` | `0.24%` | `1.319 vs 1.144` | `0.176` | `$12,479.78 vs $5,910.31` |
 | **PY (default `CostConfig`) vs Raw ST** | **PASS** | `154 vs 154` | `0.00%` | `62.3% (96/58) vs 62.3% (96/58)` | `0.00%` | `1.254 vs 1.144` | `0.111` | `$10,459.94 vs $5,910.31` |
 
-* **Microstructure note:** Even with default `CostConfig` (`1.5/2.5/1.2` spread + `0.5` comm + `0.5`/side slip), Python `2023` (`PF 1.254`, `+$10,459.94`, `52W/102L`) slightly exceeds raw StrategyTune IC Markets tick fills (`PF 1.144`, `+$5,910.31`, `47W/107L`) because tick-level intra-bar bid/ask spikes trigger stop-outs that M15 OHLC bars do not capture, and 1-year `2023` had `spread_p90=2.0` in AM/open. All parity gates pass by wide margins (`count`, `grade`, and `PF`).
+* **Microstructure note:** Even with default `CostConfig` (`1.5/2.5/1.2` spread + `0.5` comm + `0.5`/side slip), Python `2023` (`PF 1.254`, `+$10,459.94`, `52W/102L`) slightly exceeds raw StrategyTune IC Markets tick fills (`PF 1.144`, `+$5,910.31`, `47W/107L`) because tick-level intra-bar bid/ask spikes trigger stop-outs that M15 OHLC bars do not capture (for context, in the measured `2023-06-01..2023-06-15` sample above, `spread_p90` reached `2.0` pts in NY AM and Cash Open; full-year `2023` tick-spread percentiles were not separately measured). All parity gates pass by wide margins (`count`, `grade`, and `PF`).
 
 ---
 
@@ -74,11 +74,11 @@ Tear sheets:
 
 | Benchmark | Risk % | P1 Pass | Combined Pass | Challenge Blowup | 60d Pass | Median Days | Funded 126d Blowup | G4 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`LeonQT22`** | `0.25%` | `100.0%` | **`99.98%`** | **`0.0%`** | `1.3%` | `148` | **`0.4%`** | **PASS** |
+| **`LeonQT22`** | `0.25%` | `100.0%` | **`99.98%`** | **`0.0%`** | `1.2%` | `148` | **`0.4%`** | **PASS** |
 | **`LeonQT22`** | `0.50%` | `99.0%` | **`98.1%`** | **`1.9%`** | `36.7%` | `71` | **`9.5%`** | **PASS** |
 | **`LeonQT22`** | `1.00%` | `91.5%` | `84.1%` | `15.9%` | `73.0%` | `32` | `32.6%` | FAIL |
 | **`LeonQT22`** | **`2.00%` (actual)** | `65.9%` | **`48.2%`** | **`51.8%`** | `48.2%` | `11` | **`97.9%`** | **FAIL** |
-| **`LeonQT`** | `0.25%–2.00%` | `16.6%–39.5%` | `3.9%–19.1%` | `67.2%–84.4%` | `0.0%–16.2%` | `11–297` | `41.7%–99.8%` | FAIL |
+| **`LeonQT`** | `0.25%–2.00%` | `16.6%–39.5%` | `3.9%–19.1%` | `67.2%–84.4%` | `0.0%–16.2%` | `11–296` | `41.7%–99.8%` | FAIL |
 
 **Key Milestone 0 Takeaways:**
 1. Despite `LeonQT22`'s headline `+41.5%` return, risking `2.0%` per trade produces a **`51.8%` challenge blowup rate** and **`97.9%` funded 126-day trailing blowup rate**! Dropping to **`0.5%` risk** transforms the identical trade stream into **`98.1%` combined pass / `1.9%` blowup / `9.5%` funded blowup**.
