@@ -1,0 +1,316 @@
+{
+  "name": "Key Levels",
+  "shortName": "Key Levels",
+  "overlay": true,
+  "inputGroups": {
+    "tz": {
+      "name": "Timezone & Open Times (Auto NY DST for PHT)"
+    },
+    "opens": {
+      "name": "Key Opens (1=On, 0=Off)"
+    },
+    "ranges": {
+      "name": "Prev High/Low Range Levels (1=On, 0=Off)"
+    }
+  },
+  "inputs": {
+    "tzMode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 3,
+      "name": "DST Mode (0=Auto NY, 1=EST -5, 2=EDT -4, 3=Custom UTC)",
+      "description": "0 = Auto NY DST (handles EDT/EST automatically for PHT users). 3 = Custom UTC offset (e.g. +8 for PHT).",
+      "group": "tz"
+    },
+    "customUtcOffset": {
+      "type": "int",
+      "default": 8,
+      "min": -12,
+      "max": 14,
+      "name": "Custom UTC Offset (used when DST Mode = 3)",
+      "group": "tz"
+    },
+    "dayOpenHour": {
+      "type": "int",
+      "default": 18,
+      "min": 0,
+      "max": 23,
+      "name": "Day Open Hour (default 18 = 18:00 NY)",
+      "group": "tz"
+    },
+    "dayOpenMin": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 59,
+      "name": "Day Open Minute",
+      "group": "tz"
+    },
+    "trueDayOpenHour": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 23,
+      "name": "True Day Open Hour (default 0 = 00:00 NY)",
+      "group": "tz"
+    },
+    "trueDayOpenMin": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 59,
+      "name": "True Day Open Minute",
+      "group": "tz"
+    },
+    "trueNyOpenHour": {
+      "type": "int",
+      "default": 7,
+      "min": 0,
+      "max": 23,
+      "name": "True NY Open Hour (default 7 = 07:30 NY)",
+      "group": "tz"
+    },
+    "trueNyOpenMin": {
+      "type": "int",
+      "default": 30,
+      "min": 0,
+      "max": 59,
+      "name": "True NY Open Minute",
+      "group": "tz"
+    },
+    "showDayOpen": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Day Open (DO)",
+      "group": "opens"
+    },
+    "showWeekOpen": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Week Open (WO)",
+      "group": "opens"
+    },
+    "showTrueDayOpen": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "True Day Open (TDO - 00:00 NY)",
+      "group": "opens"
+    },
+    "showTrueNyOpen": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "True NY Open (TNYO - 07:30 NY)",
+      "group": "opens"
+    },
+    "showTrueWeekOpen": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "True Week Open (TWO - Mon 18:00 NY)",
+      "group": "opens"
+    },
+    "showRangeLevels": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Show Prev High/Low Range Levels (Master Toggle)",
+      "description": "0 = Off (minimal opens only, draw ranges yourself). 1 = Show enabled PDH/PDL/PWH/PWL/PMH/PML levels.",
+      "group": "ranges"
+    },
+    "showPDH": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Day High (PDH)",
+      "group": "ranges"
+    },
+    "showPDL": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Day Low (PDL)",
+      "group": "ranges"
+    },
+    "showDayEQ": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Day EQ (50%)",
+      "group": "ranges"
+    },
+    "showPWH": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Week High (PWH)",
+      "group": "ranges"
+    },
+    "showPWL": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Week Low (PWL)",
+      "group": "ranges"
+    },
+    "showWeekEQ": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Week EQ (50%)",
+      "group": "ranges"
+    },
+    "showMonthly": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Prev Month High/Low (PMH / PML)",
+      "group": "ranges"
+    }
+  },
+  "plots": {
+    "dayOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 50,
+      "title": "DO",
+      "showOnPriceScale": true
+    },
+    "weekOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 30,
+      "title": "WO",
+      "showOnPriceScale": true
+    },
+    "trueDayOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFD54F",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 25,
+      "title": "TDO",
+      "showOnPriceScale": true
+    },
+    "trueNyOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#42A5F5",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 25,
+      "title": "TNYO",
+      "showOnPriceScale": true
+    },
+    "trueWeekOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#B39DDB",
+      "linewidth": 1,
+      "linestyle": "dotted",
+      "transparency": 25,
+      "title": "TWO",
+      "showOnPriceScale": true
+    },
+    "pdh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "PDH",
+      "showOnPriceScale": true
+    },
+    "pdl": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "PDL",
+      "showOnPriceScale": true
+    },
+    "dayEq": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "linestyle": "dotted",
+      "transparency": 65,
+      "title": "D-EQ",
+      "showOnPriceScale": false
+    },
+    "pwh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "PWH",
+      "showOnPriceScale": true
+    },
+    "pwl": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "PWL",
+      "showOnPriceScale": true
+    },
+    "weekEq": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#FFFFFF",
+      "linewidth": 1,
+      "linestyle": "dotted",
+      "transparency": 50,
+      "title": "W-EQ",
+      "showOnPriceScale": false
+    },
+    "pmh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#D1D4DC",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 35,
+      "title": "PMH",
+      "showOnPriceScale": false
+    },
+    "pml": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#D1D4DC",
+      "linewidth": 1,
+      "linestyle": "dashed",
+      "transparency": 35,
+      "title": "PML",
+      "showOnPriceScale": false
+    }
+  }
+}

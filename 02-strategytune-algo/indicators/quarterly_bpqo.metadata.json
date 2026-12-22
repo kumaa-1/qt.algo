@@ -1,0 +1,244 @@
+{
+  "name": "Quarterly BPQO",
+  "shortName": "QT BPQO",
+  "overlay": true,
+  "inputGroups": {
+    "cycle": {
+      "name": "Cycle & Timezone"
+    },
+    "boxes": {
+      "name": "BPQO Boxes (1=On, 0=Off)"
+    },
+    "extras": {
+      "name": "Optional AMDX Extras (Off by Default)"
+    }
+  },
+  "inputs": {
+    "cycleMode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 3,
+      "name": "Cycle Mode (0=Auto, 1=90m/6h, 2=6h/Daily, 3=Daily/Weekly)",
+      "description": "0 = Auto-adapt to chart timeframe (<=5m: 90m inside 6h, 15m-1h: 6h inside Daily, >=4h: Daily inside Weekly).",
+      "group": "cycle"
+    },
+    "tzMode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "name": "NY DST Mode (0=Auto DST, 1=EST -5, 2=EDT -4)",
+      "description": "0 = Automatic US Eastern DST (handles EDT/EST automatically for PHT users).",
+      "group": "cycle"
+    },
+    "boxMode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Box Style (0=All Q1-Q4 Boxes, 1=Q1 Only)",
+      "group": "boxes"
+    },
+    "showOuterBoxes": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Show Hollow Outer Cycle Box (#aeaeb2)",
+      "group": "boxes"
+    },
+    "showInnerBoxes": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Show 4 Shaded Inner Quarter Boxes (#6e6e73)",
+      "group": "boxes"
+    },
+    "showFifthQuarter": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "name": "Show 5th Quarter Purple (Friday on 4h+)",
+      "group": "boxes"
+    },
+    "highlightFridayInner": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Highlight Friday in Purple on Intraday Too",
+      "group": "boxes"
+    },
+    "showTrueOpen": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Show True Open (Q2 Open)",
+      "group": "extras"
+    },
+    "colorTrueOpenBySweep": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Color True Open by AMDX Sweep (0=Gold, 1=Bias)",
+      "group": "extras"
+    },
+    "showSweeps": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "name": "Show Manipulation Sweep Dots",
+      "group": "extras"
+    }
+  },
+  "plots": {
+    "innerOddHigh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#6e6e73",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "Q1/Q3 Inner High",
+      "showOnPriceScale": false
+    },
+    "innerOddLow": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#6e6e73",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "Q1/Q3 Inner Low",
+      "showOnPriceScale": false
+    },
+    "innerEvenHigh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#6e6e73",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "Q2/Q4 Inner High",
+      "showOnPriceScale": false
+    },
+    "innerEvenLow": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#6e6e73",
+      "linewidth": 1,
+      "transparency": 55,
+      "title": "Q2/Q4 Inner Low",
+      "showOnPriceScale": false
+    },
+    "q5High": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#673ab7",
+      "linewidth": 1,
+      "transparency": 40,
+      "title": "5th Quarter High",
+      "showOnPriceScale": false
+    },
+    "q5Low": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#673ab7",
+      "linewidth": 1,
+      "transparency": 40,
+      "title": "5th Quarter Low",
+      "showOnPriceScale": false
+    },
+    "outerOddHigh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#aeaeb2",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "Outer Box High (A)",
+      "showOnPriceScale": false
+    },
+    "outerOddLow": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#aeaeb2",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "Outer Box Low (A)",
+      "showOnPriceScale": false
+    },
+    "outerEvenHigh": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#aeaeb2",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "Outer Box High (B)",
+      "showOnPriceScale": false
+    },
+    "outerEvenLow": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "color": "#aeaeb2",
+      "linewidth": 1,
+      "transparency": 35,
+      "title": "Outer Box Low (B)",
+      "showOnPriceScale": false
+    },
+    "trueOpen": {
+      "type": "line",
+      "style": "stepLineWithBreaks",
+      "colors": [
+        "#FFD54F",
+        "#26A69A",
+        "#EF5350"
+      ],
+      "linewidth": 1,
+      "transparency": 20,
+      "title": "True Open (Q2 Open)",
+      "showOnPriceScale": false
+    },
+    "bullSweep": {
+      "type": "line",
+      "style": "circles",
+      "color": "#26A69A",
+      "linewidth": 3,
+      "title": "Bullish Sweep",
+      "showOnPriceScale": false
+    },
+    "bearSweep": {
+      "type": "line",
+      "style": "circles",
+      "color": "#EF5350",
+      "linewidth": 3,
+      "title": "Bearish Sweep",
+      "showOnPriceScale": false
+    }
+  },
+  "filledAreas": [
+    {
+      "from": "innerOddHigh",
+      "to": "innerOddLow",
+      "color": "#6e6e73",
+      "transparency": 92,
+      "title": "Q1 / Q3 Inner Fill"
+    },
+    {
+      "from": "innerEvenHigh",
+      "to": "innerEvenLow",
+      "color": "#6e6e73",
+      "transparency": 92,
+      "title": "Q2 / Q4 Inner Fill"
+    },
+    {
+      "from": "q5High",
+      "to": "q5Low",
+      "color": "#673ab7",
+      "transparency": 88,
+      "title": "5th Quarter Fill"
+    }
+  ]
+}
