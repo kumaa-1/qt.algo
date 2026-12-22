@@ -7,7 +7,7 @@ from quant_lab.config import CostConfig
 from quant_lab.engine.sessions import get_us_eastern_offset
 from quant_lab.strategies.base import TradeRecord
 
-ExitKind = Literal["SL", "TP", "EOD_FLAT"]
+ExitKind = Literal["SL", "TP", "EOD_FLAT", "MACRO_FLAT"]
 
 
 def _ny_hour_minute(ts_ms: int) -> tuple[int, int]:

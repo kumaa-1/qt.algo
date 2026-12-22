@@ -9,7 +9,8 @@ import pandas as pd
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel, ExitKind
 from quant_lab.engine.data_loader import normalize_bars_df
-from quant_lab.engine.sessions import get_us_eastern_offset, qt_day_date_str
+from quant_lab.engine.macro_calendar import should_macro_flatten
+from quant_lab.engine.sessions import civil_from_days, get_us_eastern_offset, qt_day_date_str
 from quant_lab.strategies.base import (
     Bar,
     SetupGrade,
@@ -22,18 +23,21 @@ from quant_lab.strategies.base import (
 from quant_lab.strategies.ny_amdx import NyAmdxStrategy
 
 
-def _bar_clock(ts_ms: int) -> tuple[int, int, int, bool]:
-    """Return (qt_day_id, ny_hour, ny_minute, is_eod_flat) matching sessions.py."""
+def _bar_clock(ts_ms: int) -> tuple[int, int, int, str, bool]:
+    """Return (qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat) matching sessions.py."""
     ts_sec = ts_ms // 1000
     offset = get_us_eastern_offset(ts_sec)
     ny_sec = ts_sec + offset * 3600
+    ny_days = ny_sec // 86400
     ny_sec_in_day = ny_sec % 86400
     ny_hour = ny_sec_in_day // 3600
     ny_minute = (ny_sec_in_day % 3600) // 60
+    y, m, d = civil_from_days(ny_days)
+    ny_date = f"{y:04d}-{m:02d}-{d:02d}"
     qt_day_id = (ny_sec + 21600) // 86400
     ny_min_of_day = ny_hour * 60 + ny_minute
     is_eod_flat = 960 <= ny_min_of_day < 1080
-    return qt_day_id, ny_hour, ny_minute, is_eod_flat
+    return qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat
 
 
 @dataclass(slots=True)
@@ -155,9 +159,10 @@ class BacktestSimulator:
         ref_price: float,
         spread_pts: float,
         exit_ts_ms: int,
+        exit_reason: ExitKind = "EOD_FLAT",
     ) -> TradeRecord:
         half_spread = spread_pts * 0.5
-        exit_slip = self.cost_model.exit_slippage_pts("EOD_FLAT")
+        exit_slip = self.cost_model.exit_slippage_pts(exit_reason)
         comm_rt = self.cost_model.commission_rt_pts()
         exit_price = (
             ref_price - half_spread - exit_slip
@@ -165,7 +170,7 @@ class BacktestSimulator:
             else ref_price + half_spread + exit_slip
         )
         self._close_leg(pos, pos.remaining_units, exit_price, half_spread + exit_slip, comm_rt)
-        return self._finalize_trade(pos, exit_ts_ms, "EOD_FLAT")
+        return self._finalize_trade(pos, exit_ts_ms, exit_reason)
 
     def _build_daily_series(
         self,
@@ -272,7 +277,11 @@ class BacktestSimulator:
 
         for ts_ms, open_, high, low, close, volume in rows:
             bar = Bar(ts_ms=ts_ms, open=open_, high=high, low=low, close=close, volume=volume)
-            qt_day_id, ny_hour, ny_minute, is_eod_flat = _bar_clock(ts_ms)
+            qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(ts_ms)
+            ny_min_of_day = ny_hour * 60 + ny_minute
+            macro_flat = should_macro_flatten(
+                self.strategy_cfg.macro_blackout_mode, ny_date, ny_min_of_day
+            )
             spread = self.cost_model.spread_at(ny_hour, ny_minute)
 
             if first_qt_day_id is None:
@@ -289,9 +298,9 @@ class BacktestSimulator:
                 if pending_signal is not None and pending_signal.qt_day_id != qt_day_id:
                     pending_signal = None
 
-            # Execute scheduled next-bar market entry (unless already inside >=16:00 NY flat window)
+            # Execute scheduled next-bar market entry (unless already inside >=16:00 NY flat or macro flat)
             if pending_signal is not None:
-                if is_eod_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
+                if is_eod_flat or macro_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
                     pending_signal = None
                 else:
                     half_spread = spread * 0.5
@@ -332,10 +341,17 @@ class BacktestSimulator:
                     )
                     pending_signal = None
 
-            # Hard 16:00 NY flat or pessimistic SL-first intra-bar resolution (Review Focus #2)
+            # Hard 16:00 NY flat, pre-news macro flat, or pessimistic SL-first intra-bar resolution
             if open_pos is not None:
                 if is_eod_flat:
                     record_close(self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms))
+                    open_pos = None
+                elif macro_flat:
+                    record_close(
+                        self._flatten_at_market(
+                            open_pos, bar.open, spread, bar.ts_ms, exit_reason="MACRO_FLAT"
+                        )
+                    )
                     open_pos = None
                 else:
                     if open_pos.side == "Long":

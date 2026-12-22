@@ -29,6 +29,22 @@
       "name": "Enable NY PM (13:30-15:30 NY)",
       "group": "windows"
     },
+    "nyAmEntryStartMin": {
+      "type": "int",
+      "default": 450,
+      "min": 450,
+      "max": 720,
+      "name": "NY AM Entry Start Minute (450=07:30, 480=08:00)",
+      "group": "windows"
+    },
+    "nyPmEntryEndMin": {
+      "type": "int",
+      "default": 930,
+      "min": 810,
+      "max": 930,
+      "name": "NY PM Entry End Minute (930=15:30, 870=14:30)",
+      "group": "windows"
+    },
     "tradeBSetups": {
       "type": "bool",
       "default": true,
@@ -130,6 +146,13 @@
       "default": "24h",
       "options": ["24h", "ny_only"],
       "name": "Liquidity Consumption Mode",
+      "group": "htf"
+    },
+    "reactionSourceMode": {
+      "type": "enum",
+      "default": "all",
+      "options": ["all", "no_swings", "sessions_h1fvg", "sessions_only", "core_qt"],
+      "name": "HTF Reaction Source Mode",
       "group": "htf"
     },
     "baseRiskPct": {

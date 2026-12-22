@@ -18,6 +18,7 @@ from typing import Literal
 
 from quant_lab.config import StrategyConfig
 from quant_lab.engine.htf import HTFAggregator
+from quant_lab.engine.macro_calendar import VALID_MACRO_BLACKOUT_MODES, is_macro_entry_blocked
 from quant_lab.engine.sessions import HTFLevel, SessionTracker
 from quant_lab.strategies.base import (
     Bar,
@@ -30,6 +31,65 @@ from quant_lab.strategies.base import (
 
 _LTF_BAR_HISTORY = 5
 _LTF_FVG_MAX_KEEP = 30
+_VALID_REACTION_SOURCE_MODES = frozenset(
+    {"all", "no_swings", "sessions_h1fvg", "sessions_only", "core_qt"}
+)
+_SWING_KINDS = frozenset({"H1_SWING_H", "H1_SWING_L", "H4_SWING_H", "H4_SWING_L"})
+_SESSION_H1FVG_KINDS = frozenset(
+    {
+        "ASIA_H",
+        "ASIA_L",
+        "LONDON_H",
+        "LONDON_L",
+        "NY_Q1_H",
+        "NY_Q1_L",
+        "NY_AM_H",
+        "NY_AM_L",
+        "H1_FVG_BULL",
+        "H1_FVG_BEAR",
+    }
+)
+_SESSIONS_ONLY_KINDS = frozenset(
+    {
+        "PDH",
+        "PDL",
+        "ASIA_H",
+        "ASIA_L",
+        "LONDON_H",
+        "LONDON_L",
+        "NY_Q1_H",
+        "NY_Q1_L",
+        "NY_AM_H",
+        "NY_AM_L",
+    }
+)
+_CORE_QT_KINDS = frozenset(
+    {
+        "LONDON_H",
+        "LONDON_L",
+        "NY_Q1_H",
+        "NY_Q1_L",
+        "NY_AM_H",
+        "NY_AM_L",
+        "H1_FVG_BULL",
+        "H1_FVG_BEAR",
+    }
+)
+
+
+def is_reaction_source_allowed(mode: str, kind: str) -> bool:
+    """Return True if an HTF level kind is eligible to initiate a Rule 2 manipulation leg."""
+    if mode == "all":
+        return True
+    if mode == "no_swings":
+        return kind not in _SWING_KINDS
+    if mode == "sessions_h1fvg":
+        return kind in _SESSION_H1FVG_KINDS
+    if mode == "sessions_only":
+        return kind in _SESSIONS_ONLY_KINDS
+    if mode == "core_qt":
+        return kind in _CORE_QT_KINDS
+    raise ValueError(f"Unsupported reaction_source_mode: {mode!r}")
 
 
 @dataclass(slots=True)
@@ -69,6 +129,18 @@ class NyAmdxStrategy:
             )
         if cfg.sl_cap_mode not in ("fixed_pts", "pct_price", "atr_h1"):
             raise ValueError(f"Unsupported sl_cap_mode: {cfg.sl_cap_mode!r}")
+        if not (450 <= cfg.ny_am_entry_start_min <= 720):
+            raise ValueError(
+                f"ny_am_entry_start_min must be in [450, 720], got {cfg.ny_am_entry_start_min!r}"
+            )
+        if not (810 <= cfg.ny_pm_entry_end_min <= 930):
+            raise ValueError(
+                f"ny_pm_entry_end_min must be in [810, 930], got {cfg.ny_pm_entry_end_min!r}"
+            )
+        if cfg.macro_blackout_mode not in VALID_MACRO_BLACKOUT_MODES:
+            raise ValueError(f"Unsupported macro_blackout_mode: {cfg.macro_blackout_mode!r}")
+        if cfg.reaction_source_mode not in _VALID_REACTION_SOURCE_MODES:
+            raise ValueError(f"Unsupported reaction_source_mode: {cfg.reaction_source_mode!r}")
 
         self._cfg = cfg
         self._sessions = SessionTracker()
@@ -93,6 +165,7 @@ class NyAmdxStrategy:
             "skipped_daily_cap": 0,
             "skipped_daily_breaker": 0,
             "skipped_b_disabled": 0,
+            "skipped_macro_blackout": 0,
         }
 
     def stats(self) -> dict[str, int]:
@@ -239,22 +312,25 @@ class NyAmdxStrategy:
 
         bull_kind: str | None = None
         bear_kind: str | None = None
+        react_mode = self._cfg.reaction_source_mode
         for lvl in pool:
+            allowed_react = is_reaction_source_allowed(react_mode, lvl.kind)
             if lvl.side == "LOW":
                 if bar.low < lvl.low:
                     if consume_allowed:
                         lvl.consumed = True
-                    if in_reaction_window and bull_kind is None:
+                    if in_reaction_window and allowed_react and bull_kind is None:
                         bull_kind = lvl.kind
             elif lvl.side == "HIGH":
                 if bar.high > lvl.high:
                     if consume_allowed:
                         lvl.consumed = True
-                    if in_reaction_window and bear_kind is None:
+                    if in_reaction_window and allowed_react and bear_kind is None:
                         bear_kind = lvl.kind
             elif lvl.side == "BULL_ZONE":
                 if (
                     in_reaction_window
+                    and allowed_react
                     and bar.low <= lvl.high
                     and bar.high >= lvl.low
                     and bull_kind is None
@@ -263,6 +339,7 @@ class NyAmdxStrategy:
             elif lvl.side == "BEAR_ZONE":
                 if (
                     in_reaction_window
+                    and allowed_react
                     and bar.high >= lvl.low
                     and bar.low <= lvl.high
                     and bear_kind is None
@@ -297,8 +374,15 @@ class NyAmdxStrategy:
 
         # 4. Rule 1 window check & Rule 4 innermost opposing iFVG trigger
         event: SignalEvent | SkippedEvent | None = None
-        in_entry_window = (info.session_block == "NY_AM" and self._cfg.trade_ny_am) or (
-            info.session_block == "NY_PM" and self._cfg.trade_ny_pm
+        ny_min_of_day = info.ny_hour * 60 + info.ny_minute
+        in_entry_window = (
+            info.session_block == "NY_AM"
+            and self._cfg.trade_ny_am
+            and ny_min_of_day >= self._cfg.ny_am_entry_start_min
+        ) or (
+            info.session_block == "NY_PM"
+            and self._cfg.trade_ny_pm
+            and ny_min_of_day < self._cfg.ny_pm_entry_end_min
         )
 
         if in_entry_window and not has_open_position:
@@ -341,6 +425,8 @@ class NyAmdxStrategy:
                     extreme_wick=extreme_wick,
                     reaction_kind=reaction_kind,
                     qt_day_id=info.qt_day_id,
+                    ny_date=info.ny_date,
+                    ny_min_of_day=ny_min_of_day,
                     session_block=info.session_block,
                     quarter_90m=info.quarter_90m,
                     daily_halted=daily_halted,
@@ -364,6 +450,8 @@ class NyAmdxStrategy:
         extreme_wick: float,
         reaction_kind: str,
         qt_day_id: int,
+        ny_date: str,
+        ny_min_of_day: int,
         session_block: str,
         quarter_90m: int,
         daily_halted: bool,
@@ -383,6 +471,17 @@ class NyAmdxStrategy:
             expected_entry - sl_price if chosen_side == "Long" else sl_price - expected_entry
         )
         sl_cap = self._resolve_sl_cap(expected_entry)
+
+        if is_macro_entry_blocked(self._cfg.macro_blackout_mode, ny_date, ny_min_of_day):
+            self._stats["skipped_macro_blackout"] += 1
+            return SkippedEvent(
+                ts_ms=bar.ts_ms,
+                qt_day_id=qt_day_id,
+                side=chosen_side,
+                session_block=session_block,
+                reason="MACRO_BLACKOUT",
+                sl_points=sl_points,
+            )
 
         if daily_halted:
             self._stats["skipped_daily_breaker"] += 1

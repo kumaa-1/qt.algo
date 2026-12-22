@@ -509,6 +509,59 @@ class HtfAggregator {
   }
 }
 
+function isReactionSourceAllowed(mode: string, kind: LevelKind): boolean {
+  if (mode === "all") return true;
+  if (mode === "no_swings") {
+    return (
+      kind !== "H1_SWING_H" &&
+      kind !== "H1_SWING_L" &&
+      kind !== "H4_SWING_H" &&
+      kind !== "H4_SWING_L"
+    );
+  }
+  if (mode === "sessions_h1fvg") {
+    return (
+      kind === "ASIA_H" ||
+      kind === "ASIA_L" ||
+      kind === "LONDON_H" ||
+      kind === "LONDON_L" ||
+      kind === "NY_Q1_H" ||
+      kind === "NY_Q1_L" ||
+      kind === "NY_AM_H" ||
+      kind === "NY_AM_L" ||
+      kind === "H1_FVG_BULL" ||
+      kind === "H1_FVG_BEAR"
+    );
+  }
+  if (mode === "sessions_only") {
+    return (
+      kind === "PDH" ||
+      kind === "PDL" ||
+      kind === "ASIA_H" ||
+      kind === "ASIA_L" ||
+      kind === "LONDON_H" ||
+      kind === "LONDON_L" ||
+      kind === "NY_Q1_H" ||
+      kind === "NY_Q1_L" ||
+      kind === "NY_AM_H" ||
+      kind === "NY_AM_L"
+    );
+  }
+  if (mode === "core_qt") {
+    return (
+      kind === "LONDON_H" ||
+      kind === "LONDON_L" ||
+      kind === "NY_Q1_H" ||
+      kind === "NY_Q1_L" ||
+      kind === "NY_AM_H" ||
+      kind === "NY_AM_L" ||
+      kind === "H1_FVG_BULL" ||
+      kind === "H1_FVG_BEAR"
+    );
+  }
+  return true;
+}
+
 function emptyLeg(): LegState {
   return {
     active: false,
@@ -730,24 +783,38 @@ export default class implements Script {
 
     let bullKind: string | null = null;
     let bearKind: string | null = null;
+    const reactMode = ctx.inputs.reactionSourceMode;
     for (let i = 0; i < pool.length; i++) {
       const lvl = pool[i];
+      const allowedReact = isReactionSourceAllowed(reactMode, lvl.kind);
       if (lvl.side === "LOW") {
         if (low < lvl.low) {
           if (consumeAllowed) lvl.consumed = true;
-          if (inReactionWindow && bullKind === null) bullKind = lvl.kind;
+          if (inReactionWindow && allowedReact && bullKind === null) bullKind = lvl.kind;
         }
       } else if (lvl.side === "HIGH") {
         if (high > lvl.high) {
           if (consumeAllowed) lvl.consumed = true;
-          if (inReactionWindow && bearKind === null) bearKind = lvl.kind;
+          if (inReactionWindow && allowedReact && bearKind === null) bearKind = lvl.kind;
         }
       } else if (lvl.side === "BULL_ZONE") {
-        if (inReactionWindow && low <= lvl.high && high >= lvl.low && bullKind === null) {
+        if (
+          inReactionWindow &&
+          allowedReact &&
+          low <= lvl.high &&
+          high >= lvl.low &&
+          bullKind === null
+        ) {
           bullKind = lvl.kind;
         }
       } else if (lvl.side === "BEAR_ZONE") {
-        if (inReactionWindow && high >= lvl.low && low <= lvl.high && bearKind === null) {
+        if (
+          inReactionWindow &&
+          allowedReact &&
+          high >= lvl.low &&
+          low <= lvl.high &&
+          bearKind === null
+        ) {
           bearKind = lvl.kind;
         }
       }
@@ -781,8 +848,12 @@ export default class implements Script {
 
     // Rule 1 & Rule 4: innermost opposing iFVG trigger
     const inEntryWindow =
-      (info.sessionBlock === "NY_AM" && ctx.inputs.tradeNyAm) ||
-      (info.sessionBlock === "NY_PM" && ctx.inputs.tradeNyPm);
+      (info.sessionBlock === "NY_AM" &&
+        ctx.inputs.tradeNyAm &&
+        info.nyMinOfDay >= ctx.inputs.nyAmEntryStartMin) ||
+      (info.sessionBlock === "NY_PM" &&
+        ctx.inputs.tradeNyPm &&
+        info.nyMinOfDay < ctx.inputs.nyPmEntryEndMin);
 
     if (!isWarmup) {
       this.finalizeClosedTradeIfFlat(ctx);

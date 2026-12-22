@@ -34,6 +34,12 @@ class StrategyConfig:
     management_mode: Literal["set_and_forget", "be_1r", "be_1_5r", "partial_2r_be"] = (
         "set_and_forget"
     )
+    ny_am_entry_start_min: int = 450
+    ny_pm_entry_end_min: int = 930
+    macro_blackout_mode: Literal["none", "window_flat", "session_block", "full_day"] = "none"
+    reaction_source_mode: Literal[
+        "all", "no_swings", "sessions_h1fvg", "sessions_only", "core_qt"
+    ] = "all"
 
 
 @dataclass(frozen=True)

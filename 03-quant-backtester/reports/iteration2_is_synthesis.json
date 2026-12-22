@@ -1,0 +1,336 @@
+{
+  "n_selection_trials": 43,
+  "rows": [
+    {
+      "group": "ANCHOR",
+      "tag": "anchor_c1_pct030_aplus_be1r",
+      "overrides": {
+        "sl_cap_mode": "pct_price",
+        "sl_cap_pct": 0.003,
+        "trade_b_setups": false,
+        "management_mode": "be_1r"
+      },
+      "trades": 211,
+      "wins": 58,
+      "win_rate": 0.27488151658767773,
+      "pf_1x": 1.5868221071738522,
+      "pf_2x": 1.3828327068390236,
+      "exp_r": 0.3043479602025279,
+      "total_r": 64.21741960273339,
+      "net_pnl_usd": 32108.70980136669,
+      "sharpe": 1.0624722062758198,
+      "sortino": 2.785214965737237,
+      "max_dd_pct": 5.427876817616414,
+      "max_loss_streak": 12,
+      "dsr": 0.4732654306554935,
+      "max_year_r_share": 0.47596759222782875,
+      "skipped_macro": 0,
+      "macro_flats": 0,
+      "eod_flats": 32,
+      "by_year": {
+        "2020": {
+          "trades": 39,
+          "pf": 1.0718797893614842,
+          "total_r": 1.6014242355202997
+        },
+        "2021": {
+          "trades": 69,
+          "pf": 1.6814500380007391,
+          "total_r": 22.2079196673372
+        },
+        "2022": {
+          "trades": 23,
+          "pf": 1.7210985323019024,
+          "total_r": 9.842665112478675
+        },
+        "2023": {
+          "trades": 80,
+          "pf": 1.7470545887593953,
+          "total_r": 30.56541058739718
+        }
+      },
+      "by_session": {
+        "NY_AM": {
+          "trades": 180,
+          "pf": 1.5679224755652208,
+          "total_r": 54.99431004765119
+        },
+        "NY_PM": {
+          "trades": 31,
+          "pf": 1.7320897958937276,
+          "total_r": 9.223109555082196
+        }
+      },
+      "prop": {
+        "0.25": {
+          "pass": 0.1576,
+          "blow": 0.0018,
+          "funded_blow": 0.0002,
+          "median_days": 409.0,
+          "g4_pass": false
+        },
+        "0.50": {
+          "pass": 0.6186,
+          "blow": 0.0839,
+          "funded_blow": 0.0883,
+          "median_days": 288.0,
+          "g4_pass": false
+        },
+        "1.00": {
+          "pass": 0.4327,
+          "blow": 0.566,
+          "funded_blow": 0.6016,
+          "median_days": 116.0,
+          "g4_pass": false
+        }
+      }
+    },
+    {
+      "group": "I2-SYN",
+      "tag": "i2_syn_am0800_pm1430",
+      "overrides": {
+        "ny_am_entry_start_min": 480,
+        "ny_pm_entry_end_min": 870
+      },
+      "trades": 161,
+      "wins": 51,
+      "win_rate": 0.3167701863354037,
+      "pf_1x": 2.0984173482668775,
+      "pf_2x": 1.8230956126162905,
+      "exp_r": 0.5339657850875721,
+      "total_r": 85.96849139909911,
+      "net_pnl_usd": 42984.24569954956,
+      "sharpe": 1.486376570420978,
+      "sortino": 4.582617991794083,
+      "max_dd_pct": 4.950172077861727,
+      "max_loss_streak": 11,
+      "dsr": 0.8490626720584908,
+      "max_year_r_share": 0.4643407421920689,
+      "skipped_macro": 0,
+      "macro_flats": 0,
+      "eod_flats": 20,
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "pf": 1.6428642746374669,
+          "total_r": 9.344655370280488
+        },
+        "2021": {
+          "trades": 59,
+          "pf": 1.9302844819967218,
+          "total_r": 26.103942736011142
+        },
+        "2022": {
+          "trades": 14,
+          "pf": 2.275945060908823,
+          "total_r": 10.601220191417324
+        },
+        "2023": {
+          "trades": 59,
+          "pf": 2.458956358080385,
+          "total_r": 39.91867310139017
+        }
+      },
+      "by_session": {
+        "NY_AM": {
+          "trades": 149,
+          "pf": 1.8884987375232865,
+          "total_r": 67.64061946489645
+        },
+        "NY_PM": {
+          "trades": 12,
+          "pf": 9.577776669452836,
+          "total_r": 18.32787193420269
+        }
+      },
+      "prop": {
+        "0.25": {
+          "pass": 0.2781,
+          "blow": 0.0,
+          "funded_blow": 0.0,
+          "median_days": 404.0,
+          "g4_pass": false
+        },
+        "0.50": {
+          "pass": 0.7914,
+          "blow": 0.0156,
+          "funded_blow": 0.0254,
+          "median_days": 281.0,
+          "g4_pass": false
+        },
+        "1.00": {
+          "pass": 0.5562,
+          "blow": 0.4418,
+          "funded_blow": 0.4749,
+          "median_days": 122.0,
+          "g4_pass": false
+        }
+      }
+    },
+    {
+      "group": "I2-SYN",
+      "tag": "i2_syn_am0800_pm1500",
+      "overrides": {
+        "ny_am_entry_start_min": 480,
+        "ny_pm_entry_end_min": 900
+      },
+      "trades": 171,
+      "wins": 54,
+      "win_rate": 0.3157894736842105,
+      "pf_1x": 1.9768605693947525,
+      "pf_2x": 1.7278787916199332,
+      "exp_r": 0.4774717295736538,
+      "total_r": 81.6476657570948,
+      "net_pnl_usd": 40823.83287854739,
+      "sharpe": 1.401183183027141,
+      "sortino": 4.096167054500723,
+      "max_dd_pct": 5.022692796788231,
+      "max_loss_streak": 11,
+      "dsr": 0.7857887464715633,
+      "max_year_r_share": 0.47573022060973813,
+      "skipped_macro": 0,
+      "macro_flats": 0,
+      "eod_flats": 26,
+      "by_year": {
+        "2020": {
+          "trades": 31,
+          "pf": 1.4314192017387877,
+          "total_r": 7.1974443451143495
+        },
+        "2021": {
+          "trades": 62,
+          "pf": 1.8394229547439356,
+          "total_r": 25.006739177670234
+        },
+        "2022": {
+          "trades": 14,
+          "pf": 2.275945060908823,
+          "total_r": 10.601220191417324
+        },
+        "2023": {
+          "trades": 64,
+          "pf": 2.3487082950507827,
+          "total_r": 38.84226204289287
+        }
+      },
+      "by_session": {
+        "NY_AM": {
+          "trades": 149,
+          "pf": 1.8884987375232865,
+          "total_r": 67.64061946489645
+        },
+        "NY_PM": {
+          "trades": 22,
+          "pf": 2.879487751566445,
+          "total_r": 14.007046292198346
+        }
+      },
+      "prop": {
+        "0.25": {
+          "pass": 0.2489,
+          "blow": 0.0001,
+          "funded_blow": 0.0,
+          "median_days": 403.0,
+          "g4_pass": false
+        },
+        "0.50": {
+          "pass": 0.7591,
+          "blow": 0.0262,
+          "funded_blow": 0.0383,
+          "median_days": 284.0,
+          "g4_pass": false
+        },
+        "1.00": {
+          "pass": 0.5262,
+          "blow": 0.4718,
+          "funded_blow": 0.5011,
+          "median_days": 121.0,
+          "g4_pass": false
+        }
+      }
+    },
+    {
+      "group": "I2-SYN",
+      "tag": "i2_syn_am0800_pm1430_noswings",
+      "overrides": {
+        "ny_am_entry_start_min": 480,
+        "ny_pm_entry_end_min": 870,
+        "reaction_source_mode": "no_swings"
+      },
+      "trades": 160,
+      "wins": 50,
+      "win_rate": 0.3125,
+      "pf_1x": 2.0955797063366326,
+      "pf_2x": 1.8212771501308023,
+      "exp_r": 0.5359150071113531,
+      "total_r": 85.74640113781649,
+      "net_pnl_usd": 42873.20056890824,
+      "sharpe": 1.4825483922396683,
+      "sortino": 4.570779295888264,
+      "max_dd_pct": 4.950172077861727,
+      "max_loss_streak": 11,
+      "dsr": 0.8465633462768899,
+      "max_year_r_share": 0.46554342306717467,
+      "skipped_macro": 0,
+      "macro_flats": 0,
+      "eod_flats": 19,
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "pf": 1.6428642746374669,
+          "total_r": 9.344655370280488
+        },
+        "2021": {
+          "trades": 58,
+          "pf": 1.9223696958755894,
+          "total_r": 25.881852474728518
+        },
+        "2022": {
+          "trades": 14,
+          "pf": 2.275945060908823,
+          "total_r": 10.601220191417324
+        },
+        "2023": {
+          "trades": 59,
+          "pf": 2.458956358080385,
+          "total_r": 39.91867310139017
+        }
+      },
+      "by_session": {
+        "NY_AM": {
+          "trades": 149,
+          "pf": 1.8884987375232865,
+          "total_r": 67.64061946489645
+        },
+        "NY_PM": {
+          "trades": 11,
+          "pf": 9.473834396799367,
+          "total_r": 18.105781672920067
+        }
+      },
+      "prop": {
+        "0.25": {
+          "pass": 0.2768,
+          "blow": 0.0,
+          "funded_blow": 0.0,
+          "median_days": 406.0,
+          "g4_pass": false
+        },
+        "0.50": {
+          "pass": 0.7843,
+          "blow": 0.0182,
+          "funded_blow": 0.0261,
+          "median_days": 280.0,
+          "g4_pass": false
+        },
+        "1.00": {
+          "pass": 0.55,
+          "blow": 0.4488,
+          "funded_blow": 0.4732,
+          "median_days": 121.0,
+          "g4_pass": false
+        }
+      }
+    }
+  ]
+}

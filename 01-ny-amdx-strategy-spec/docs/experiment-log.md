@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-22  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
-**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `68`, `0` OOS runs)
+**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 43`, diagnostic runs = `126`, `0` OOS runs)
 
 ---
 
@@ -256,3 +256,58 @@ Registry: **`N = 28` selection trials** (frozen — zero new selection trials in
 ### 7.4 Decision & Recommended Next R&D Step
 - **Keep Locked OOS `2025–2026` SEALED.** C1 does **not** yet pass G1 (WF), G2 (DSR), G4 (Prop MC), G5 (WF 2×), or G6 (both brokers `>= 1.30`).
 - **Key diagnostic observation:** `2024` broke down sharply in `Q3` (`1/15` wins) and experienced `2024-02-13` CPI macro slippage (`-2.12R`), while NQ climbed toward `21,000+` (making `0.30%` ≈ `63 pts`). Before spending any more selection trials, investigate **purely principled structural questions** on `2020–2024` (e.g., whether news/macro-release windows like `08:30` CPI/NFP or `07:30–08:30` pre-open chop explain `2024` losses, OR whether `NY_Q1`-anchored / `min_sl` floor improvements generalize across `2020–2024`) while tracking every new selection trial transparently in `experiment_registry.jsonl`!
+
+---
+
+## 8. Iteration 2 — Principled Structural R&D (`2020–2024`, Second-Pass WF)
+
+Script: [run_iteration2_rd.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_iteration2_rd.py) | Calendar: [macro_calendar.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/quant_lab/engine/macro_calendar.py)  
+Reports & Tear Sheets:
+- Primary IS (`2020–2023`): [iteration_2_primary_is_2020_2023.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_2_primary_is_2020_2023.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_2_primary_is_2020_2023.html)
+- Primary IS+WF (`2020–2024`): [iteration_2_primary_is_wf_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_2_primary_is_wf_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_2_primary_is_wf_2020_2024.html)
+- Raw JSON: [iteration2_is_ablations.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration2_is_ablations.json) | [iteration2_is_synthesis.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration2_is_synthesis.json) | [iteration2_wf_validation.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration2_wf_validation.json)
+- StrategyTune `2024` Exports (`NY AMDX Strategy` v5, `NY AMDX Signals` v4): [IC Markets](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i2_am0800_pm1430_2024_icmarkets_trades.json) (`ri73rsg414fmixp93zyfffpd`) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i2_am0800_pm1430_2024_pepperstone_trades.json) (`p4p52o96he17hlp2cqtjkpu0`)
+
+Registry: **`N = 43` cumulative selection trials** (`+12` single-factor ablations + `+3` synthesis) | `126` diagnostic runs (`+54` Gate 3 plateau + `+2` WF + `+2` ST `2024` parity) | **`0` OOS runs (`2025–2026` SEALED)**.
+
+> **Honest Verdict: MAJOR STRUCTURAL GAIN OVER 5 YEARS (`PF 1.414 → 1.800`, `2× PF 1.238 → 1.564`), BUT KEEP LOCKED OOS `2025–2026` SEALED.**  
+> Two pure session-window boundaries (**`ny_am_entry_start_min = 480` [`08:00 NY`]** and **`ny_pm_entry_end_min = 870` [`14:30 NY`]**) lifted IS `2020–2023` to **`PF 2.098` (`2× PF 1.823`, `+85.97R`, `DSR 0.849`)** with a **`54 / 54` (`100.0%`) Gate 3 plateau (`PF 1.578–2.491`)**, improved `2024` Q1–Q3 cleanly (`Q1 +1.76R`, `Q2 +1.84R`, `Q3 -0.05R`), and cut 5-year Prop MC blowup by **4×** (`14.1% → 3.4%` at `0.50%` risk). However, **`2024` overall remained flat (`-1.15R` PY / `+$2,125 USD` IC raw / `-$470 USD` Pep raw)** due to **`Q4 2024` (`-4.70R`)**, failing **G1 (WF)**, **G2 (`DSR 0.757 < 0.95`)**, **G4 (`66.5% < 85%` 500d pass)**, and **G6 (multi-broker PF `< 1.30`)**.
+
+### 8.1 Controlled IS Ablations Relative to Anchor `C1` (`2020–2023`, `N = 43`)
+
+| Group | Variant | Trades | WR% | PF (`1×`) | PF (`2×`) | E[R] | Total R | Sharpe | DD% | DSR (`N=40/43`) | Prop `0.50%` (Pass/Blow) | Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **ANCHOR** | `C1 (pct030 + A+ + be_1r)` | `211` | `27.5%` | `1.587` | `1.383` | `+0.304` | `+64.22R` | `1.06` | `5.43%` | `0.473` | `61.9% / 8.4%` | Reference |
+| **I2-A** | **`am_0800` (`>= 08:00 NY`)** | **`180`** | **`31.1%`** | **`1.866`** | **`1.627`** | **`+0.427`** | **`+76.86R`** | **`1.31`** | **`5.31%`** | **`0.722`** | **`72.2% / 3.4%`** | **WINNER (all 4 yrs up)** |
+| I2-A | `am_0830` (`>= 08:30 NY`) | `137` | `32.8%` | `1.804` | `1.583` | `+0.402` | `+55.11R` | `1.15` | `6.05%` | `0.567` | `52.0% / 2.1%` | Cuts `2022` to 6t |
+| I2-A | `am_0900` (`>= 09:00 NY`) | `106` | `37.7%` | `1.978` | `1.804` | `+0.472` | `+49.99R` | `1.18` | `3.49%` | `0.604` | `43.9% / 0.7%` | Too sparse (`4t` in `2022`) |
+| I2-A | `pm_1500` (`< 15:00 NY`) | `202` | `27.7%` | `1.662` | `1.451` | `+0.342` | `+69.00R` | `1.15` | `5.13%` | `0.568` | `65.6% / 6.6%` | Runner-up |
+| **I2-A** | **`pm_1430` (`< 14:30 NY`)** | **`192`** | **`27.6%`** | **`1.741`** | **`1.513`** | **`+0.382`** | **`+73.32R`** | **`1.23`** | **`5.05%`** | **`0.646`** | **`68.7% / 5.1%`** | **WINNER (EOD `32→20`)** |
+| I2-B | `macro_window_flat` | `204` | `27.0%` | `1.447` | `1.290` | `+0.236` | `+48.10R` | `0.83` | `5.43%` | `0.286` | `48.1% / 11.3%` | **REJECTED (`-16.12R`)** |
+| I2-B | `macro_session_block` | `200` | `27.5%` | `1.487` | `1.326` | `+0.255` | `+51.01R` | `0.88` | `5.40%` | `0.326` | `50.1% / 10.2%` | **REJECTED (`-13.21R`)** |
+| I2-B | `macro_full_day` | `187` | `26.7%` | `1.390` | `1.241` | `+0.210` | `+39.32R` | `0.71` | `5.34%` | `0.200` | `38.8% / 13.7%` | **REJECTED (`-24.90R`)** |
+| **I2-C** | **`react_no_swings`** | `205` | `27.3%` | `1.635` | `1.426` | `+0.328` | `+67.31R` | `1.12` | `5.37%` | `0.539` | `65.1% / 6.8%` | Modest gain (`+3.09R`) |
+| I2-C | `react_sessions_h1fvg` / `core_qt` | `203` | `26.6%` | `1.606` | `1.400` | `+0.316` | `+64.23R` | `1.07` | `5.37%` | `0.494` | `62.4% / 8.5%` | Neutral |
+| I2-C | `react_sessions_only` | `170` | `25.9%` | `1.646` | `1.414` | `+0.340` | `+57.78R` | `1.05` | `5.28%` | `0.472` | `55.6% / 5.8%` | Lower Total R & Sharpe |
+| **I2-SYN** | **`i2_syn_am0800_pm1430`** | **`161`** | **`31.7%`** | **`2.098`** | **`1.823`** | **`+0.534`** | **`+85.97R`** | **`1.49`** | **`4.95%`** | **`0.849`** | **`79.1% / 1.6%`** | **PRIMARY WINNER** |
+| I2-SYN | `i2_syn_am0800_pm1500` | `171` | `31.6%` | `1.977` | `1.728` | `+0.477` | `+81.65R` | `1.40` | `5.02%` | `0.786` | `75.9% / 2.6%` | Backup |
+| I2-SYN | `i2_syn_am0800_pm1430_noswings` | `160` | `31.2%` | `2.096` | `1.821` | `+0.536` | `+85.75R` | `1.48` | `4.95%` | `0.847` | `78.4% / 1.8%` | Redundant (`-1` trade) |
+
+* **Key Macro Finding (`I2-B`):** Official BLS CPI (`08:30`), BLS NFP (`08:30`), and FOMC (`14:00`) releases are **net-positive AMDX catalysts** across `2020–2023` — blocking them cost `-13.21R` to `-24.90R` without lowering Max DD. Keep trading macro days unless a specific prop firm contractually prohibits news-window fills.
+
+### 8.2 Gate 3 Plateau, Second-Pass `2024` WF & Multi-Broker Real-Tick Parity (`i2_syn_am0800_pm1430`)
+
+* **Gate 3 IS Plateau (`2020–2023`, `54` distinct cells across `sl_cap_pct [0.0024/0.0030/0.0036]` × `reaction_lookback [6/8/10]` × `fractal_k [1/2]` × `ny_am_entry_start_min [465/480/495]`):** **`54 / 54` (`100.0%`) PASS**, **`PF min = 1.578`, `max = 2.491`**. Notably, tighter **`sl_cap_pct = 0.0024`** led the plateau (`mean PF 2.149 [1.829..2.491]`) vs `0.0030` (`1.994`) and `0.0036` (`1.720`).
+* **Per-Split Scorecard (`N = 43`):**
+  * **IS `2020–2023`:** `161` trades, `31.7%` WR, **`PF 2.098`** (`2× PF 1.823`), **`+85.97R` (`+$42,984.25 USD`)**, `DD 4.95%`, `DSR 0.849`, `G7 PASS (46.4%)`, `Prop 0.50% = 79.1% pass / 1.6% blow / 2.5% funded blow` (`2020: +9.34R PF 1.64`, `2021: +26.10R PF 1.93`, `2022: +10.60R PF 2.28`, `2023: +39.92R PF 2.46`).
+  * **WF `2024` (Second-Pass, PY):** `53` trades, `18.9%` WR, `PF 0.959` (`2× PF 0.802`), `-1.15R` (`-$572.71 USD`), `DD 4.75%`. Quarters: **`Q1 +1.76R (PF 1.186)`**, **`Q2 +1.84R (PF 1.295)`**, **`Q3 -0.05R (PF 0.989)`**, **`Q4 -4.70R (PF 0.400, 1/11 wins)`**.
+  * **Combined `IS+WF 2020–2024` (PY):** `214` trades, `28.5%` WR, **`PF 1.800`** (`2× PF 1.564`), **`+84.82R` (`+$42,411.53 USD`)**, `DD 4.95%`, `DSR 0.757` (FAIL), `G7 PASS (47.1%)`, `Prop 0.50% = 66.5% pass / 3.4% blow / 3.8% funded blow` (FAIL G4 due to 500d timeout at `~43` trades/yr).
+  * **Gate 6 Multi-Broker `2024` (`2024-01-01..2024-12-30`, real ticks):**
+    * **IC Markets:** `54` trades, raw **`PF 1.158` (`+$2,125.07 USD`)**, `1× PF 1.067` (`+$961.37 USD`), `2× PF 0.910`.
+    * **Pepperstone:** `50` trades, raw `PF 0.964` (`-$470.20 USD`), `1× PF 0.891` (`-$1,508.70 USD`), `2× PF 0.764`.
+    * Count diff **`7.4%` (`PASS <= 10%`)**, **PF `< 1.30` (`G6 FAIL`)**. Bar-vs-tick IC Markets match: **`52 / 53` Python trades matched** (`24` FULL_SL, `13` BE_STOP, `8` EOD, `5` TP exact, **0 `PY:TP -> ST:BE_STOP` whipsaws**, mean `ΔR = +0.103R` favoring ST ticks!).
+
+### 8.3 `2024` Forensic Diagnosis — Two Structural Levers Surfaced for Iteration 3
+
+1. **SL-Width Creep Above `50` Points (`SL >= 50 pts`):** On IS (`2020–2023`, NQ `8k–16.5k`), `0.30%` never exceeded `50` pts (`avgSL = 28.7 pts`; `20–35 pts` printed `PF 2.65, +69.65R`). In `2024`, NQ surged past `17k–22k`, lifting `avgSL` to **`40.1 pts`** and allowing `11` trades with **`SL >= 50 pts`**, which lost **`-4.09R` (`PF 0.337`)** — while `SL 20–35 pts` STILL printed **`PF 1.739` (`+4.39R`)** and `35–50 pts` printed **`PF 1.058` (`+0.79R`)**! Meanwhile Gate 3 already showed `sl_cap_pct = 0.0024` (`~48 pts` at `20k`) topped IS (`mean PF 2.149`). → **Test a hybrid SL cap (`min(pct_price, 50 pts)`) / tighter `pct_price` (`0.0024`) + `min_sl_points` floor.**
+2. **Target Completion vs Trade Frequency (`min_rr = 3.0` → actual `avgRR = 3.98–4.03R`):** Because Rule 3 skips any opposing HTF level below `3.0R`, actual selected targets average **`~4.0R`**. In `2024`, `27/53` (`50.9%`) trades reached `>= 1.0R`, `15/53` (`28.3%`) reached `>= 2.0R`, `12/53` (`22.6%`) reached `>= 2.5R`, yet **`14` trades reversed back to `BE_STOP`** waiting for a `4.0R` HTF target! Simultaneously, `~43` trades/yr caps 500-day Prop MC pass rate at `66.5%` even with only `3.4%` blowup. → **Test `min_rr` (`2.0 / 2.5` vs `3.0`) strictly on IS (`2020–2023`)** to check whether cleaner target completion + higher trade count simultaneously improves `2024` consistency, lifts `DSR >= 0.95`, and pushes Prop MC `>= 85%` pass!

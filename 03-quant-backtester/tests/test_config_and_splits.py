@@ -38,6 +38,10 @@ def test_default_configs_match_spec() -> None:
     assert s.trade_b_setups is True
     assert s.daily_loss_breaker_pct == 3.0
     assert s.management_mode == "set_and_forget"
+    assert s.ny_am_entry_start_min == 450
+    assert s.ny_pm_entry_end_min == 930
+    assert s.macro_blackout_mode == "none"
+    assert s.reaction_source_mode == "all"
 
     c = CostConfig()
     assert c.spread_ny_am == 1.5

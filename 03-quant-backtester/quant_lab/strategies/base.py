@@ -16,8 +16,9 @@ SkipReason = Literal[
     "DAILY_CAP",
     "DAILY_BREAKER",
     "B_DISABLED",
+    "MACRO_BLACKOUT",
 ]
-ExitReason = Literal["TP", "SL", "EOD_FLAT", "MANUAL", "OTHER"]
+ExitReason = Literal["TP", "SL", "EOD_FLAT", "MACRO_FLAT", "MANUAL", "OTHER"]
 
 
 @dataclass(frozen=True)
