@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-22  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
-**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `6`)
+**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `63`, `0` OOS runs)
 
 ---
 
@@ -210,3 +210,48 @@ Cumulative Registry: **`N = 28` selection trials** (`1` baseline + `1` H1 ST M5 
 2. **Upper Edge of `pct_price` Grid:** `0.30%` was the highest `pct_price` tested (`fixed_40` = `+23.29R`, `fixed_50` = `-6.50R`). Milestone 3's `±20%` IS plateau sweep on `sl_cap_pct` (`0.0024 / 0.0030 / 0.0036`) will directly test whether `0.30%` sits on a broad plateau rather than a knife edge.
 3. **`be_1r` Tick-Level Risk:** In Python M15 OHLC simulation, `be_1r` activates after a closed bar achieves `>= 1.0R` MFE without hitting SL (`avg_loss_r` improves `-0.99R → -0.73R`). Intra-bar tick whipsaws on StrategyTune (`icmarkets` & `pepperstone`) may stop out BE trades more frequently — Milestone 3 MUST implement `pct_price` + `be_1r` in StrategyTune TypeScript and run Gate 6 multi-broker `2024` tick parity!
 4. **Low Trade Frequency Drives G2 & G4 Failures:** At `~53` trades/yr, 500 business days gives `~105` trades, so `29.7%` of `0.50%`-risk MC paths time out without blowing up (`8.4%` blowup, `8.8%` funded blowup) or clearing both phases (`61.9%`). Next step: inspect `m2_syn_pct030_aplus_be1r` (and backup `m2_syn_pct030_aplus_ce50_be1r` / `m2_syn_pct030_aplus_be1_5r`) in **Milestone 3** (`±20%` IS plateau + frozen `2024` WF + StrategyTune `icmarkets`/`pepperstone` tick parity), keeping Locked OOS `2025–2026` sealed!
+
+---
+
+## 7. Milestone 3 — Walk-Forward, Parameter Plateau & Multi-Broker Parity (`2020–2024`)
+
+Reports: [milestone3_wf_validation.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone3_wf_validation.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone3_wf_validation.html) | [milestone3_wf_validation.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone3_wf_validation.json)  
+Primary C1 `IS+WF` Tear Sheet: [milestone_3_c1_be1r_is_wf_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone_3_c1_be1r_is_wf_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone_3_c1_be1r_is_wf_2020_2024.html)  
+StrategyTune `2024` Exports (`2024-01-01..2024-12-30`, 365d Free-tier leap-year cap; Python had `0` trades on `2024-12-31`):
+- [st_m3_c1_be1r_2024_icmarkets_trades.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c1_be1r_2024_icmarkets_trades.json) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c1_be1r_2024_pepperstone_trades.json)
+- [st_m3_c2_be1_5r_2024_icmarkets_trades.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c2_be1_5r_2024_icmarkets_trades.json) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c2_be1_5r_2024_pepperstone_trades.json)
+
+Registry: **`N = 28` selection trials** (frozen — zero new selection trials in Milestone 3) | `63` diagnostic runs (`54` G3 plateau + `3` WF + `6` prior) | **`0` OOS runs (`2025–2026` SEALED)**.
+
+> **OOS Readiness Verdict: LOCKED / DO NOT UNLOCK `2025–2026` YET.**  
+> Primary C1 (`m2_syn_pct030_aplus_be1r`) proves the Milestone 2 gains are **NOT** a parameter knife-edge (`54/54` = `100%` IS plateau, rolling-refit `WFE = 0.836`, real-tick `be_1r` cleanly matches bar-level logic across `75/76` trades and beats both `be_1_5r` and `set_and_forget` on both brokers!). **However, `2024` WF was flat-to-negative** (`PF 0.957` PY / `1.018` ST IC 1× / `0.934` ST Pep 1×), failing **G1 (WF)**, **G2 (`DSR = 0.442 < 0.95`)**, **G4 (Prop MC)**, **G5 (WF 2×)**, and **G6 (both brokers `< 1.30`)**.
+
+### 7.1 Per-Split Scorecard (Primary C1: `pct_price=0.0030, A+, be_1r`)
+
+| Split / Engine | Trades | WR | PF (1×) | PF (2×) | Total R | DSR (`N=28`) | G1 | G2 | G3 | G4 | G5 | G6 | G7 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IS `2020–2023`** | `211` | `27.5%` | `1.587` | `1.383` | `+64.22R` | `0.554` | PASS | DIAG | **PASS (`100%`)** | FAIL (`61.9%`) | PASS | N/A | PASS (`47.6%`) |
+| **WF `2024` (PY)** | `76` | `21.1%` | `0.957` | `0.837` | `-1.77R` | `0.016` | **FAIL** | **FAIL** | N/A | **FAIL (`0.4%`)** | **FAIL** | **FAIL** | ATTR |
+| **IS+WF `2020–2024`** | `287` | `25.8%` | `1.414` | `1.238` | `+62.45R` | `0.442` | PASS | **FAIL** | PASS (`100%`) | **FAIL (`50.5%`)** | PASS | **FAIL** | PASS (`48.9%`) |
+| **ST IC `2024` (1×)** | `77` | `24.7%` | `1.018` | `0.869` | `+$379` | `0.023` | **FAIL** | DIAG | N/A | **FAIL (`1.1%`)** | **FAIL** | **FAIL** | ATTR |
+| **ST Pep `2024` (1×)** | `72` | `19.4%` | `0.934` | `0.797` | `-$1,314` | `0.014` | **FAIL** | DIAG | N/A | **FAIL (`0.4%`)** | **FAIL** | **FAIL** | ATTR |
+
+* **Backup C2 (`be_1_5r`) & Reference (`set_and_forget`) `2024` WF (PY):** C2 `PF 0.825` (`-8.42R`, `IS+WF PF 1.271`, `G7 FAIL 63.9%`); `set_and_forget` `PF 0.784` (`-11.99R`, `IS+WF PF 1.165`, `G7 FAIL 74.6%`). **Quarterly `2024` C1:** `Q1: +5.52R (PF 1.371)` | `Q2: -2.09R (0.800)` | `Q3: -3.13R (0.575, 1/15 wins)` | `Q4: -2.07R (0.766)` (`1/4` profitable quarters).
+
+### 7.2 Gate 3 IS `±20%` Parameter Plateau & Anchored Rolling-Refit Audit
+
+* **Gate 3 (`2020–2023`, 54 cells = `3×3×3×2`):** **`54 / 54` (`100.0%`) PASS** (`PF >= 1.20` and `total_r > 0`; min PF `1.392`, max PF `1.655`).
+  * Marginals: `sl_cap_pct`: `0.0024` (`mean PF 1.589`), `0.0030` (`1.567`), `0.0036` (`1.432`) | `reaction_lookback_bars`: `6` (`1.495`), `8` (`1.572`), `10` (`1.521`) | `fractal_k`: `1` (`1.512`), `2` (`1.547`) | `min_h1_fvg_pts` (`1.6/2.0/2.4`): **identical** (`1.529` — H1 FVGs virtually never sit inside `1.6–2.4` pts on NQ, so there are `18` effectively distinct cells, all `18/18` passing!).
+* **Anchored Rolling-Refit (`2020–2024`, 8 pre-registered candidates):** All 3 folds independently selected `pct030_aplus_be1r`!
+  * Fold 1 (`2022` OOS): `PF 1.721, +9.84R, WFE 0.886` | Fold 2 (`2023` OOS): `PF 1.747, +30.57R, WFE 2.037` | Fold 3 (`2024` OOS): `PF 0.957, -1.77R, WFE -0.122`.
+  * **Overall `WFE = 0.836`** (`Mean IS Sharpe 0.906`, `Mean OOS Sharpe 0.758`, Stitched OOS `2022–2024`: `179` trades, `PF 1.402`, `+38.64R`).
+
+### 7.3 Gate 6 — Multi-Broker Tick Parity & Bar-vs-Tick `be_1r` Verification (`2024`)
+
+* **C1 `be_1r` Raw (spread-only):** IC `77` (`PF 1.103`, `+$2,079.90`) vs Pep `72` (`PF 1.013`, `+$236.19`) → trade diff **`6.5%` (`PASS <= 10%`)**, PF `< 1.30` (**`G6 FAIL`**).
+* **C2 `be_1_5r` Raw:** IC `77` (`PF 0.930`, `-$1,666.66`) vs Pep `72` (`PF 0.825`, `-$4,041.29`) → **`G6 FAIL`**. Reference IC `set_and_forget` `2024`: `77` trades, `-$3,213.54`. **`be_1r` beat `be_1_5r` and `set_and_forget` on real ticks across both brokers!**
+* **Bar-vs-Tick `be_1r` (`PY 365d` vs `ST IC Raw`):** **`75 / 76` Python trades matched** (`37` FULL_SL, `16` BE_STOP, `12` EOD, `8` TP exact — **zero** `PY:TP -> ST:BE_STOP` whipsaws!). Mean ΔR = **`+0.078R`** favoring ST (`+4.12R` vs `-1.75R`), with 3 notable divergences: `2024-02-13` CPI gap slippage (`-1.03R → -2.12R`, `-1.09R`), `2024-11-28` (`-1.17R → +0.00R`), and `2024-04-05` (`-1.04R → +3.40R`).
+
+### 7.4 Decision & Recommended Next R&D Step
+- **Keep Locked OOS `2025–2026` SEALED.** C1 does **not** yet pass G1 (WF), G2 (DSR), G4 (Prop MC), G5 (WF 2×), or G6 (both brokers `>= 1.30`).
+- **Key diagnostic observation:** `2024` broke down sharply in `Q3` (`1/15` wins) and experienced `2024-02-13` CPI macro slippage (`-2.12R`), while NQ climbed toward `21,000+` (making `0.30%` ≈ `63 pts`). Before spending any more selection trials, investigate **purely principled structural questions** on `2020–2024` (e.g., whether news/macro-release windows like `08:30` CPI/NFP or `07:30–08:30` pre-open chop explain `2024` losses, OR whether `NY_Q1`-anchored / `min_sl` floor improvements generalize across `2020–2024`) while tracking every new selection trial transparently in `experiment_registry.jsonl`!
