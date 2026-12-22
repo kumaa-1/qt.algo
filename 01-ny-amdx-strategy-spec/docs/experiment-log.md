@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-22  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
-**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `63`, `0` OOS runs)
+**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `68`, `0` OOS runs)
 
 ---
 
@@ -208,7 +208,7 @@ Cumulative Registry: **`N = 28` selection trials** (`1` baseline + `1` H1 ST M5 
 
 1. **Pre-08:30 NY Noise (Baseline Diagnostic):** In baseline `v1.0`, `07:30 NY` (`-21.74R, PF 0.39`) and `08:00 NY` (`-33.06R, PF 0.66`) leaked `-54.80R` vs `08:30–10:00 NY` (`+47.18R`). In `m2_syn_pct030_aplus_be1r`, `07:30 NY` remained negative (`-7.38R, PF 0.32`) while `08:00 NY` turned slightly positive (`+3.78R, PF 1.16`). Do **not** add an ad-hoc `08:30` filter without testing on `2024` WF first.
 2. **Upper Edge of `pct_price` Grid:** `0.30%` was the highest `pct_price` tested (`fixed_40` = `+23.29R`, `fixed_50` = `-6.50R`). Milestone 3's `±20%` IS plateau sweep on `sl_cap_pct` (`0.0024 / 0.0030 / 0.0036`) will directly test whether `0.30%` sits on a broad plateau rather than a knife edge.
-3. **`be_1r` Tick-Level Risk:** In Python M15 OHLC simulation, `be_1r` activates after a closed bar achieves `>= 1.0R` MFE without hitting SL (`avg_loss_r` improves `-0.99R → -0.73R`). Intra-bar tick whipsaws on StrategyTune (`icmarkets` & `pepperstone`) may stop out BE trades more frequently — Milestone 3 MUST implement `pct_price` + `be_1r` in StrategyTune TypeScript and run Gate 6 multi-broker `2024` tick parity!
+3. **`be_1r` Tick-Level Risk:** In Python M15 OHLC simulation, `be_1r` activates after a closed bar achieves `>= 1.0R` MFE without hitting SL (`avg_loss_r` improves `-0.99R → -0.72R`). Intra-bar tick whipsaws on StrategyTune (`icmarkets` & `pepperstone`) may stop out BE trades more frequently — Milestone 3 MUST implement `pct_price` + `be_1r` in StrategyTune TypeScript and run Gate 6 multi-broker `2024` tick parity!
 4. **Low Trade Frequency Drives G2 & G4 Failures:** At `~53` trades/yr, 500 business days gives `~105` trades, so `29.7%` of `0.50%`-risk MC paths time out without blowing up (`8.4%` blowup, `8.8%` funded blowup) or clearing both phases (`61.9%`). Next step: inspect `m2_syn_pct030_aplus_be1r` (and backup `m2_syn_pct030_aplus_ce50_be1r` / `m2_syn_pct030_aplus_be1_5r`) in **Milestone 3** (`±20%` IS plateau + frozen `2024` WF + StrategyTune `icmarkets`/`pepperstone` tick parity), keeping Locked OOS `2025–2026` sealed!
 
 ---
@@ -221,7 +221,7 @@ StrategyTune `2024` Exports (`2024-01-01..2024-12-30`, 365d Free-tier leap-year 
 - [st_m3_c1_be1r_2024_icmarkets_trades.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c1_be1r_2024_icmarkets_trades.json) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c1_be1r_2024_pepperstone_trades.json)
 - [st_m3_c2_be1_5r_2024_icmarkets_trades.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c2_be1_5r_2024_icmarkets_trades.json) | [Pepperstone](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_m3_c2_be1_5r_2024_pepperstone_trades.json)
 
-Registry: **`N = 28` selection trials** (frozen — zero new selection trials in Milestone 3) | `63` diagnostic runs (`54` G3 plateau + `3` WF + `6` prior) | **`0` OOS runs (`2025–2026` SEALED)**.
+Registry: **`N = 28` selection trials** (frozen — zero new selection trials in Milestone 3) | `68` diagnostic runs (`54` G3 plateau + `3` WF + `4` ST `2024` parity + `1` rolling-refit summary + `6` prior) | **`0` OOS runs (`2025–2026` SEALED)**.
 
 > **OOS Readiness Verdict: LOCKED / DO NOT UNLOCK `2025–2026` YET.**  
 > Primary C1 (`m2_syn_pct030_aplus_be1r`) proves the Milestone 2 gains are **NOT** a parameter knife-edge (`54/54` = `100%` IS plateau, rolling-refit `WFE = 0.836`, real-tick `be_1r` cleanly matches bar-level logic across `75/76` trades and beats both `be_1_5r` and `set_and_forget` on both brokers!). **However, `2024` WF was flat-to-negative** (`PF 0.957` PY / `1.018` ST IC 1× / `0.934` ST Pep 1×), failing **G1 (WF)**, **G2 (`DSR = 0.442 < 0.95`)**, **G4 (Prop MC)**, **G5 (WF 2×)**, and **G6 (both brokers `< 1.30`)**.
@@ -245,6 +245,7 @@ Registry: **`N = 28` selection trials** (frozen — zero new selection trials in
 * **Anchored Rolling-Refit (`2020–2024`, 8 pre-registered candidates):** All 3 folds independently selected `pct030_aplus_be1r`!
   * Fold 1 (`2022` OOS): `PF 1.721, +9.84R, WFE 0.886` | Fold 2 (`2023` OOS): `PF 1.747, +30.57R, WFE 2.037` | Fold 3 (`2024` OOS): `PF 0.957, -1.77R, WFE -0.122`.
   * **Overall `WFE = 0.836`** (`Mean IS Sharpe 0.906`, `Mean OOS Sharpe 0.758`, Stitched OOS `2022–2024`: `179` trades, `PF 1.402`, `+38.64R`).
+  * *Caveat:* `_M3_REFIT_CANDIDATES` included IS-discovered winners overlapping Folds 1 (`2022`) and 2 (`2023`), so **only Fold 3 (`2024`, `WFE = -0.122`) is strictly post-selection**.
 
 ### 7.3 Gate 6 — Multi-Broker Tick Parity & Bar-vs-Tick `be_1r` Verification (`2024`)
 

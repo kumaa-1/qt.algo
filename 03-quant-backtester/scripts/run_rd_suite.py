@@ -1684,12 +1684,53 @@ def _run_milestone3(args: argparse.Namespace) -> int:
         f"PF={refit['stitched_oos_metrics']['profit_factor']:.3f} "
         f"R={refit['stitched_oos_metrics']['total_r']:+.2f}"
     )
+    refit_tag = "m3_rolling_refit_audit_2020_2024"
+    if refit_tag not in existing_tags:
+        registry.log_run(
+            run_type="diagnostic",
+            split="WF",
+            tag=refit_tag,
+            script_hash=script_hash,
+            params={
+                "candidates": refit_names,
+                "start": _IS_START,
+                "end": _WF_END,
+                "note": "Folds 1-2 overlap IS-discovered candidates; Fold 3 (2024) is strictly post-selection.",
+            },
+            metrics=_flat_metrics(
+                refit["stitched_oos_metrics"],
+                wfe=float(refit["wfe"]),
+                mean_is_sharpe=float(refit["mean_is_sharpe"]),
+                mean_oos_sharpe=float(refit["mean_oos_sharpe"]),
+                folds=[
+                    {
+                        "fold": f["fold"],
+                        "oos_range": f"{f['oos_start']}..{f['oos_end']}",
+                        "selected_tag": refit_names[f["selected_index"]],
+                        "is_sharpe": float(f["is_metrics"]["sharpe_annual"]),
+                        "oos_sharpe": float(f["oos_metrics"]["sharpe_annual"]),
+                        "oos_pf": float(f["oos_metrics"]["profit_factor"]),
+                        "oos_r": float(f["oos_metrics"]["total_r"]),
+                        "wfe": float(f["wfe"]),
+                    }
+                    for f in refit["folds"]
+                ],
+            ),
+        )
+        existing_tags.add(refit_tag)
 
     # 4. Gate 6: Multi-Broker Tick Parity (2024 IC Markets vs Pepperstone, 4 staged JSONs)
     st_c1_ic_path = Path(args.st_icmarkets_json) if args.st_icmarkets_json else _DEFAULT_ST_C1_IC
     st_c1_pep_path = Path(args.st_pepperstone_json) if args.st_pepperstone_json else _DEFAULT_ST_C1_PEP
     st_c2_ic_path = Path(args.st_c2_icmarkets_json) if args.st_c2_icmarkets_json else _DEFAULT_ST_C2_IC
     st_c2_pep_path = Path(args.st_c2_pepperstone_json) if args.st_c2_pepperstone_json else _DEFAULT_ST_C2_PEP
+
+    st_tag_map = {
+        "c1_ic": ("m3_st_c1_be1r_2024_icmarkets", "icmarkets", c1_cfg),
+        "c1_pep": ("m3_st_c1_be1r_2024_pepperstone", "pepperstone", c1_cfg),
+        "c2_ic": ("m3_st_c2_be1_5r_2024_icmarkets", "icmarkets", c2_cfg),
+        "c2_pep": ("m3_st_c2_be1_5r_2024_pepperstone", "pepperstone", c2_cfg),
+    }
 
     st_results: dict[str, dict[str, Any]] = {}
     for key, pth in (
@@ -1709,6 +1750,32 @@ def _run_milestone3(args: argparse.Namespace) -> int:
             st_results[key] = res_st
             mr, m1, m2 = res_st["metrics_raw"], res_st["metrics_1x"], res_st["metrics_2x"]
             bp = _pick_best_prop(res_st["prop_1x"])
+            st_tag, broker, st_cfg = st_tag_map[key]
+            if st_tag not in existing_tags:
+                registry.log_run(
+                    run_type="diagnostic",
+                    split="WF",
+                    tag=st_tag,
+                    script_hash=script_hash,
+                    params={
+                        **asdict(st_cfg),
+                        "source": f"strategytune_{broker}",
+                        "broker": broker,
+                        "trades_json": str(pth.name),
+                        "start": _WF_START,
+                        "end": "2024-12-30",
+                    },
+                    metrics=_flat_metrics(
+                        m1,
+                        raw_pf=float(mr["profit_factor"]),
+                        raw_net_pnl_usd=float(mr["net_pnl_usd"]),
+                        stress2x_pf=float(m2["profit_factor"]),
+                        stress2x_net_pnl_usd=float(m2["net_pnl_usd"]),
+                        be_like_losses=int(res_st["be_like_losses"]),
+                        small_be_wins=int(res_st["small_be_wins"]),
+                    ),
+                )
+                existing_tags.add(st_tag)
             print(
                 f"[M3][ST] {key:7s} | n={mr['total_trades']:2d} WR={mr['win_rate']*100:4.1f}% "
                 f"RawPF={mr['profit_factor']:.3f} (${mr['net_pnl_usd']:+,.2f}) | "
