@@ -7,7 +7,7 @@ import pytest
 
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel
-from quant_lab.engine.sessions import _civil_from_days, get_us_eastern_offset
+from quant_lab.engine.sessions import get_us_eastern_offset, qt_day_date_str
 from quant_lab.engine.simulator import BacktestSimulator
 from quant_lab.engine.strategytune_importer import (
     import_strategytune_trades,
@@ -33,11 +33,6 @@ _ST_2023_PATH = (
 )
 _PARQUET_15M = _PKG_ROOT / "data" / "processed" / "bars_15m.parquet"
 _JUNE_START_MS = int(pd.Timestamp("2023-06-01", tz="UTC").timestamp() * 1000)
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
 
 
 def _run_fixture_signals(spread_pts: float) -> list[SignalEvent]:
@@ -151,7 +146,7 @@ def test_tier2_live_feed_parity_full_year_2023() -> None:
         ),
         starting_balance=100_000.0,
     ).run(bars_is)
-    py_2023 = [t for t in res_bt.trades if "2023-01-01" <= _qt_day_date_str(t.qt_day_id) <= "2023-12-31"]
+    py_2023 = [t for t in res_bt.trades if "2023-01-01" <= qt_day_date_str(t.qt_day_id) <= "2023-12-31"]
     st_2023 = import_strategytune_trades(_ST_2023_PATH, starting_balance=100_000.0)
 
     res = check_tier2_live_feed_parity(

@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import asdict, fields, replace
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 import hashlib
 from html import escape
 import json
@@ -34,7 +34,7 @@ if str(_PKG_ROOT) not in sys.path:
 from quant_lab.config import CostConfig, PropConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel
 from quant_lab.engine.data_loader import load_or_build_parquet
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import civil_from_days, date_to_utc_ms, qt_day_date_str
 from quant_lab.engine.simulator import BacktestResult, BacktestSimulator
 from quant_lab.engine.strategytune_importer import import_strategytune_trades
 from quant_lab.reports.tearsheet import (
@@ -153,15 +153,6 @@ SYNTHESIS_CONFIGS: list[tuple[str, str, dict[str, Any]]] = [
         },
     ),
 ]
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
-
-
-def _date_to_utc_ms(d: date) -> int:
-    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
 
 
 def _strategy_sha256_prefix(length: int = 16) -> str:
@@ -294,21 +285,20 @@ def _compute_deep_attribution(
     bars_upto: pd.DataFrame,
 ) -> dict[str, Any]:
     year_rows = sorted(
-        _group_diag(trades, lambda t: _civil_from_days(t.qt_day_id)[0]),
+        _group_diag(trades, lambda t: civil_from_days(t.qt_day_id)[0]),
         key=lambda item: item[0],
     )
     half_hour_rows = sorted(
         _group_diag(trades, lambda t: _entry_ny_hour_label(t.entry_ts_ms)),
         key=lambda item: item[0],
     )
-    from quant_lab.engine.sessions import _civil_from_days as _cfd
 
     dow_order = {"Mon": 0, "Tue": 1, "Wed": 2, "Thu": 3, "Fri": 4, "Sat": 5, "Sun": 6}
     dow_names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     dow_rows = sorted(
         _group_diag(
             trades,
-            lambda t: dow_names[date(*_cfd(t.qt_day_id)).weekday()],
+            lambda t: dow_names[date(*civil_from_days(t.qt_day_id)).weekday()],
         ),
         key=lambda item: dow_order.get(item[0], 9),
     )
@@ -359,7 +349,7 @@ def _compute_deep_attribution(
 def _load_is_bars(data_dir: Path) -> pd.DataFrame:
     assert_range_allowed(_IS_START, _IS_END)
     bars = load_or_build_parquet(15, data_dir, start=_WARMUP_START, end=_IS_END)
-    end_excl_ms = _date_to_utc_ms(date.fromisoformat(_IS_END) + timedelta(days=1))
+    end_excl_ms = date_to_utc_ms(_IS_END, end_of_day=True)
     return bars.loc[bars["ts_ms"] < end_excl_ms].reset_index(drop=True)
 
 
@@ -374,8 +364,8 @@ def _run_variant(
     selection_trials: int,
 ) -> tuple[BacktestResult, list[TradeRecord], dict[str, Any], dict[str, int], pd.Series]:
     res = BacktestSimulator(cfg, cost_cfg, starting_balance=starting_balance).run(bars_upto)
-    trades = [t for t in res.trades if start <= _qt_day_date_str(t.qt_day_id) <= end]
-    skipped_in_range = [e for e in res.skipped if start <= _qt_day_date_str(e.qt_day_id) <= end]
+    trades = [t for t in res.trades if start <= qt_day_date_str(t.qt_day_id) <= end]
+    skipped_in_range = [e for e in res.skipped if start <= qt_day_date_str(e.qt_day_id) <= end]
     skip_counts = dict(Counter(e.reason for e in skipped_in_range))
     daily_returns = build_daily_returns_from_trades(
         trades, starting_balance, start_date=start, end_date=end
@@ -1410,7 +1400,7 @@ def _match_py_vs_st(
         if abs(dr) >= 0.75:
             big_divergences.append(
                 {
-                    "date": _qt_day_date_str(pt.qt_day_id),
+                    "date": qt_day_date_str(pt.qt_day_id),
                     "side": pt.side,
                     "py_out": po,
                     "py_r": float(pt.realized_r),
@@ -1461,12 +1451,12 @@ def _run_milestone3(args: argparse.Namespace) -> int:
 
     assert_range_allowed(_IS_START, _WF_END)
     bars_all = load_or_build_parquet(15, data_dir, start=_WARMUP_START, end=_WF_END)
-    end_excl_ms = _date_to_utc_ms(date.fromisoformat(_WF_END) + timedelta(days=1))
+    end_excl_ms = date_to_utc_ms(_WF_END, end_of_day=True)
     bars_all = bars_all.loc[bars_all["ts_ms"] < end_excl_ms].reset_index(drop=True)
-    oos_ts_ms = _date_to_utc_ms(date(2025, 1, 1))
+    oos_ts_ms = date_to_utc_ms("2025-01-01")
     if int((bars_all["ts_ms"] >= oos_ts_ms).sum()) > 0:
         raise RuntimeError("Locked OOS bar leaked into Milestone 3 dataset!")
-    is_end_excl_ms = _date_to_utc_ms(date.fromisoformat(_IS_END) + timedelta(days=1))
+    is_end_excl_ms = date_to_utc_ms(_IS_END, end_of_day=True)
     bars_is = bars_all.loc[bars_all["ts_ms"] < is_end_excl_ms].reset_index(drop=True)
 
     c1_tag = "m2_syn_pct030_aplus_be1r"
@@ -1576,9 +1566,9 @@ def _run_milestone3(args: argparse.Namespace) -> int:
 
         # Python 2024-01-01..2024-12-30 subset (matches ST leap-year 365d cap)
         wf_trades_365 = [
-            t for t in wf_trades_1x if _WF_START <= _qt_day_date_str(t.qt_day_id) <= "2024-12-30"
+            t for t in wf_trades_1x if _WF_START <= qt_day_date_str(t.qt_day_id) <= "2024-12-30"
         ]
-        dec31_trades = [t for t in wf_trades_1x if _qt_day_date_str(t.qt_day_id) == "2024-12-31"]
+        dec31_trades = [t for t in wf_trades_1x if qt_day_date_str(t.qt_day_id) == "2024-12-31"]
         wf_daily_365 = build_daily_returns_from_trades(
             wf_trades_365, starting_balance, start_date=_WF_START, end_date="2024-12-30"
         )

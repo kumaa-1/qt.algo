@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+import json
 import math
 from pathlib import Path
 
@@ -339,6 +340,10 @@ def test_sensitivity_grid_always_forbids_locked_oos(tmp_path: Path) -> None:
     with pytest.raises(OOSLockError):
         run_rolling_refit_audit(bars, [cfg], cost)
 
+    # Quarterly walk-forward MUST block Locked OOS years (>= 2025) by default
+    with pytest.raises(OOSLockError):
+        run_quarterly_walk_forward(empty_bars, cfg, cost, year=2025)
+
     # Quarterly walk-forward runs cleanly across Q1–Q4 with warmup and slices trades per quarter
     wf_rows = _build_synthetic_setup_bars((2024, 2, 12), prev_high=19170.0)
     wf_rows.extend(_build_synthetic_setup_bars((2024, 8, 12), prev_high=19170.0))
@@ -491,3 +496,48 @@ def test_regime_attribution_flags_single_year_concentration() -> None:
     assert res_bars["atr_tercile"]["LOW_VOL"]["count"] >= 1
     assert res_bars["atr_tercile"]["HIGH_VOL"]["count"] >= 1
     assert "TREND" in res_bars["h4_regime"]
+
+
+def test_registry_sanitizes_non_finite_floats_strict_rfc8259(tmp_path: Path) -> None:
+    log_path = tmp_path / "strict_rfc.jsonl"
+    reg = ExperimentRegistry(log_path)
+
+    reg.log_run(
+        run_type="diagnostic",
+        split="IS",
+        params={
+            "nested": {
+                "pos_inf": math.inf,
+                "neg_inf": -math.inf,
+                "nan_val": float("nan"),
+                "np_nan": np.float64("nan"),
+                "np_inf": np.float64("inf"),
+                "finite_list": [1.5, math.inf, (float("nan"), -math.inf)],
+            }
+        },
+        metrics={
+            "profit_factor": math.inf,
+            "calmar": -math.inf,
+            "sharpe_annual": float("nan"),
+            "win_rate": 0.5,
+        },
+        tag="non_finite_test",
+    )
+
+    def _reject_constant(token: str) -> None:
+        raise AssertionError(f"Non-RFC-8259 JSON token emitted: {token}")
+
+    raw_line = log_path.read_text(encoding="utf-8").strip()
+    parsed = json.loads(raw_line, parse_constant=_reject_constant)
+
+    assert parsed["metrics"]["profit_factor"] is None
+    assert parsed["metrics"]["calmar"] is None
+    assert parsed["metrics"]["sharpe_annual"] is None
+    assert parsed["metrics"]["win_rate"] == pytest.approx(0.5)
+    nested = parsed["params"]["nested"]
+    assert nested["pos_inf"] is None
+    assert nested["neg_inf"] is None
+    assert nested["nan_val"] is None
+    assert nested["np_nan"] is None
+    assert nested["np_inf"] is None
+    assert nested["finite_list"] == [1.5, None, [None, None]]

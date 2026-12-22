@@ -791,7 +791,7 @@ export default class implements Script {
 
     if (!isWarmup && inEntryWindow && ctx.account.position === 0) {
       const liveInfo = classifyClock(ctx.time);
-      if (!liveInfo.isEodFlat) {
+      if (!liveInfo.isEodFlat && liveInfo.qtDayId === info.qtDayId) {
         const fvgLookback = ctx.inputs.manipulationFvgLookbackBars;
         const longInv = this.longLeg.active
           ? this.findInnermostInversion("BEAR", this.longLeg, close, fvgLookback)
@@ -1003,6 +1003,8 @@ export default class implements Script {
           this.tradesToday = 0;
           this.dayStartClosedPnl = ctx.account.closedPnl;
           this.dailyHalted = false;
+          this.resetLeg(this.longLeg);
+          this.resetLeg(this.shortLeg);
         }
       } else {
         this.manageOpenPosition(ctx);

@@ -1,13 +1,13 @@
 """Quarterly frozen-parameter walk-forward and anchored rolling refit audit."""
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 import pandas as pd
 
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.data_loader import normalize_bars_df
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import date_to_utc_ms, qt_day_date_str
 from quant_lab.engine.simulator import BacktestSimulator
 from quant_lab.strategies.base import TradeRecord
 from quant_lab.validation.data_splits import assert_range_allowed
@@ -20,17 +20,8 @@ _ANCHORED_FOLDS: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
-def _date_to_utc_ms(d: date) -> int:
-    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
-
-
 def _ts_ms_to_utc_date_str(ts_ms: int) -> str:
     return datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
 
 
 def _filter_trades_by_date(
@@ -38,7 +29,7 @@ def _filter_trades_by_date(
     start: str,
     end: str,
 ) -> list[TradeRecord]:
-    return [t for t in trades if start <= _qt_day_date_str(t.qt_day_id) <= end]
+    return [t for t in trades if start <= qt_day_date_str(t.qt_day_id) <= end]
 
 
 def run_quarterly_walk_forward(
@@ -48,11 +39,21 @@ def run_quarterly_walk_forward(
     *,
     year: int = 2024,
     starting_balance: float = 100_000.0,
+    allow_oos: bool = False,
+    unlock_reason: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate frozen strategy_cfg across Q1-Q4 of year using prior warmup bars."""
+    year_start = f"{year:04d}-01-01"
+    year_end = f"{year:04d}-12-31"
+    assert_range_allowed(
+        year_start,
+        year_end,
+        allow_oos=allow_oos,
+        unlock_reason=unlock_reason,
+    )
     norm = normalize_bars_df(bars)
     if not norm.empty:
-        end_excl_ms = _date_to_utc_ms(date(year + 1, 1, 1))
+        end_excl_ms = date_to_utc_ms(year_end, end_of_day=True)
         bars_upto = norm.loc[norm["ts_ms"] < end_excl_ms].reset_index(drop=True)
     else:
         bars_upto = norm
@@ -85,8 +86,6 @@ def run_quarterly_walk_forward(
             starting_balance=starting_balance,
         )
 
-    year_start = f"{year:04d}-01-01"
-    year_end = f"{year:04d}-12-31"
     year_trades = _filter_trades_by_date(res.trades, year_start, year_end)
     year_daily = build_daily_returns_from_trades(
         year_trades,
@@ -141,10 +140,10 @@ def run_rolling_refit_audit(
         assert_range_allowed(is_start, oos_end)
         if norm.empty:
             continue
-        is_start_ms = _date_to_utc_ms(date.fromisoformat(is_start))
-        is_end_excl_ms = _date_to_utc_ms(date.fromisoformat(is_end)) + 86_400_000
-        oos_start_ms = _date_to_utc_ms(date.fromisoformat(oos_start))
-        oos_end_excl_ms = _date_to_utc_ms(date.fromisoformat(oos_end)) + 86_400_000
+        is_start_ms = date_to_utc_ms(is_start)
+        is_end_excl_ms = date_to_utc_ms(is_end, end_of_day=True)
+        oos_start_ms = date_to_utc_ms(oos_start)
+        oos_end_excl_ms = date_to_utc_ms(oos_end, end_of_day=True)
 
         has_is = bool(((norm["ts_ms"] >= is_start_ms) & (norm["ts_ms"] < is_end_excl_ms)).any())
         has_oos = bool(((norm["ts_ms"] >= oos_start_ms) & (norm["ts_ms"] < oos_end_excl_ms)).any())

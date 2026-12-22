@@ -8,7 +8,7 @@ from typing import Any
 import pandas as pd
 
 from quant_lab.engine.data_loader import normalize_bars_df, parse_timestamps_to_ms
-from quant_lab.engine.sessions import _classify_session_block, get_us_eastern_offset
+from quant_lab.engine.sessions import classify_session_block, get_us_eastern_offset
 from quant_lab.strategies.base import ExitReason, Side, TradeRecord, TradeSessionBlock
 
 _EOD_FLAT_MIN_NY = 15 * 60 + 59
@@ -22,7 +22,7 @@ def _ny_clock(ts_ms: int) -> tuple[int, int, TradeSessionBlock]:
     ny_sec_in_day = ny_sec % 86400
     ny_min_of_day = ny_sec_in_day // 60
     qt_day_id = (ny_sec + 21600) // 86400
-    raw_block = _classify_session_block(ny_min_of_day)
+    raw_block = classify_session_block(ny_min_of_day)
     trade_block: TradeSessionBlock = (
         raw_block if raw_block in ("NY_AM", "NY_PM") else "OTHER"
     )

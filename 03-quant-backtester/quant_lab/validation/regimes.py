@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from quant_lab.engine.data_loader import normalize_bars_df, resample_bars
-from quant_lab.engine.sessions import _civil_from_days, get_us_eastern_offset
+from quant_lab.engine.sessions import civil_from_days, get_us_eastern_offset
 from quant_lab.strategies.base import TradeRecord
 
 _DOW_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -158,7 +158,7 @@ def compute_regime_attribution(
 
     year_net_r: dict[int, float] = defaultdict(float)
     for trade in trades:
-        y, m, d = _civil_from_days(trade.qt_day_id)
+        y, m, d = civil_from_days(trade.qt_day_id)
         years.append(y)
         dows.append(_DOW_NAMES[date(y, m, d).weekday()])
         sessions.append(trade.session_block)

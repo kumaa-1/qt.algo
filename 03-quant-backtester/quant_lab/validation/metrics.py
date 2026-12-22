@@ -8,16 +8,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kurtosis, norm, skew
 
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import qt_day_date_str
 from quant_lab.strategies.base import TradeRecord
 
 _EULER_MASCHERONI = 0.5772156649
 _TRADING_DAYS_PER_YEAR = 252.0
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
 
 
 def deflated_sharpe_ratio(
@@ -84,7 +79,7 @@ def build_daily_returns_from_trades(
 
     pnl_by_date: dict[str, float] = defaultdict(float)
     for trade in trades:
-        d_str = _qt_day_date_str(trade.qt_day_id)
+        d_str = qt_day_date_str(trade.qt_day_id)
         if start_date is not None and d_str < start_date:
             continue
         if end_date is not None and d_str > end_date:

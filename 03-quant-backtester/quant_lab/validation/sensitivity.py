@@ -1,7 +1,6 @@
 """Gate 3 parameter sensitivity plateau sweep with unconditional Locked OOS block."""
 
 from dataclasses import fields, replace
-from datetime import date, datetime, timedelta, timezone
 import itertools
 from typing import Any
 
@@ -9,7 +8,7 @@ import pandas as pd
 
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.data_loader import normalize_bars_df
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import date_to_utc_ms, qt_day_date_str
 from quant_lab.engine.simulator import BacktestSimulator
 from quant_lab.validation.data_splits import OOSLockError, assert_range_allowed
 from quant_lab.validation.metrics import build_daily_returns_from_trades, compute_metrics
@@ -17,15 +16,6 @@ from quant_lab.validation.registry import ExperimentRegistry
 
 _VALID_STRATEGY_FIELDS = {f.name for f in fields(StrategyConfig)}
 _SUMMARY_EXCLUDE = {"by_grade", "by_session", "by_trade_num"}
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
-
-
-def _date_to_utc_ms(d: date) -> int:
-    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
 
 
 def run_sensitivity_grid(
@@ -54,7 +44,7 @@ def run_sensitivity_grid(
 
     norm = normalize_bars_df(bars)
     if not norm.empty:
-        end_excl_ms = _date_to_utc_ms(date.fromisoformat(end) + timedelta(days=1))
+        end_excl_ms = date_to_utc_ms(end, end_of_day=True)
         bars_upto = norm.loc[norm["ts_ms"] < end_excl_ms].reset_index(drop=True)
     else:
         bars_upto = norm
@@ -71,7 +61,7 @@ def run_sensitivity_grid(
             cost_cfg,
             starting_balance=starting_balance,
         ).run(bars_upto)
-        cell_trades = [t for t in res.trades if start <= _qt_day_date_str(t.qt_day_id) <= end]
+        cell_trades = [t for t in res.trades if start <= qt_day_date_str(t.qt_day_id) <= end]
         cell_daily = build_daily_returns_from_trades(
             cell_trades,
             starting_balance,

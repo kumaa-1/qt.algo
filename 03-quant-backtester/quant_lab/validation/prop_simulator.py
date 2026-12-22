@@ -8,13 +8,8 @@ import numpy as np
 import pandas as pd
 
 from quant_lab.config import PropConfig
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import qt_day_date_str
 from quant_lab.strategies.base import TradeRecord
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
 
 
 def check_daily_dd_breach(
@@ -90,9 +85,9 @@ def _build_day_pool(trades: list[TradeRecord]) -> _DayPool:
         )
 
     active_day_ids = sorted(by_day.keys())
-    active_day_dates = {_qt_day_date_str(day_id) for day_id in active_day_ids}
-    start_str = _qt_day_date_str(active_day_ids[0])
-    end_str = _qt_day_date_str(active_day_ids[-1])
+    active_day_dates = {qt_day_date_str(day_id) for day_id in active_day_ids}
+    start_str = qt_day_date_str(active_day_ids[0])
+    end_str = qt_day_date_str(active_day_ids[-1])
     weekday_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
     weekday_dates.update(active_day_dates)
 

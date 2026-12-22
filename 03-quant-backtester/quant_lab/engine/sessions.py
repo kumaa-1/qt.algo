@@ -1,6 +1,7 @@
 """NY DST calendar clock, quarterly session windows, and mutable HTF level state."""
 
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 LevelKind = Literal[
@@ -35,9 +36,9 @@ SessionBlock = Literal[
 ]
 
 
-def _civil_from_days(days: int) -> tuple[int, int, int]:
+def civil_from_days(z_days: int) -> tuple[int, int, int]:
     """Convert Unix epoch day count to Gregorian (year, month, day)."""
-    z = days + 719468
+    z = z_days + 719468
     era = z // 146097
     doe = z - era * 146097
     yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
@@ -49,13 +50,27 @@ def _civil_from_days(days: int) -> tuple[int, int, int]:
     return y, m, d
 
 
+def qt_day_date_str(qt_day_id: int) -> str:
+    """Format a NY quarterly trading day epoch id as ISO YYYY-MM-DD."""
+    y, m, d = civil_from_days(qt_day_id)
+    return f"{y:04d}-{m:02d}-{d:02d}"
+
+
+def date_to_utc_ms(date_str: str, *, end_of_day: bool = False) -> int:
+    """Convert ISO YYYY-MM-DD date to UTC epoch ms (exclusive next-day 00:00 UTC if end_of_day=True)."""
+    d = date.fromisoformat(date_str)
+    if end_of_day:
+        d = d + timedelta(days=1)
+    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
+
+
 def get_us_eastern_offset(ts_sec: int) -> int:
     """Return US Eastern UTC offset (-4 EDT or -5 EST) matching Quarterly BPQO."""
     days = ts_sec // 86400
     utc_hour = (ts_sec % 86400) // 3600
     dow = (days + 4) % 7
 
-    _, m, d = _civil_from_days(days)
+    _, m, d = civil_from_days(days)
     if m < 3 or m > 11:
         return -5
     if m > 3 and m < 11:
@@ -112,7 +127,7 @@ class SessionInfo:
     is_eod_flat: bool
 
 
-def _classify_session_block(ny_min_of_day: int) -> SessionBlock:
+def classify_session_block(ny_min_of_day: int) -> SessionBlock:
     if ny_min_of_day >= 1080:
         return "ASIA"
     if ny_min_of_day < 360:
@@ -250,14 +265,14 @@ class SessionTracker:
         ny_sec_in_day = ny_sec % 86400
         ny_hour = ny_sec_in_day // 3600
         ny_minute = (ny_sec_in_day % 3600) // 60
-        y, m, d = _civil_from_days(ny_days)
+        y, m, d = civil_from_days(ny_days)
         ny_date = f"{y:04d}-{m:02d}-{d:02d}"
 
         shifted_sec = ny_sec + 21600
         qt_day_id = shifted_sec // 86400
         quarter_90m = ((shifted_sec % 21600) // 5400) + 1
         ny_min_of_day = ny_hour * 60 + ny_minute
-        session_block = _classify_session_block(ny_min_of_day)
+        session_block = classify_session_block(ny_min_of_day)
         is_eod_flat = 960 <= ny_min_of_day < 1080
 
         if self._cur_qt_day_id is not None and qt_day_id != self._cur_qt_day_id:

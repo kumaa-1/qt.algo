@@ -2,14 +2,13 @@
 
 import argparse
 from dataclasses import asdict
-from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Sequence
 
 from quant_lab.config import CostConfig, PropConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel
 from quant_lab.engine.data_loader import load_csv_bars, load_or_build_parquet
-from quant_lab.engine.sessions import _civil_from_days
+from quant_lab.engine.sessions import date_to_utc_ms, qt_day_date_str
 from quant_lab.engine.simulator import BacktestSimulator
 from quant_lab.engine.strategytune_importer import import_strategytune_trades
 from quant_lab.reports.tearsheet import evaluate_promotion_gates, generate_tearsheet
@@ -28,11 +27,6 @@ _DEFAULT_REGISTRY = _DEFAULT_REPORTS_DIR / "experiment_registry.jsonl"
 _SUMMARY_EXCLUDE = {"by_grade", "by_session", "by_trade_num"}
 
 
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
-
-
 def _parse_risk_sweep(raw: str) -> tuple[float, ...]:
     parts = [p.strip() for p in raw.split(",") if p.strip()]
     if not parts:
@@ -48,10 +42,6 @@ def _pick_best_prop(summaries: list[PropSimSummary]) -> PropSimSummary:
         summaries,
         key=lambda s: (1 if s.passes_g4 else 0, s.combined_pass_rate - s.blowup_rate),
     )
-
-
-def _date_to_utc_ms(d: date) -> int:
-    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
 
 
 def _run_benchmark(args: argparse.Namespace) -> int:
@@ -138,7 +128,7 @@ def _run_backtest(args: argparse.Namespace) -> int:
             end=end,
         )
 
-    end_excl_ms = _date_to_utc_ms(date.fromisoformat(end) + timedelta(days=1))
+    end_excl_ms = date_to_utc_ms(end, end_of_day=True)
     bars_upto = bars.loc[bars["ts_ms"] < end_excl_ms].reset_index(drop=True)
 
     strat_cfg = StrategyConfig()
@@ -152,8 +142,8 @@ def _run_backtest(args: argparse.Namespace) -> int:
         strat_cfg, cost_2x, starting_balance=args.starting_balance
     ).run(bars_upto)
 
-    trades = [t for t in res_1x.trades if start <= _qt_day_date_str(t.qt_day_id) <= end]
-    trades_2x = [t for t in res_2x.trades if start <= _qt_day_date_str(t.qt_day_id) <= end]
+    trades = [t for t in res_1x.trades if start <= qt_day_date_str(t.qt_day_id) <= end]
+    trades_2x = [t for t in res_2x.trades if start <= qt_day_date_str(t.qt_day_id) <= end]
 
     daily_returns = build_daily_returns_from_trades(
         trades, args.starting_balance, start_date=start, end_date=end

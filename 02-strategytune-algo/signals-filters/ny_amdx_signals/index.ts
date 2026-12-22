@@ -687,7 +687,7 @@ export default class implements Script {
       (info.sessionBlock === "NY_PM" && ctx.inputs.tradeNyPm);
 
     const liveInfo = classifyClock(ctx.time);
-    if (!isWarmup && inEntryWindow && !liveInfo.isEodFlat) {
+    if (!isWarmup && inEntryWindow && !liveInfo.isEodFlat && liveInfo.qtDayId === info.qtDayId) {
       const fvgLookback = ctx.inputs.manipulationFvgLookbackBars;
       const longInv = this.longLeg.active
         ? this.findInnermostInversion("BEAR", this.longLeg, close, fvgLookback)

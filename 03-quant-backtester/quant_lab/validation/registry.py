@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 from typing import Any, Literal
 import uuid
@@ -15,9 +16,27 @@ _VALID_RUN_TYPES = ("selection", "diagnostic")
 _VALID_SPLITS = ("IS", "WF", "OOS")
 
 
+def _sanitize_json(obj: Any) -> Any:
+    """Recursively replace non-finite floats with None and unwrap NumPy scalars/Paths."""
+    if isinstance(obj, np.generic):
+        return _sanitize_json(obj.item())
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json(v) for v in obj]
+    if isinstance(obj, Path):
+        return str(obj)
+    return obj
+
+
 def _json_default(obj: Any) -> Any:
     if isinstance(obj, np.generic):
-        return obj.item()
+        val = obj.item()
+        if isinstance(val, float) and not math.isfinite(val):
+            return None
+        return val
     if isinstance(obj, Path):
         return str(obj)
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
@@ -58,9 +77,10 @@ class ExperimentRegistry:
             "params": params,
             "metrics": metrics,
         }
+        sanitized = _sanitize_json(record)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, default=_json_default) + "\n")
+            fh.write(json.dumps(sanitized, allow_nan=False, default=_json_default) + "\n")
         return run_id
 
     def load_all(self) -> list[dict[str, Any]]:

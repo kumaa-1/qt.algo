@@ -1,12 +1,14 @@
 """Market data loaders, resampler, Dukascopy .bi5 decoder, and bar quality checks."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 import lzma
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import requests
+
+from quant_lab.engine.sessions import date_to_utc_ms
 
 BAR_COLUMNS = ["ts_ms", "open", "high", "low", "close", "volume"]
 TICK_COLUMNS = ["ts_ms", "ask", "bid", "ask_vol", "bid_vol"]
@@ -210,10 +212,6 @@ def _ticks_to_1m_bars(ticks: pd.DataFrame) -> pd.DataFrame:
     return normalize_bars_df(grouped)
 
 
-def _date_to_utc_ms(d: date) -> int:
-    return int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
-
-
 def _filter_date_range(
     df: pd.DataFrame,
     start: str | None,
@@ -223,10 +221,10 @@ def _filter_date_range(
         return df
     mask = pd.Series(True, index=df.index)
     if start is not None:
-        start_ms = _date_to_utc_ms(date.fromisoformat(start))
+        start_ms = date_to_utc_ms(start)
         mask &= df["ts_ms"] >= start_ms
     if end is not None:
-        end_excl_ms = _date_to_utc_ms(date.fromisoformat(end) + timedelta(days=1))
+        end_excl_ms = date_to_utc_ms(end, end_of_day=True)
         mask &= df["ts_ms"] < end_excl_ms
     return df.loc[mask].reset_index(drop=True)
 
@@ -265,7 +263,7 @@ def download_dukascopy_bars(
                 if session is None:
                     session = requests.Session()
                     session.__enter__()
-                day_base_ms = _date_to_utc_ms(cur)
+                day_base_ms = date_to_utc_ms(cur.isoformat())
                 hour_bars: list[pd.DataFrame] = []
                 for hour in range(24):
                     url = (

@@ -9,7 +9,7 @@ import pandas as pd
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel, ExitKind
 from quant_lab.engine.data_loader import normalize_bars_df
-from quant_lab.engine.sessions import _civil_from_days, get_us_eastern_offset
+from quant_lab.engine.sessions import get_us_eastern_offset, qt_day_date_str
 from quant_lab.strategies.base import (
     Bar,
     SetupGrade,
@@ -34,11 +34,6 @@ def _bar_clock(ts_ms: int) -> tuple[int, int, int, bool]:
     ny_min_of_day = ny_hour * 60 + ny_minute
     is_eod_flat = 960 <= ny_min_of_day < 1080
     return qt_day_id, ny_hour, ny_minute, is_eod_flat
-
-
-def _qt_day_date_str(qt_day_id: int) -> str:
-    y, m, d = _civil_from_days(qt_day_id)
-    return f"{y:04d}-{m:02d}-{d:02d}"
 
 
 @dataclass(slots=True)
@@ -182,11 +177,11 @@ class BacktestSimulator:
             empty = pd.Series(dtype="float64")
             return empty, empty
 
-        start_str = _qt_day_date_str(first_qt_day_id)
-        end_str = _qt_day_date_str(last_qt_day_id)
+        start_str = qt_day_date_str(first_qt_day_id)
+        end_str = qt_day_date_str(last_qt_day_id)
         pnl_by_date: dict[str, float] = defaultdict(float)
         for day_id, pnl in pnl_by_day.items():
-            pnl_by_date[_qt_day_date_str(day_id)] += pnl
+            pnl_by_date[qt_day_date_str(day_id)] += pnl
 
         all_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
         all_dates.update(pnl_by_date.keys())
