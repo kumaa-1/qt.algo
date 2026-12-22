@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-22  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
-**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 1`, diagnostic runs = `1`)
+**Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 28`, diagnostic runs = `6`)
 
 ---
 
@@ -154,3 +154,59 @@ Raw fills: [st_v1_2023_icmarkets_trades.json](file:///c:/Users/Admin/Downloads/P
 3. **`NY_PM` & `Trade #2` Get Clipped by `16:00 NY` Flat:** In IS `2020–2023`, `NY_PM` avg winner is only `+1.05R` (`PF 0.86`) and `Trade #2` avg winner is `+1.18R` (`PF 0.77`) vs `NY_AM` `+2.86R` (`PF 1.05`) and `Trade #1` `+2.70R` (`PF 1.06`). *(Note: `2023` alone had unusually strong `NY_PM` `PF 2.20`, highlighting why multi-year IS testing matters!)* → **Test H3 (`NY AM only`, `max_trades_per_day=1`).**
 4. **H4 / H5 Pending:** Test `ny_only` vs `24h` liquidity consumption, fractal `k=1` vs `k=2`, FVG `close_through` vs `ce_50`, and `be_1r`/`be_1_5r`/`partial_2r_be` strictly one variable at a time on IS `2020–2023`.
 5. **Notable Attribution Observation:** `Mon` was severely negative in both IS `2020–2023` (`-46.67R`, `PF 0.52`) and ST `2023` (`-21.58R`, `PF 0.17`) — record for awareness, do **not** blind-filter Monday without checking mechanistic cause / WF `2024` stability to avoid data-mining!
+
+---
+
+## 6. Milestone 2 — Controlled IS Ablations (H1–H5 + Synthesis, `2020–2023` ONLY)
+
+Script: [run_rd_suite.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_rd_suite.py) (`ny_amdx.py` SHA-256 prefix: `b45628b194ecd089`)  
+Reports: [milestone2_rd_summary.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone2_rd_summary.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone2_rd_summary.html) | [milestone2_rd_summary.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone2_rd_summary.json)  
+Top Candidate Tear Sheet: [milestone_2_top_is_candidate_m2_syn_pct030_aplus_be1r.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone_2_top_is_candidate_m2_syn_pct030_aplus_be1r.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/milestone_2_top_is_candidate_m2_syn_pct030_aplus_be1r.html)  
+Cumulative Registry: **`N = 28` selection trials** (`1` baseline + `1` H1 ST M5 + `11` H2 + `5` H3 + `3` H4 + `3` H5 + `4` Synthesis) | `6` diagnostic runs (`2024` WF and `2025–2026` Locked OOS strictly untouched).
+
+> **Honest Verdict:** **NO IS candidate clears ALL three headline IS thresholds simultaneously (`PF >= 1.40` + `DSR >= 0.95` + `Prop MC >= 85%` combined pass).** However, the minimal 3-factor synthesis **`m2_syn_pct030_aplus_be1r`** clears **G1 (`PF 1.587`)**, **G5 (`2× PF 1.383`)**, and **G7 (`47.6%` max year share, all 4 years positive)**, with low Prop MC blowup (`8.4%`) and funded trailing blowup (`8.8%`) at `0.50%` risk. It fails **G2 (`DSR = 0.554 < 0.95` at `N = 28`)** and **G4 (`61.9% < 85%` combined pass in 500d)** primarily due to low trade frequency (`211` trades / 4 yrs ≈ `53/yr`).
+
+### 6.1 Summary by Hypothesis (IS `2020–2023`, `DSR` recomputed at cumulative `N = 28`)
+
+* **H1 — Refinement Timeframe (`M5` vs `M15`, StrategyTune IC Markets Real Ticks):**
+  * `M5` ([h1_m5_is_2020_2023_summary.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/h1_m5_is_2020_2023_summary.json)): `1,506` trades (`351W / 1,153L`, `23.3%` WR), **`-$71,170.59`**, all 4 years negative (`2020: -$20,153.83`, `2021: -$14,416.23`, `2022: -$2,076.92`, `2023: -$34,523.61`). → **REJECTED; keep Rule 4 strictly on M15.**
+* **H2 — SL Cap Normalization (from `fixed_pts=50.0`: `507` trades, `PF 1.027`, `-6.50R`, `+$3,856.98`):**
+  * **Winner — `pct_price=0.0030` (`0.30%`):** `352` trades, `29.5%` WR, **`PF 1.232`**, **`+42.29R`**, **`+$22,302.80`**, `DD 8.59%`, `Avg SL 28.7 pts`, `skip_wide 1,209`.
+  * Runners-up: `fixed_pts=40.0` (`358`, `PF 1.130`, `+23.29R`), `pct_price=0.0025` (`251`, `PF 1.133`, `+15.63R`).
+  * Wider caps **all degraded** edge (`fixed=60`: `PF 0.999, -23.25R`; `fixed=80`: `PF 0.986, -28.06R`; `atr_h1=1.2/1.5/2.0`: `PF 1.022 / 0.920 / 0.960`, `-7.93R / -55.96R / -37.54R`). Very tight caps choked sample & magnified cost drag (`pct=0.0015`: `59`, `PF 0.868`; `pct=0.0020`: `145`, `PF 0.952`; `fixed=30`: `208`, `PF 0.993`).
+* **H3 — Session, Grade & Daily Cap Attribution:**
+  * **Winner — `trade_b_setups=False` (`A+` only):** `307` trades, `30.0%` WR, **`PF 1.144`**, **`+30.65R`**, **`+$15,325.86`**, `DD 9.62%`.
+  * Modest gains: `ny_am_only` (`419`, `PF 1.050`, `+2.95R`), `max_trades_per_day=1` (`441`, `PF 1.059`, `+1.35R`), `aplus_ny_am` (`255`, `PF 1.122`, `+23.02R`), `aplus_ny_am_max1` (`242`, `PF 1.134`, `+24.02R`). Pruning `NY_PM` removed profitable `A+` PM trades.
+* **H4 — HTF Liquidity & FVG Mechanics:**
+  * **Winner — `fvg_mitigation_mode="ce_50"`:** `472` trades, `28.6%` WR, `PF 1.071`, `+10.74R`, `+$9,252.78`, `DD 11.39%`.
+  * Modest gain: `fractal_k=2` (`499`, `PF 1.054`, `+7.17R`).
+  * Rejected: `liquidity_consumption_mode="ny_only"` (`539`, `PF 0.975`, `-19.16R`, `DD 20.85%`).
+* **H5 — In-Trade Management:**
+  * **Winner — `management_mode="be_1r"`:** `512` trades, `23.0%` WR, **`PF 1.171`**, **`+27.98R`**, **`+$17,733.19`**, `DD 9.27%`, `avg_loss_r -0.664R` (saves baseline's `43` SL-after-`MFE>=2R` reversals).
+  * Runner-up: `be_1_5r` (`509`, `25.9%` WR, `PF 1.136`, `+27.01R`, `DD 7.67%`).
+  * Weak: `partial_2r_be` (`507`, `36.5%` WR, `PF 1.050`, `+8.31R`, `DD 13.41%` — truncates `3.8R+` TP tail).
+
+### 6.2 Disciplined Top-Hypothesis Synthesis & Stress / Prop MC (10,000 Paths)
+
+| Candidate | Trades | WR | PF (1×) | PF (2×) | E[R] | Total R | Net PnL ($) | Max DD% | DSR (`N=28`) | Best Risk % | Pass / Blow / Funded | G4 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `v1_0_baseline` | `507` | `28.4%` | `1.027` | `0.928` | `-0.013` | `-6.50` | `+$3,856.98` | `12.68%` | `0.033` | `0.25%` | `4.1% / 14.6% / 4.7%` | **FAIL** |
+| `m2_syn_pct030_aplus` | `210` | `30.5%` | `1.308` | — | `+0.216` | `+45.32` | `+$22,661.14` | `6.62%` | `0.253` | — | — | — |
+| `m2_syn_pct030_aplus_be1_5r` | `211` | `28.0%` | `1.447` | — | `+0.259` | `+54.75` | `+$27,373.61` | `6.28%` | `0.396` | — | — | — |
+| **`m2_syn_pct030_aplus_be1r`** | **`211`** | **`27.5%`** | **`1.587`** | **`1.383`** | **`+0.304`** | **`+64.22`** | **`+$32,108.71`** | **`5.43%`** | **`0.554`** | **`0.50%`** | **`61.9% / 8.4% / 8.8%`** | **FAIL** |
+| `m2_syn_pct030_aplus_ce50_be1r` | `198` | `26.3%` | `1.552` | `1.344` | `+0.291` | `+57.55` | `+$28,776.67` | `5.50%` | `0.489` | `0.50%` | `56.2% / 8.5% / 8.7%` | **FAIL** |
+
+### 6.3 Robustness Profile of `m2_syn_pct030_aplus_be1r` (Zero Time/DOW/Reaction Filters Applied)
+
+* **Calendar Year (all 4 positive; G7 PASS `47.6%` max share):** `2020: 39` (`PF 1.07, +1.60R`) | `2021: 69` (`PF 1.68, +22.21R`) | `2022: 23` (`PF 1.72, +9.84R`) | `2023: 80` (`PF 1.75, +30.57R`).
+* **Side (both strong):** `Long: 61` (`PF 1.78, +26.28R`) | `Short: 150` (`PF 1.50, +37.94R` — flipped from baseline `-52.05R`!).
+* **Day of Week (all 5 positive):** `Mon +3.95R (1.15)`, `Tue +10.67R (1.51)`, `Wed +31.59R (2.46)`, `Thu +4.15R (1.17)`, `Fri +13.85R (1.91)`.
+* **Session / Trade # / Regime (all positive):** `NY_AM +54.99R (1.57)`, `NY_PM +9.22R (1.73)`; `T1 +58.23R (1.60)`, `T2 +5.99R (1.49)`; `LOW/MID/HIGH_VOL` all `PF >= 1.43`; `RANGE +38.69R (1.53)`, `TREND +26.67R (1.75)`.
+* **HTF Reaction Family:** `NY_Q1: 40` (`PF 2.59, +28.58R`), `LONDON: 78` (`PF 1.59, +20.30R`), `H1_FVG: 65` (`PF 1.41, +17.58R`), `ASIA: 8` (`+0.80R`), `NY_AM: 5` (`+0.70R`), `PDH/PDL: 3` (`-1.80R`), `H1_SWING: 12` (`-1.94R`).
+
+### 6.4 Key Diagnostic Leaks & Pre-Milestone-3 Caveats
+
+1. **Pre-08:30 NY Noise (Baseline Diagnostic):** In baseline `v1.0`, `07:30 NY` (`-21.74R, PF 0.39`) and `08:00 NY` (`-33.06R, PF 0.66`) leaked `-54.80R` vs `08:30–10:00 NY` (`+47.18R`). In `m2_syn_pct030_aplus_be1r`, `07:30 NY` remained negative (`-7.38R, PF 0.32`) while `08:00 NY` turned slightly positive (`+3.78R, PF 1.16`). Do **not** add an ad-hoc `08:30` filter without testing on `2024` WF first.
+2. **Upper Edge of `pct_price` Grid:** `0.30%` was the highest `pct_price` tested (`fixed_40` = `+23.29R`, `fixed_50` = `-6.50R`). Milestone 3's `±20%` IS plateau sweep on `sl_cap_pct` (`0.0024 / 0.0030 / 0.0036`) will directly test whether `0.30%` sits on a broad plateau rather than a knife edge.
+3. **`be_1r` Tick-Level Risk:** In Python M15 OHLC simulation, `be_1r` activates after a closed bar achieves `>= 1.0R` MFE without hitting SL (`avg_loss_r` improves `-0.99R → -0.73R`). Intra-bar tick whipsaws on StrategyTune (`icmarkets` & `pepperstone`) may stop out BE trades more frequently — Milestone 3 MUST implement `pct_price` + `be_1r` in StrategyTune TypeScript and run Gate 6 multi-broker `2024` tick parity!
+4. **Low Trade Frequency Drives G2 & G4 Failures:** At `~53` trades/yr, 500 business days gives `~105` trades, so `29.7%` of `0.50%`-risk MC paths time out without blowing up (`8.4%` blowup, `8.8%` funded blowup) or clearing both phases (`61.9%`). Next step: inspect `m2_syn_pct030_aplus_be1r` (and backup `m2_syn_pct030_aplus_ce50_be1r` / `m2_syn_pct030_aplus_be1_5r`) in **Milestone 3** (`±20%` IS plateau + frozen `2024` WF + StrategyTune `icmarkets`/`pepperstone` tick parity), keeping Locked OOS `2025–2026` sealed!
