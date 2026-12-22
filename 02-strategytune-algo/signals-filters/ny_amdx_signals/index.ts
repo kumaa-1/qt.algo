@@ -612,7 +612,9 @@ export default class implements Script {
 
     // Rule 2: HTF reaction detection & liquidity consumption
     const pool: HtfLevel[] = [];
-    const sessLvls = this.sessions.activeSessionLevels(info.sessionBlock === "NY_PM");
+    const sessLvls = this.sessions.activeSessionLevels(
+      info.sessionBlock === "NY_MIDDAY" || info.sessionBlock === "NY_PM"
+    );
     const swingLvls = this.htf.activeSwings();
     const h1Fvgs = this.htf.activeH1Fvgs();
     for (let i = 0; i < sessLvls.length; i++) pool.push(sessLvls[i]);
@@ -620,8 +622,11 @@ export default class implements Script {
     for (let i = 0; i < h1Fvgs.length; i++) pool.push(h1Fvgs[i]);
 
     const inNySessionWindow = info.sessionBlock === "NY_AM" || info.sessionBlock === "NY_PM";
-    const inReactionWindow = inNySessionWindow || info.sessionBlock === "NY_Q1";
-    const consumeAllowed = ctx.inputs.liquidityConsumptionMode === "24h" || inNySessionWindow;
+    const is24hConsumption = ctx.inputs.liquidityConsumptionMode === "24h";
+    const inReactionWindow = is24hConsumption
+      ? inNySessionWindow || info.sessionBlock === "NY_Q1"
+      : inNySessionWindow;
+    const consumeAllowed = is24hConsumption || inNySessionWindow;
 
     let bullKind: string | null = null;
     let bearKind: string | null = null;
@@ -638,11 +643,11 @@ export default class implements Script {
           if (inReactionWindow && bearKind === null) bearKind = lvl.kind;
         }
       } else if (lvl.side === "BULL_ZONE") {
-        if (inReactionWindow && low <= lvl.high && bullKind === null) {
+        if (inReactionWindow && low <= lvl.high && high >= lvl.low && bullKind === null) {
           bullKind = lvl.kind;
         }
       } else if (lvl.side === "BEAR_ZONE") {
-        if (inReactionWindow && high >= lvl.low && bearKind === null) {
+        if (inReactionWindow && high >= lvl.low && low <= lvl.high && bearKind === null) {
           bearKind = lvl.kind;
         }
       }
@@ -681,7 +686,8 @@ export default class implements Script {
       (info.sessionBlock === "NY_AM" && ctx.inputs.tradeNyAm) ||
       (info.sessionBlock === "NY_PM" && ctx.inputs.tradeNyPm);
 
-    if (!isWarmup && inEntryWindow) {
+    const liveInfo = classifyClock(ctx.time);
+    if (!isWarmup && inEntryWindow && !liveInfo.isEodFlat) {
       const fvgLookback = ctx.inputs.manipulationFvgLookbackBars;
       const longInv = this.longLeg.active
         ? this.findInnermostInversion("BEAR", this.longLeg, close, fvgLookback)
