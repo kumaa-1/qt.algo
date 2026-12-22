@@ -1,0 +1,450 @@
+"""Strictly causal event-driven bar simulator with pessimistic SL-first resolution."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from quant_lab.config import CostConfig, StrategyConfig
+from quant_lab.engine.cost_model import CostModel, ExitKind
+from quant_lab.engine.data_loader import normalize_bars_df
+from quant_lab.engine.sessions import _civil_from_days, get_us_eastern_offset
+from quant_lab.strategies.base import (
+    Bar,
+    SetupGrade,
+    Side,
+    SignalEvent,
+    SignalSessionBlock,
+    SkippedEvent,
+    TradeRecord,
+)
+from quant_lab.strategies.ny_amdx import NyAmdxStrategy
+
+
+def _bar_clock(ts_ms: int) -> tuple[int, int, int, bool]:
+    """Return (qt_day_id, ny_hour, ny_minute, is_eod_flat) matching sessions.py."""
+    ts_sec = ts_ms // 1000
+    offset = get_us_eastern_offset(ts_sec)
+    ny_sec = ts_sec + offset * 3600
+    ny_sec_in_day = ny_sec % 86400
+    ny_hour = ny_sec_in_day // 3600
+    ny_minute = (ny_sec_in_day % 3600) // 60
+    qt_day_id = (ny_sec + 21600) // 86400
+    ny_min_of_day = ny_hour * 60 + ny_minute
+    is_eod_flat = 960 <= ny_min_of_day < 1080
+    return qt_day_id, ny_hour, ny_minute, is_eod_flat
+
+
+def _qt_day_date_str(qt_day_id: int) -> str:
+    y, m, d = _civil_from_days(qt_day_id)
+    return f"{y:04d}-{m:02d}-{d:02d}"
+
+
+@dataclass(slots=True)
+class _OpenPosition:
+    trade_id: str
+    side: Side
+    grade: SetupGrade
+    session_block: SignalSessionBlock
+    trade_num_in_day: int
+    entry_ts_ms: int
+    qt_day_id: int
+    entry_price: float
+    initial_sl: float
+    current_sl: float
+    tp_price: float
+    sl_points: float
+    target_rr: float
+    risk_usd: float
+    initial_units: float
+    remaining_units: float
+    htf_reaction_kind: str
+    target_kind: str
+    entry_half_spread: float
+    entry_slippage: float
+    realized_pnl_usd: float = 0.0
+    weighted_exit_price_sum: float = 0.0
+    weighted_exit_cost_pts_sum: float = 0.0
+    mae_pts: float = 0.0
+    mfe_pts: float = 0.0
+    moved_to_be: bool = False
+    partial_taken: bool = False
+
+
+@dataclass
+class BacktestResult:
+    """Complete output of a causal backtest simulation."""
+
+    trades: list[TradeRecord]
+    skipped: list[SkippedEvent]
+    daily_returns: pd.Series
+    equity_curve: pd.Series
+    stats: dict[str, int | float]
+
+
+class BacktestSimulator:
+    """Causal bar simulator enforcing next-bar opens, SL-first ties, and EOD flats."""
+
+    def __init__(
+        self,
+        strategy_cfg: StrategyConfig,
+        cost_cfg: CostConfig,
+        starting_balance: float = 100_000.0,
+    ) -> None:
+        if starting_balance <= 0.0:
+            raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
+        self.strategy_cfg = strategy_cfg
+        self.cost_cfg = cost_cfg
+        self.starting_balance = float(starting_balance)
+        self.cost_model = CostModel(cost_cfg)
+
+    def _close_leg(
+        self,
+        pos: _OpenPosition,
+        units: float,
+        exit_price: float,
+        exit_cost_pts: float,
+        comm_rt_pts: float,
+    ) -> None:
+        raw_pts = (
+            exit_price - pos.entry_price if pos.side == "Long" else pos.entry_price - exit_price
+        )
+        pos.realized_pnl_usd += (raw_pts - comm_rt_pts) * units
+        pos.weighted_exit_price_sum += exit_price * units
+        pos.weighted_exit_cost_pts_sum += (exit_cost_pts + comm_rt_pts) * units
+        pos.remaining_units -= units
+
+    def _finalize_trade(
+        self,
+        pos: _OpenPosition,
+        exit_ts_ms: int,
+        exit_reason: ExitKind,
+    ) -> TradeRecord:
+        avg_exit_price = pos.weighted_exit_price_sum / pos.initial_units
+        total_costs_pts = (
+            pos.entry_half_spread
+            + pos.entry_slippage
+            + (pos.weighted_exit_cost_pts_sum / pos.initial_units)
+        )
+        realized_r = pos.realized_pnl_usd / pos.risk_usd if pos.risk_usd > 0.0 else 0.0
+        return TradeRecord(
+            trade_id=pos.trade_id,
+            side=pos.side,
+            grade=pos.grade,
+            session_block=pos.session_block,
+            trade_num_in_day=pos.trade_num_in_day,
+            entry_ts_ms=pos.entry_ts_ms,
+            exit_ts_ms=exit_ts_ms,
+            qt_day_id=pos.qt_day_id,
+            entry_price=pos.entry_price,
+            exit_price=avg_exit_price,
+            sl_price=pos.initial_sl,
+            tp_price=pos.tp_price,
+            sl_points=pos.sl_points,
+            target_rr=pos.target_rr,
+            risk_usd=pos.risk_usd,
+            pnl_usd=pos.realized_pnl_usd,
+            realized_r=realized_r,
+            exit_reason=exit_reason,
+            htf_reaction_kind=pos.htf_reaction_kind,
+            target_kind=pos.target_kind,
+            mae_pts=pos.mae_pts,
+            mfe_pts=pos.mfe_pts,
+            costs_pts=total_costs_pts,
+        )
+
+    def _flatten_at_market(
+        self,
+        pos: _OpenPosition,
+        ref_price: float,
+        spread_pts: float,
+        exit_ts_ms: int,
+    ) -> TradeRecord:
+        half_spread = spread_pts * 0.5
+        exit_slip = self.cost_model.exit_slippage_pts("EOD_FLAT")
+        comm_rt = self.cost_model.commission_rt_pts()
+        exit_price = (
+            ref_price - half_spread - exit_slip
+            if pos.side == "Long"
+            else ref_price + half_spread + exit_slip
+        )
+        self._close_leg(pos, pos.remaining_units, exit_price, half_spread + exit_slip, comm_rt)
+        return self._finalize_trade(pos, exit_ts_ms, "EOD_FLAT")
+
+    def _build_daily_series(
+        self,
+        first_qt_day_id: int | None,
+        last_qt_day_id: int | None,
+        pnl_by_day: dict[int, float],
+    ) -> tuple[pd.Series, pd.Series]:
+        if first_qt_day_id is None or last_qt_day_id is None:
+            empty = pd.Series(dtype="float64")
+            return empty, empty
+
+        start_str = _qt_day_date_str(first_qt_day_id)
+        end_str = _qt_day_date_str(last_qt_day_id)
+        pnl_by_date: dict[str, float] = defaultdict(float)
+        for day_id, pnl in pnl_by_day.items():
+            pnl_by_date[_qt_day_date_str(day_id)] += pnl
+
+        all_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
+        all_dates.update(pnl_by_date.keys())
+        sorted_dates = sorted(all_dates)
+
+        daily_pnl = pd.Series(
+            [pnl_by_date.get(d, 0.0) for d in sorted_dates],
+            index=sorted_dates,
+            dtype="float64",
+        )
+        daily_returns = daily_pnl / self.starting_balance
+        equity_curve = self.starting_balance + daily_pnl.cumsum()
+        return daily_returns, equity_curve
+
+    def _compute_max_dd_pct(self, equity_curve: pd.Series) -> float:
+        if equity_curve.empty:
+            return 0.0
+        eq_vals = equity_curve.to_numpy(dtype=float)
+        running_peak = np.maximum.accumulate(np.maximum(self.starting_balance, eq_vals))
+        dd_pct = np.where(running_peak > 0.0, (running_peak - eq_vals) / running_peak * 100.0, 0.0)
+        return float(dd_pct.max()) if dd_pct.size else 0.0
+
+    def run(self, bars: pd.DataFrame) -> BacktestResult:
+        """Run a strictly causal simulation over OHLCV bars."""
+        strategy = NyAmdxStrategy(self.strategy_cfg)
+        normalized = normalize_bars_df(bars)
+        trades: list[TradeRecord] = []
+        skipped: list[SkippedEvent] = []
+
+        if normalized.empty:
+            daily_returns, equity_curve = self._build_daily_series(None, None, {})
+            stats: dict[str, int | float] = {
+                **strategy.stats(),
+                "total_trades": 0,
+                "wins": 0,
+                "losses": 0,
+                "breakevens": 0,
+                "win_rate": 0.0,
+                "net_pnl": 0.0,
+                "final_equity": self.starting_balance,
+                "max_dd_pct": 0.0,
+            }
+            return BacktestResult(
+                trades=trades,
+                skipped=skipped,
+                daily_returns=daily_returns,
+                equity_curve=equity_curve,
+                stats=stats,
+            )
+
+        breaker_threshold = (
+            -(self.strategy_cfg.daily_loss_breaker_pct / 100.0) * self.starting_balance
+            if self.strategy_cfg.daily_loss_breaker_pct > 0.0
+            else None
+        )
+        comm_rt = self.cost_model.commission_rt_pts()
+        sl_exit_slip = self.cost_model.exit_slippage_pts("SL")
+        mgmt_mode = self.strategy_cfg.management_mode
+
+        day_realized_pnl: dict[int, float] = defaultdict(float)
+        halted_days: set[int] = set()
+        open_pos: _OpenPosition | None = None
+        pending_signal: SignalEvent | None = None
+        prev_bar: Bar | None = None
+        prev_qt_day_id: int | None = None
+        prev_spread: float = 0.0
+        first_qt_day_id: int | None = None
+        last_qt_day_id: int | None = None
+        trade_seq = 0
+
+        def record_close(closed: TradeRecord) -> None:
+            trades.append(closed)
+            day_realized_pnl[closed.qt_day_id] += closed.pnl_usd
+            if (
+                breaker_threshold is not None
+                and day_realized_pnl[closed.qt_day_id] <= breaker_threshold
+            ):
+                halted_days.add(closed.qt_day_id)
+
+        rows = zip(
+            normalized["ts_ms"].tolist(),
+            normalized["open"].tolist(),
+            normalized["high"].tolist(),
+            normalized["low"].tolist(),
+            normalized["close"].tolist(),
+            normalized["volume"].tolist(),
+        )
+
+        for ts_ms, open_, high, low, close, volume in rows:
+            bar = Bar(ts_ms=ts_ms, open=open_, high=high, low=low, close=close, volume=volume)
+            qt_day_id, ny_hour, ny_minute, is_eod_flat = _bar_clock(ts_ms)
+            spread = self.cost_model.spread_at(ny_hour, ny_minute)
+
+            if first_qt_day_id is None:
+                first_qt_day_id = qt_day_id
+            last_qt_day_id = qt_day_id
+
+            # Review Focus #1: Flatten any open position across an early-close / holiday gap
+            if prev_bar is not None and prev_qt_day_id is not None and qt_day_id != prev_qt_day_id:
+                if open_pos is not None and open_pos.qt_day_id != qt_day_id:
+                    record_close(
+                        self._flatten_at_market(open_pos, prev_bar.close, prev_spread, prev_bar.ts_ms)
+                    )
+                    open_pos = None
+                if pending_signal is not None and pending_signal.qt_day_id != qt_day_id:
+                    pending_signal = None
+
+            # Execute scheduled next-bar market entry (unless already inside >=16:00 NY flat window)
+            if pending_signal is not None:
+                if is_eod_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
+                    pending_signal = None
+                else:
+                    half_spread = spread * 0.5
+                    entry_slip = self.cost_model.entry_slippage_pts()
+                    entry_price = (
+                        bar.open + half_spread + entry_slip
+                        if pending_signal.side == "Long"
+                        else bar.open - half_spread - entry_slip
+                    )
+                    risk_usd = (
+                        self.starting_balance
+                        * (self.strategy_cfg.base_risk_pct / 100.0)
+                        * pending_signal.risk_mult
+                    )
+                    units = risk_usd / pending_signal.sl_points
+                    trade_seq += 1
+                    open_pos = _OpenPosition(
+                        trade_id=f"SIM_{trade_seq:05d}",
+                        side=pending_signal.side,
+                        grade=pending_signal.grade,
+                        session_block=pending_signal.session_block,
+                        trade_num_in_day=pending_signal.trade_num_in_day,
+                        entry_ts_ms=bar.ts_ms,
+                        qt_day_id=pending_signal.qt_day_id,
+                        entry_price=entry_price,
+                        initial_sl=pending_signal.sl_price,
+                        current_sl=pending_signal.sl_price,
+                        tp_price=pending_signal.tp_price,
+                        sl_points=pending_signal.sl_points,
+                        target_rr=pending_signal.target_rr,
+                        risk_usd=risk_usd,
+                        initial_units=units,
+                        remaining_units=units,
+                        htf_reaction_kind=pending_signal.htf_reaction_kind,
+                        target_kind=pending_signal.target_kind,
+                        entry_half_spread=half_spread,
+                        entry_slippage=entry_slip,
+                    )
+                    pending_signal = None
+
+            # Hard 16:00 NY flat or pessimistic SL-first intra-bar resolution (Review Focus #2)
+            if open_pos is not None:
+                if is_eod_flat:
+                    record_close(self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms))
+                    open_pos = None
+                else:
+                    if open_pos.side == "Long":
+                        adverse = max(0.0, open_pos.entry_price - bar.low)
+                        favorable = max(0.0, bar.high - open_pos.entry_price)
+                        sl_hit = bar.low <= open_pos.current_sl
+                        tp_hit = bar.high >= open_pos.tp_price
+                    else:
+                        adverse = max(0.0, bar.high - open_pos.entry_price)
+                        favorable = max(0.0, open_pos.entry_price - bar.low)
+                        sl_hit = bar.high >= open_pos.current_sl
+                        tp_hit = bar.low <= open_pos.tp_price
+
+                    if adverse > open_pos.mae_pts:
+                        open_pos.mae_pts = adverse
+                    if favorable > open_pos.mfe_pts:
+                        open_pos.mfe_pts = favorable
+
+                    if sl_hit:
+                        exit_price = (
+                            open_pos.current_sl - sl_exit_slip
+                            if open_pos.side == "Long"
+                            else open_pos.current_sl + sl_exit_slip
+                        )
+                        self._close_leg(
+                            open_pos, open_pos.remaining_units, exit_price, sl_exit_slip, comm_rt
+                        )
+                        record_close(self._finalize_trade(open_pos, bar.ts_ms, "SL"))
+                        open_pos = None
+                    elif tp_hit:
+                        self._close_leg(
+                            open_pos, open_pos.remaining_units, open_pos.tp_price, 0.0, comm_rt
+                        )
+                        record_close(self._finalize_trade(open_pos, bar.ts_ms, "TP"))
+                        open_pos = None
+                    elif mgmt_mode == "be_1r":
+                        if not open_pos.moved_to_be and favorable >= 1.0 * open_pos.sl_points:
+                            open_pos.current_sl = open_pos.entry_price
+                            open_pos.moved_to_be = True
+                    elif mgmt_mode == "be_1_5r":
+                        if not open_pos.moved_to_be and favorable >= 1.5 * open_pos.sl_points:
+                            open_pos.current_sl = open_pos.entry_price
+                            open_pos.moved_to_be = True
+                    elif mgmt_mode == "partial_2r_be":
+                        if not open_pos.partial_taken and favorable >= 2.0 * open_pos.sl_points:
+                            partial_units = open_pos.remaining_units * 0.5
+                            partial_price = (
+                                open_pos.entry_price + 2.0 * open_pos.sl_points
+                                if open_pos.side == "Long"
+                                else open_pos.entry_price - 2.0 * open_pos.sl_points
+                            )
+                            self._close_leg(open_pos, partial_units, partial_price, 0.0, comm_rt)
+                            open_pos.current_sl = open_pos.entry_price
+                            open_pos.partial_taken = True
+                            open_pos.moved_to_be = True
+
+            # Always feed the closed bar to the strategy so session/HTF trackers stay synchronized
+            event = strategy.on_bar(
+                bar,
+                spread,
+                has_open_position=open_pos is not None,
+                daily_halted=qt_day_id in halted_days,
+            )
+            if isinstance(event, SignalEvent):
+                pending_signal = event
+            elif isinstance(event, SkippedEvent):
+                skipped.append(event)
+
+            prev_bar = bar
+            prev_qt_day_id = qt_day_id
+            prev_spread = spread
+
+        # Flatten any open position remaining on the final bar of the dataset
+        if open_pos is not None and prev_bar is not None:
+            record_close(
+                self._flatten_at_market(open_pos, prev_bar.close, prev_spread, prev_bar.ts_ms)
+            )
+            open_pos = None
+
+        daily_returns, equity_curve = self._build_daily_series(
+            first_qt_day_id, last_qt_day_id, day_realized_pnl
+        )
+        total_trades = len(trades)
+        wins = sum(1 for t in trades if t.pnl_usd > 0.0)
+        losses = sum(1 for t in trades if t.pnl_usd < 0.0)
+        breakevens = total_trades - wins - losses
+        net_pnl = float(sum(t.pnl_usd for t in trades))
+        final_equity = float(equity_curve.iloc[-1]) if not equity_curve.empty else self.starting_balance
+
+        stats = {
+            **strategy.stats(),
+            "total_trades": total_trades,
+            "wins": wins,
+            "losses": losses,
+            "breakevens": breakevens,
+            "win_rate": wins / total_trades if total_trades else 0.0,
+            "net_pnl": net_pnl,
+            "final_equity": final_equity,
+            "max_dd_pct": self._compute_max_dd_pct(equity_curve),
+        }
+        return BacktestResult(
+            trades=trades,
+            skipped=skipped,
+            daily_returns=daily_returns,
+            equity_curve=equity_curve,
+            stats=stats,
+        )
