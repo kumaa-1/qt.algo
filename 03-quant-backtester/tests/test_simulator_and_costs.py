@@ -167,14 +167,24 @@ def test_cost_model_tiers_and_2x_stress() -> None:
     assert out_1x[1].pnl_usd == pytest.approx(2960.0)
     assert out_1x[1].realized_r == pytest.approx(2.96)
 
-    # 2x overlay WITH include_spread=True adds 2x slip+comm PLUS 1x additional spread
+    # Incremental include_spread=True is strictly monotonic across 1.0x, 1.5x, 2.0x:
+    # 1.0x adds 0.0x extra spread; 1.5x adds 0.5x extra spread; 2.0x adds 1.0x extra spread.
+    mid_stress = CostModel(CostConfig(stress_multiplier=1.5))
+    out_1x_inc = base.apply_cost_overlay_to_trades([sl_trade], include_spread=True)
+    out_15x_inc = mid_stress.apply_cost_overlay_to_trades([sl_trade], include_spread=True)
     out_2x = stress.apply_cost_overlay_to_trades(
         [sl_trade, tp_trade, cross_session], include_spread=True
     )
-    # T1 (NY_AM 10:00->10:30, spread=1.5): 3.0 + 1.5 = 4.5 pts ($180)
+    # T1 (NY_AM 10:00->10:30, spread=1.5):
+    # 1.0x: 1.5 + 0.0 = 1.5 pts; 1.5x: 2.25 + 0.75 = 3.0 pts; 2.0x: 3.0 + 1.5 = 4.5 pts
+    assert out_1x_inc[0].costs_pts == pytest.approx(1.5)
+    assert out_1x_inc[0].pnl_usd == pytest.approx(-1060.0)
+    assert out_15x_inc[0].costs_pts == pytest.approx(3.0)
+    assert out_15x_inc[0].pnl_usd == pytest.approx(-1120.0)
     assert out_2x[0].costs_pts == pytest.approx(4.5)
     assert out_2x[0].pnl_usd == pytest.approx(-1180.0)
     assert out_2x[0].realized_r == pytest.approx(-1.18)
+    assert out_1x_inc[0].costs_pts < out_15x_inc[0].costs_pts < out_2x[0].costs_pts
     # T2 (NY_OPEN 09:30->09:40, spread=2.5, TP): 2.0 + 2.5 = 4.5 pts ($180)
     assert out_2x[1].costs_pts == pytest.approx(4.5)
     assert out_2x[1].pnl_usd == pytest.approx(2820.0)

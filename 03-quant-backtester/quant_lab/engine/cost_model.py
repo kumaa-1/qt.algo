@@ -62,17 +62,12 @@ class CostModel:
         """Layer commission, slippage, and optional incremental spread onto imported fills.
 
         StrategyTune exports already include 1x recorded bid/ask spread, so
-        ``include_spread=False`` is the default overlay. When ``include_spread=True``
-        with ``stress_multiplier > 1.0``, an additional ``(stress_multiplier - 1.0)``
-        multiple of the session spread (half at entry, half at exit) is added so a
-        2.0x stress test applies exactly 1.0x incremental spread penalty.
+        ``include_spread=False`` is the default overlay. When ``include_spread=True``,
+        an incremental ``max(0.0, stress_multiplier - 1.0)`` multiple of the session
+        spread (half at entry, half at exit) is added so ``1.0x`` adds ``0.0x``,
+        ``1.5x`` adds ``0.5x``, and ``2.0x`` adds ``1.0x`` extra spread.
         """
-        if self.cfg.stress_multiplier > 1.0:
-            spread_factor = self.cfg.stress_multiplier - 1.0
-        elif self.cfg.stress_multiplier == 1.0:
-            spread_factor = 1.0
-        else:
-            spread_factor = 0.0
+        spread_factor = max(0.0, self.cfg.stress_multiplier - 1.0)
 
         adjusted: list[TradeRecord] = []
         for trade in trades:
