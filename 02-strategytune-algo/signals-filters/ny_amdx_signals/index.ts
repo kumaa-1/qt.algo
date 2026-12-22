@@ -1,0 +1,858 @@
+type SessionBlock =
+  | "ASIA"
+  | "LONDON"
+  | "NY_Q1"
+  | "NY_AM"
+  | "NY_MIDDAY"
+  | "NY_PM"
+  | "AFTER_HOURS";
+
+type LevelKind =
+  | "PDH"
+  | "PDL"
+  | "ASIA_H"
+  | "ASIA_L"
+  | "LONDON_H"
+  | "LONDON_L"
+  | "NY_Q1_H"
+  | "NY_Q1_L"
+  | "NY_AM_H"
+  | "NY_AM_L"
+  | "H1_SWING_H"
+  | "H1_SWING_L"
+  | "H4_SWING_H"
+  | "H4_SWING_L"
+  | "H1_FVG_BULL"
+  | "H1_FVG_BEAR";
+
+type LevelSide = "HIGH" | "LOW" | "BULL_ZONE" | "BEAR_ZONE";
+
+interface OhlcBar {
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
+interface HtfLevel {
+  kind: LevelKind;
+  side: LevelSide;
+  low: number;
+  high: number;
+  createdTsMs: number;
+  ageBars: number;
+  consumed: boolean;
+  mitigated: boolean;
+}
+
+interface LtfFvg {
+  dir: "BULL" | "BEAR";
+  low: number;
+  high: number;
+  completedBarIdx: number;
+  inverted: boolean;
+}
+
+interface LegState {
+  active: boolean;
+  earliestReactionBarIdx: number;
+  latestReactionBarIdx: number;
+  extremeWick: number;
+  reactionKind: string;
+}
+
+interface SessionInfo {
+  qtDayId: number;
+  nyHour: number;
+  nyMinute: number;
+  nyMinOfDay: number;
+  quarter90m: number;
+  sessionBlock: SessionBlock;
+  isEodFlat: boolean;
+}
+
+function civilFromDays(days: number): { y: number; m: number; d: number } {
+  const z = days + 719468;
+  const era = Math.floor(z / 146097);
+  const doe = z - era * 146097;
+  const yoe = Math.floor(
+    (doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365
+  );
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const m = mp + (mp < 10 ? 3 : -9);
+  const y = yoe + era * 400 + (m <= 2 ? 1 : 0);
+  return { y, m, d };
+}
+
+// Exact integer calendar port of Quarterly BPQO getUsEasternOffset(t)
+function getUsEasternOffset(tsSec: number): number {
+  const days = Math.floor(tsSec / 86400);
+  const utcHour = Math.floor((((tsSec % 86400) + 86400) % 86400) / 3600);
+  const dow = (((days + 4) % 7) + 7) % 7;
+
+  const { m, d } = civilFromDays(days);
+  if (m < 3 || m > 11) return -5;
+  if (m > 3 && m < 11) return -4;
+
+  const prevSun = d - dow;
+  if (m === 3) {
+    if (prevSun < 8) return -5;
+    if (dow === 0 && d <= 14) return utcHour >= 7 ? -4 : -5;
+    return -4;
+  }
+
+  if (prevSun <= 0) return -4;
+  if (dow === 0 && d <= 7) return utcHour < 6 ? -4 : -5;
+  return -5;
+}
+
+function classifySessionBlock(nyMinOfDay: number): SessionBlock {
+  if (nyMinOfDay >= 1080) return "ASIA";
+  if (nyMinOfDay < 360) return "LONDON";
+  if (nyMinOfDay < 450) return "NY_Q1";
+  if (nyMinOfDay < 720) return "NY_AM";
+  if (nyMinOfDay < 810) return "NY_MIDDAY";
+  if (nyMinOfDay < 930) return "NY_PM";
+  return "AFTER_HOURS";
+}
+
+function classifyClock(tsMs: number): SessionInfo {
+  const tsSec = Math.floor(tsMs / 1000);
+  const offset = getUsEasternOffset(tsSec);
+  const nySec = tsSec + offset * 3600;
+  const nySecInDay = ((nySec % 86400) + 86400) % 86400;
+  const nyHour = Math.floor(nySecInDay / 3600);
+  const nyMinute = Math.floor((nySecInDay % 3600) / 60);
+  const shiftedSec = nySec + 21600;
+  const qtDayId = Math.floor(shiftedSec / 86400);
+  const quarter90m = Math.floor((((shiftedSec % 21600) + 21600) % 21600) / 5400) + 1;
+  const nyMinOfDay = nyHour * 60 + nyMinute;
+  const sessionBlock = classifySessionBlock(nyMinOfDay);
+  const isEodFlat = nyMinOfDay >= 960 && nyMinOfDay < 1080;
+  return { qtDayId, nyHour, nyMinute, nyMinOfDay, quarter90m, sessionBlock, isEodFlat };
+}
+
+function makeLevel(
+  kind: LevelKind,
+  side: LevelSide,
+  low: number,
+  high: number,
+  createdTsMs: number
+): HtfLevel {
+  return { kind, side, low, high, createdTsMs, ageBars: 0, consumed: false, mitigated: false };
+}
+
+class SessionTracker {
+  private curQtDayId: number | null = null;
+  tdo: number | null = null;
+
+  private curDayHigh: number | null = null;
+  private curDayLow: number | null = null;
+  private curAsiaHigh: number | null = null;
+  private curAsiaLow: number | null = null;
+  private curLondonHigh: number | null = null;
+  private curLondonLow: number | null = null;
+  private curNyQ1High: number | null = null;
+  private curNyQ1Low: number | null = null;
+  private curNyAmHigh: number | null = null;
+  private curNyAmLow: number | null = null;
+
+  private asiaPublished = false;
+  private londonPublished = false;
+  private nyQ1Published = false;
+  private nyAmPublished = false;
+
+  private pdhLvl: HtfLevel | null = null;
+  private pdlLvl: HtfLevel | null = null;
+  private asiaHLvl: HtfLevel | null = null;
+  private asiaLLvl: HtfLevel | null = null;
+  private londonHLvl: HtfLevel | null = null;
+  private londonLLvl: HtfLevel | null = null;
+  private nyQ1HLvl: HtfLevel | null = null;
+  private nyQ1LLvl: HtfLevel | null = null;
+  private nyAmHLvl: HtfLevel | null = null;
+  private nyAmLLvl: HtfLevel | null = null;
+
+  private rollDay(tsMs: number): void {
+    if (this.curDayHigh !== null && this.curDayLow !== null) {
+      this.pdhLvl = makeLevel("PDH", "HIGH", this.curDayHigh, this.curDayHigh, tsMs);
+      this.pdlLvl = makeLevel("PDL", "LOW", this.curDayLow, this.curDayLow, tsMs);
+    }
+
+    this.tdo = null;
+    this.curDayHigh = null;
+    this.curDayLow = null;
+    this.curAsiaHigh = null;
+    this.curAsiaLow = null;
+    this.curLondonHigh = null;
+    this.curLondonLow = null;
+    this.curNyQ1High = null;
+    this.curNyQ1Low = null;
+    this.curNyAmHigh = null;
+    this.curNyAmLow = null;
+
+    this.asiaPublished = false;
+    this.londonPublished = false;
+    this.nyQ1Published = false;
+    this.nyAmPublished = false;
+
+    this.asiaHLvl = null;
+    this.asiaLLvl = null;
+    this.londonHLvl = null;
+    this.londonLLvl = null;
+    this.nyQ1HLvl = null;
+    this.nyQ1LLvl = null;
+    this.nyAmHLvl = null;
+    this.nyAmLLvl = null;
+  }
+
+  update(tsMs: number, open: number, high: number, low: number): SessionInfo {
+    const info = classifyClock(tsMs);
+
+    if (this.curQtDayId !== null && info.qtDayId !== this.curQtDayId) {
+      this.rollDay(tsMs);
+    }
+    this.curQtDayId = info.qtDayId;
+
+    // Publish completed intraday sessions strictly before accumulating the new bar
+    if (info.nyMinOfDay < 1080) {
+      if (this.tdo === null) {
+        this.tdo = open;
+      }
+      if (!this.asiaPublished && this.curAsiaHigh !== null && this.curAsiaLow !== null) {
+        this.asiaPublished = true;
+        this.asiaHLvl = makeLevel("ASIA_H", "HIGH", this.curAsiaHigh, this.curAsiaHigh, tsMs);
+        this.asiaLLvl = makeLevel("ASIA_L", "LOW", this.curAsiaLow, this.curAsiaLow, tsMs);
+      }
+    }
+    if (info.nyMinOfDay >= 360 && info.nyMinOfDay < 1080) {
+      if (!this.londonPublished && this.curLondonHigh !== null && this.curLondonLow !== null) {
+        this.londonPublished = true;
+        this.londonHLvl = makeLevel("LONDON_H", "HIGH", this.curLondonHigh, this.curLondonHigh, tsMs);
+        this.londonLLvl = makeLevel("LONDON_L", "LOW", this.curLondonLow, this.curLondonLow, tsMs);
+      }
+    }
+    if (info.nyMinOfDay >= 450 && info.nyMinOfDay < 1080) {
+      if (!this.nyQ1Published && this.curNyQ1High !== null && this.curNyQ1Low !== null) {
+        this.nyQ1Published = true;
+        this.nyQ1HLvl = makeLevel("NY_Q1_H", "HIGH", this.curNyQ1High, this.curNyQ1High, tsMs);
+        this.nyQ1LLvl = makeLevel("NY_Q1_L", "LOW", this.curNyQ1Low, this.curNyQ1Low, tsMs);
+      }
+    }
+    if (info.nyMinOfDay >= 720 && info.nyMinOfDay < 1080) {
+      if (!this.nyAmPublished && this.curNyAmHigh !== null && this.curNyAmLow !== null) {
+        this.nyAmPublished = true;
+        this.nyAmHLvl = makeLevel("NY_AM_H", "HIGH", this.curNyAmHigh, this.curNyAmHigh, tsMs);
+        this.nyAmLLvl = makeLevel("NY_AM_L", "LOW", this.curNyAmLow, this.curNyAmLow, tsMs);
+      }
+    }
+
+    if (this.curDayHigh === null || high > this.curDayHigh) this.curDayHigh = high;
+    if (this.curDayLow === null || low < this.curDayLow) this.curDayLow = low;
+
+    if (info.sessionBlock === "ASIA") {
+      if (this.curAsiaHigh === null || high > this.curAsiaHigh) this.curAsiaHigh = high;
+      if (this.curAsiaLow === null || low < this.curAsiaLow) this.curAsiaLow = low;
+    } else if (info.sessionBlock === "LONDON") {
+      if (this.curLondonHigh === null || high > this.curLondonHigh) this.curLondonHigh = high;
+      if (this.curLondonLow === null || low < this.curLondonLow) this.curLondonLow = low;
+    } else if (info.sessionBlock === "NY_Q1") {
+      if (this.curNyQ1High === null || high > this.curNyQ1High) this.curNyQ1High = high;
+      if (this.curNyQ1Low === null || low < this.curNyQ1Low) this.curNyQ1Low = low;
+    } else if (info.sessionBlock === "NY_AM") {
+      if (this.curNyAmHigh === null || high > this.curNyAmHigh) this.curNyAmHigh = high;
+      if (this.curNyAmLow === null || low < this.curNyAmLow) this.curNyAmLow = low;
+    }
+
+    return info;
+  }
+
+  activeSessionLevels(forNyPm: boolean): HtfLevel[] {
+    const raw: Array<HtfLevel | null> = [
+      this.pdhLvl,
+      this.pdlLvl,
+      this.asiaHLvl,
+      this.asiaLLvl,
+      this.londonHLvl,
+      this.londonLLvl,
+      this.nyQ1HLvl,
+      this.nyQ1LLvl,
+    ];
+    if (forNyPm) {
+      raw.push(this.nyAmHLvl, this.nyAmLLvl);
+    }
+    const out: HtfLevel[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      const lvl = raw[i];
+      if (lvl !== null && !lvl.consumed) out.push(lvl);
+    }
+    return out;
+  }
+}
+
+class HtfAggregator {
+  private h1Bucket: number | null = null;
+  private curH1: OhlcBar | null = null;
+  private h1Bars: OhlcBar[] = [];
+  private h1Fvgs: HtfLevel[] = [];
+  private h1Swings: HtfLevel[] = [];
+
+  private h4Bucket: number | null = null;
+  private curH4: OhlcBar | null = null;
+  private h4Bars: OhlcBar[] = [];
+  private h4Swings: HtfLevel[] = [];
+
+  private prevH1Close: number | null = null;
+  private trCount = 0;
+  private trSeedSum = 0;
+  private atr14: number | null = null;
+
+  constructor(
+    private readonly fractalK: number,
+    private readonly minH1FvgPts: number,
+    private readonly h1FvgMaxAge: number,
+    private readonly h1SwingMaxAge: number,
+    private readonly h4SwingMaxAge: number,
+    private readonly fvgMitigationMode: string
+  ) {}
+
+  update(tsMs: number, open: number, high: number, low: number, close: number): void {
+    const tsSec = Math.floor(tsMs / 1000);
+    const h1Bucket = Math.floor(tsSec / 3600);
+    if (this.h1Bucket === null || this.curH1 === null) {
+      this.h1Bucket = h1Bucket;
+      this.curH1 = { open, high, low, close };
+    } else if (h1Bucket !== this.h1Bucket) {
+      const closed = this.curH1;
+      this.h1Bucket = h1Bucket;
+      this.curH1 = { open, high, low, close };
+      this.onH1Close(closed, tsMs);
+    } else {
+      if (high > this.curH1.high) this.curH1.high = high;
+      if (low < this.curH1.low) this.curH1.low = low;
+      this.curH1.close = close;
+    }
+
+    const shiftedSec = tsSec + getUsEasternOffset(tsSec) * 3600 + 21600;
+    const h4Bucket = Math.floor(shiftedSec / 14400);
+    if (this.h4Bucket === null || this.curH4 === null) {
+      this.h4Bucket = h4Bucket;
+      this.curH4 = { open, high, low, close };
+    } else if (h4Bucket !== this.h4Bucket) {
+      const closed = this.curH4;
+      this.h4Bucket = h4Bucket;
+      this.curH4 = { open, high, low, close };
+      this.onH4Close(closed, tsMs);
+    } else {
+      if (high > this.curH4.high) this.curH4.high = high;
+      if (low < this.curH4.low) this.curH4.low = low;
+      this.curH4.close = close;
+    }
+  }
+
+  private isFvgMitigated(fvg: HtfLevel, bar: OhlcBar): boolean {
+    if (fvg.mitigated) return true;
+    if (this.fvgMitigationMode === "close_through") {
+      return fvg.side === "BULL_ZONE" ? bar.close < fvg.low : bar.close > fvg.high;
+    }
+    const ce = (fvg.low + fvg.high) * 0.5;
+    return fvg.side === "BULL_ZONE" ? bar.low <= ce : bar.high >= ce;
+  }
+
+  private detectSwings(
+    bars: OhlcBar[],
+    highKind: LevelKind,
+    lowKind: LevelKind,
+    commitTsMs: number
+  ): HtfLevel[] {
+    const k = this.fractalK;
+    if (bars.length < 2 * k + 1) return [];
+    const idx = bars.length - 1 - k;
+    const pivot = bars[idx];
+    let isHigh = true;
+    let isLow = true;
+    for (let i = idx - k; i <= idx + k; i++) {
+      if (i === idx) continue;
+      if (pivot.high <= bars[i].high) isHigh = false;
+      if (pivot.low >= bars[i].low) isLow = false;
+    }
+    const found: HtfLevel[] = [];
+    if (isHigh) found.push(makeLevel(highKind, "HIGH", pivot.high, pivot.high, commitTsMs));
+    if (isLow) found.push(makeLevel(lowKind, "LOW", pivot.low, pivot.low, commitTsMs));
+    return found;
+  }
+
+  private updateAtr14(bar: OhlcBar): void {
+    const tr =
+      this.prevH1Close === null
+        ? bar.high - bar.low
+        : Math.max(
+            bar.high - bar.low,
+            Math.abs(bar.high - this.prevH1Close),
+            Math.abs(bar.low - this.prevH1Close)
+          );
+    this.prevH1Close = bar.close;
+    this.trCount += 1;
+    if (this.trCount < 14) {
+      this.trSeedSum += tr;
+    } else if (this.trCount === 14) {
+      this.trSeedSum += tr;
+      this.atr14 = this.trSeedSum / 14;
+    } else if (this.atr14 !== null) {
+      this.atr14 = (this.atr14 * 13 + tr) / 14;
+    }
+  }
+
+  private onH1Close(bar: OhlcBar, commitTsMs: number): void {
+    this.h1Bars.push(bar);
+    const maxKeep = Math.max(10, 2 * this.fractalK + 5);
+    if (this.h1Bars.length > maxKeep) this.h1Bars.shift();
+
+    const nextFvgs: HtfLevel[] = [];
+    for (let i = 0; i < this.h1Fvgs.length; i++) {
+      const fvg = this.h1Fvgs[i];
+      fvg.ageBars += 1;
+      if (fvg.ageBars > this.h1FvgMaxAge) continue;
+      if (this.isFvgMitigated(fvg, bar)) {
+        fvg.mitigated = true;
+        continue;
+      }
+      nextFvgs.push(fvg);
+    }
+    this.h1Fvgs = nextFvgs;
+
+    const nextSwings: HtfLevel[] = [];
+    for (let i = 0; i < this.h1Swings.length; i++) {
+      const sw = this.h1Swings[i];
+      sw.ageBars += 1;
+      if (sw.ageBars > this.h1SwingMaxAge || sw.consumed) continue;
+      nextSwings.push(sw);
+    }
+    this.h1Swings = nextSwings;
+
+    const len = this.h1Bars.length;
+    if (len >= 3) {
+      const b3 = this.h1Bars[len - 3];
+      const b1 = this.h1Bars[len - 1];
+      if (b3.high < b1.low && b1.low - b3.high >= this.minH1FvgPts) {
+        this.h1Fvgs.push(makeLevel("H1_FVG_BULL", "BULL_ZONE", b3.high, b1.low, commitTsMs));
+      }
+      if (b3.low > b1.high && b3.low - b1.high >= this.minH1FvgPts) {
+        this.h1Fvgs.push(makeLevel("H1_FVG_BEAR", "BEAR_ZONE", b1.high, b3.low, commitTsMs));
+      }
+    }
+
+    const swings = this.detectSwings(this.h1Bars, "H1_SWING_H", "H1_SWING_L", commitTsMs);
+    for (let i = 0; i < swings.length; i++) this.h1Swings.push(swings[i]);
+
+    this.updateAtr14(bar);
+  }
+
+  private onH4Close(bar: OhlcBar, commitTsMs: number): void {
+    this.h4Bars.push(bar);
+    const maxKeep = Math.max(10, 2 * this.fractalK + 5);
+    if (this.h4Bars.length > maxKeep) this.h4Bars.shift();
+
+    const nextSwings: HtfLevel[] = [];
+    for (let i = 0; i < this.h4Swings.length; i++) {
+      const sw = this.h4Swings[i];
+      sw.ageBars += 1;
+      if (sw.ageBars > this.h4SwingMaxAge || sw.consumed) continue;
+      nextSwings.push(sw);
+    }
+    this.h4Swings = nextSwings;
+
+    // Explicit spec rule: H4 detects fractal swings only, never H4 FVGs.
+    const swings = this.detectSwings(this.h4Bars, "H4_SWING_H", "H4_SWING_L", commitTsMs);
+    for (let i = 0; i < swings.length; i++) this.h4Swings.push(swings[i]);
+  }
+
+  activeH1Fvgs(): HtfLevel[] {
+    const out: HtfLevel[] = [];
+    for (let i = 0; i < this.h1Fvgs.length; i++) {
+      if (!this.h1Fvgs[i].mitigated) out.push(this.h1Fvgs[i]);
+    }
+    return out;
+  }
+
+  activeSwings(): HtfLevel[] {
+    const out: HtfLevel[] = [];
+    for (let i = 0; i < this.h1Swings.length; i++) {
+      if (!this.h1Swings[i].consumed) out.push(this.h1Swings[i]);
+    }
+    for (let i = 0; i < this.h4Swings.length; i++) {
+      if (!this.h4Swings[i].consumed) out.push(this.h4Swings[i]);
+    }
+    return out;
+  }
+
+  atr14H1(): number | null {
+    return this.atr14;
+  }
+}
+
+function emptyLeg(): LegState {
+  return {
+    active: false,
+    earliestReactionBarIdx: -1,
+    latestReactionBarIdx: -1,
+    extremeWick: NaN,
+    reactionKind: "",
+  };
+}
+
+export default class implements Script {
+  private sessions = new SessionTracker();
+  private htf!: HtfAggregator;
+  private hydrated = false;
+  private lastProcessedBarTime = -1;
+  private barIdx = -1;
+  private curQtDayId: number | null = null;
+  private signalsToday = 0;
+
+  private recentLtfBars: OhlcBar[] = [];
+  private ltfFvgs: LtfFvg[] = [];
+  private longLeg: LegState = emptyLeg();
+  private shortLeg: LegState = emptyLeg();
+
+  onInit(ctx: InitContext): void {
+    this.htf = new HtfAggregator(
+      ctx.inputs.fractalK,
+      ctx.inputs.minH1FvgPts,
+      ctx.inputs.h1FvgMaxAge,
+      ctx.inputs.h1SwingMaxAge,
+      ctx.inputs.h4SwingMaxAge,
+      ctx.inputs.fvgMitigationMode
+    );
+
+    // 30-min clock timer aligns to every NY :00 and :30 boundary across weekend/holiday gaps
+    ctx.timers.every(30 * 60 * 1000, (c) => {
+      const info = classifyClock(c.time);
+      c.filters.inNyAm.set(info.sessionBlock === "NY_AM");
+      c.filters.inNyPm.set(info.sessionBlock === "NY_PM");
+    });
+  }
+
+  private resetLeg(leg: LegState): void {
+    leg.active = false;
+    leg.earliestReactionBarIdx = -1;
+    leg.latestReactionBarIdx = -1;
+    leg.extremeWick = NaN;
+    leg.reactionKind = "";
+  }
+
+  private findInnermostInversion(
+    dir: "BULL" | "BEAR",
+    leg: LegState,
+    closePrice: number,
+    lookback: number
+  ): LtfFvg | null {
+    for (let i = this.ltfFvgs.length - 1; i >= 0; i--) {
+      const f = this.ltfFvgs[i];
+      if (f.dir !== dir || f.inverted) continue;
+      if (f.completedBarIdx >= this.barIdx) continue;
+      if (f.completedBarIdx < leg.earliestReactionBarIdx - 2) continue;
+      if (this.barIdx - f.completedBarIdx > lookback) continue;
+      if (dir === "BEAR" && closePrice > f.high) return f;
+      if (dir === "BULL" && closePrice < f.low) return f;
+    }
+    return null;
+  }
+
+  private markInvertedFvgs(closePrice: number): void {
+    for (let i = 0; i < this.ltfFvgs.length; i++) {
+      const f = this.ltfFvgs[i];
+      if (f.inverted || f.completedBarIdx >= this.barIdx) continue;
+      if (f.dir === "BEAR" && closePrice > f.high) f.inverted = true;
+      else if (f.dir === "BULL" && closePrice < f.low) f.inverted = true;
+    }
+  }
+
+  private processClosedBar(
+    ctx: Context,
+    barTimeMs: number,
+    open: number,
+    high: number,
+    low: number,
+    close: number,
+    isWarmup: boolean
+  ): void {
+    if (barTimeMs === this.lastProcessedBarTime) return;
+    this.lastProcessedBarTime = barTimeMs;
+    this.barIdx += 1;
+
+    const info = this.sessions.update(barTimeMs, open, high, low);
+    this.htf.update(barTimeMs, open, high, low, close);
+
+    if (this.curQtDayId !== null && info.qtDayId !== this.curQtDayId) {
+      this.signalsToday = 0;
+      this.resetLeg(this.longLeg);
+      this.resetLeg(this.shortLeg);
+    }
+    this.curQtDayId = info.qtDayId;
+
+    // Expire stale directional legs and extend active manipulation wicks
+    const reactionLookback = ctx.inputs.reactionLookbackBars;
+    if (this.longLeg.active) {
+      if (this.barIdx - this.longLeg.latestReactionBarIdx > reactionLookback) {
+        this.resetLeg(this.longLeg);
+      } else if (low < this.longLeg.extremeWick) {
+        this.longLeg.extremeWick = low;
+      }
+    }
+    if (this.shortLeg.active) {
+      if (this.barIdx - this.shortLeg.latestReactionBarIdx > reactionLookback) {
+        this.resetLeg(this.shortLeg);
+      } else if (high > this.shortLeg.extremeWick) {
+        this.shortLeg.extremeWick = high;
+      }
+    }
+
+    // Rule 2: HTF reaction detection & liquidity consumption
+    const pool: HtfLevel[] = [];
+    const sessLvls = this.sessions.activeSessionLevels(info.sessionBlock === "NY_PM");
+    const swingLvls = this.htf.activeSwings();
+    const h1Fvgs = this.htf.activeH1Fvgs();
+    for (let i = 0; i < sessLvls.length; i++) pool.push(sessLvls[i]);
+    for (let i = 0; i < swingLvls.length; i++) pool.push(swingLvls[i]);
+    for (let i = 0; i < h1Fvgs.length; i++) pool.push(h1Fvgs[i]);
+
+    const inNySessionWindow = info.sessionBlock === "NY_AM" || info.sessionBlock === "NY_PM";
+    const inReactionWindow = inNySessionWindow || info.sessionBlock === "NY_Q1";
+    const consumeAllowed = ctx.inputs.liquidityConsumptionMode === "24h" || inNySessionWindow;
+
+    let bullKind: string | null = null;
+    let bearKind: string | null = null;
+    for (let i = 0; i < pool.length; i++) {
+      const lvl = pool[i];
+      if (lvl.side === "LOW") {
+        if (low < lvl.low) {
+          if (consumeAllowed) lvl.consumed = true;
+          if (inReactionWindow && bullKind === null) bullKind = lvl.kind;
+        }
+      } else if (lvl.side === "HIGH") {
+        if (high > lvl.high) {
+          if (consumeAllowed) lvl.consumed = true;
+          if (inReactionWindow && bearKind === null) bearKind = lvl.kind;
+        }
+      } else if (lvl.side === "BULL_ZONE") {
+        if (inReactionWindow && low <= lvl.high && bullKind === null) {
+          bullKind = lvl.kind;
+        }
+      } else if (lvl.side === "BEAR_ZONE") {
+        if (inReactionWindow && high >= lvl.low && bearKind === null) {
+          bearKind = lvl.kind;
+        }
+      }
+    }
+
+    if (bullKind !== null) {
+      if (!this.longLeg.active) {
+        this.longLeg.active = true;
+        this.longLeg.earliestReactionBarIdx = this.barIdx;
+        this.longLeg.latestReactionBarIdx = this.barIdx;
+        this.longLeg.extremeWick = low;
+        this.longLeg.reactionKind = bullKind;
+      } else {
+        this.longLeg.latestReactionBarIdx = this.barIdx;
+        if (low < this.longLeg.extremeWick) this.longLeg.extremeWick = low;
+      }
+      if (!isWarmup) ctx.signals.htfReactionBull.raise();
+    }
+
+    if (bearKind !== null) {
+      if (!this.shortLeg.active) {
+        this.shortLeg.active = true;
+        this.shortLeg.earliestReactionBarIdx = this.barIdx;
+        this.shortLeg.latestReactionBarIdx = this.barIdx;
+        this.shortLeg.extremeWick = high;
+        this.shortLeg.reactionKind = bearKind;
+      } else {
+        this.shortLeg.latestReactionBarIdx = this.barIdx;
+        if (high > this.shortLeg.extremeWick) this.shortLeg.extremeWick = high;
+      }
+      if (!isWarmup) ctx.signals.htfReactionBear.raise();
+    }
+
+    // Rule 1 & Rule 4: evaluate innermost opposing iFVG before marking inversions
+    const inEntryWindow =
+      (info.sessionBlock === "NY_AM" && ctx.inputs.tradeNyAm) ||
+      (info.sessionBlock === "NY_PM" && ctx.inputs.tradeNyPm);
+
+    if (!isWarmup && inEntryWindow) {
+      const fvgLookback = ctx.inputs.manipulationFvgLookbackBars;
+      const longInv = this.longLeg.active
+        ? this.findInnermostInversion("BEAR", this.longLeg, close, fvgLookback)
+        : null;
+      const shortInv = this.shortLeg.active
+        ? this.findInnermostInversion("BULL", this.shortLeg, close, fvgLookback)
+        : null;
+
+      let chosenSide: "Long" | "Short" | null = null;
+      if (longInv !== null && shortInv !== null) {
+        chosenSide =
+          this.shortLeg.latestReactionBarIdx > this.longLeg.latestReactionBarIdx
+            ? "Short"
+            : "Long";
+      } else if (longInv !== null) {
+        chosenSide = "Long";
+      } else if (shortInv !== null) {
+        chosenSide = "Short";
+      }
+
+      if (chosenSide !== null) {
+        const leg = chosenSide === "Long" ? this.longLeg : this.shortLeg;
+        const extremeWick = leg.extremeWick;
+        // Consume directional leg on any iFVG trigger (valid or skipped)
+        this.resetLeg(leg);
+
+        const expectedEntry =
+          chosenSide === "Long"
+            ? Number.isFinite(ctx.ask) && ctx.ask > 0
+              ? ctx.ask
+              : close
+            : Number.isFinite(ctx.bid) && ctx.bid > 0
+              ? ctx.bid
+              : close;
+
+        const slPrice =
+          chosenSide === "Long"
+            ? extremeWick - ctx.inputs.slBufferPts
+            : extremeWick + ctx.inputs.slBufferPts;
+        const slPoints =
+          chosenSide === "Long" ? expectedEntry - slPrice : slPrice - expectedEntry;
+
+        let slCap = ctx.inputs.maxSlPoints;
+        if (ctx.inputs.slCapMode === "pct_price") {
+          slCap = expectedEntry * ctx.inputs.slCapPct;
+        } else if (ctx.inputs.slCapMode === "atr_h1") {
+          const atr = this.htf.atr14H1();
+          slCap = (atr !== null ? atr : ctx.inputs.maxSlPoints) * ctx.inputs.slCapAtrMult;
+        }
+
+        const capOk =
+          this.signalsToday < ctx.inputs.maxTradesPerDay &&
+          slPoints >= ctx.inputs.minSlPoints &&
+          slPoints <= slCap;
+
+        if (capOk) {
+          const targetDists: number[] = [];
+          for (let i = 0; i < pool.length; i++) {
+            const lvl = pool[i];
+            if (chosenSide === "Long") {
+              if (lvl.side === "HIGH" && !lvl.consumed && lvl.high > expectedEntry) {
+                targetDists.push(lvl.high - expectedEntry);
+              } else if (lvl.side === "BEAR_ZONE" && !lvl.mitigated && lvl.low > expectedEntry) {
+                targetDists.push(lvl.low - expectedEntry);
+              }
+            } else {
+              if (lvl.side === "LOW" && !lvl.consumed && lvl.low < expectedEntry) {
+                targetDists.push(expectedEntry - lvl.low);
+              } else if (lvl.side === "BULL_ZONE" && !lvl.mitigated && lvl.high < expectedEntry) {
+                targetDists.push(expectedEntry - lvl.high);
+              }
+            }
+          }
+
+          targetDists.sort((a, b) => a - b);
+          let hasValidTarget = false;
+          for (let i = 0; i < targetDists.length; i++) {
+            if (targetDists[i] / slPoints >= ctx.inputs.minRr) {
+              hasValidTarget = true;
+              break;
+            }
+          }
+
+          if (hasValidTarget) {
+            const tdo = this.sessions.tdo;
+            const tdoPass =
+              tdo !== null && (chosenSide === "Long" ? expectedEntry < tdo : expectedEntry > tdo);
+
+            if (tdoPass || ctx.inputs.tradeBSetups) {
+              this.signalsToday += 1;
+              this.resetLeg(this.longLeg);
+              this.resetLeg(this.shortLeg);
+
+              if (chosenSide === "Long") {
+                if (tdoPass) ctx.signals.ifvgLongAPlus.raise();
+                else ctx.signals.ifvgLongB.raise();
+              } else {
+                if (tdoPass) ctx.signals.ifvgShortAPlus.raise();
+                else ctx.signals.ifvgShortB.raise();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Mark any LTF FVGs inverted by this closed bar even outside active entry windows
+    this.markInvertedFvgs(close);
+
+    // Record this closed bar and detect new 3-bar LTF FVGs (ring buffer of last 30)
+    this.recentLtfBars.push({ open, high, low, close });
+    if (this.recentLtfBars.length > 5) this.recentLtfBars.shift();
+
+    const rLen = this.recentLtfBars.length;
+    if (rLen >= 3) {
+      const b3 = this.recentLtfBars[rLen - 3];
+      const b1 = this.recentLtfBars[rLen - 1];
+      if (b3.low > b1.high && b3.low - b1.high >= ctx.inputs.minLtfFvgPts) {
+        this.ltfFvgs.push({
+          dir: "BEAR",
+          low: b1.high,
+          high: b3.low,
+          completedBarIdx: this.barIdx,
+          inverted: false,
+        });
+      }
+      if (b3.high < b1.low && b1.low - b3.high >= ctx.inputs.minLtfFvgPts) {
+        this.ltfFvgs.push({
+          dir: "BULL",
+          low: b3.high,
+          high: b1.low,
+          completedBarIdx: this.barIdx,
+          inverted: false,
+        });
+      }
+      while (this.ltfFvgs.length > 30) this.ltfFvgs.shift();
+    }
+  }
+
+  onUpdate(ctx: Context): void {
+    // Guarantee every declared filter is set on the very first update
+    if (!this.hydrated) {
+      this.hydrated = true;
+      const initInfo = classifyClock(ctx.time);
+      ctx.filters.inNyAm.set(initInfo.sessionBlock === "NY_AM");
+      ctx.filters.inNyPm.set(initInfo.sessionBlock === "NY_PM");
+
+      for (let bb = ctx.bars.count - 1; bb >= 1; bb--) {
+        this.processClosedBar(
+          ctx,
+          ctx.bars.time(bb),
+          ctx.bars.open(bb),
+          ctx.bars.high(bb),
+          ctx.bars.low(bb),
+          ctx.bars.close(bb),
+          true
+        );
+      }
+      this.signalsToday = 0;
+    }
+
+    if (ctx.isNewBar && ctx.bars.count > 1) {
+      this.processClosedBar(
+        ctx,
+        ctx.bars.time(1),
+        ctx.bars.open(1),
+        ctx.bars.high(1),
+        ctx.bars.low(1),
+        ctx.bars.close(1),
+        false
+      );
+    }
+  }
+}

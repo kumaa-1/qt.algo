@@ -1,0 +1,223 @@
+{
+  "name": "NY AMDX Strategy",
+  "shortName": "NY AMDX",
+  "historyBars": 400,
+  "inputGroups": {
+    "windows": {
+      "name": "Sessions and Limits"
+    },
+    "htf": {
+      "name": "HTF Pools and Fractals"
+    },
+    "risk": {
+      "name": "Risk Sizing and SL Caps"
+    },
+    "mgmt": {
+      "name": "In-Trade Management"
+    }
+  },
+  "inputs": {
+    "tradeNyAm": {
+      "type": "bool",
+      "default": true,
+      "name": "Enable NY AM (07:30-12:00 NY)",
+      "group": "windows"
+    },
+    "tradeNyPm": {
+      "type": "bool",
+      "default": true,
+      "name": "Enable NY PM (13:30-15:30 NY)",
+      "group": "windows"
+    },
+    "tradeBSetups": {
+      "type": "bool",
+      "default": true,
+      "name": "Trade Grade B Setups (Miss TDO Only)",
+      "group": "windows"
+    },
+    "maxTradesPerDay": {
+      "type": "int",
+      "default": 2,
+      "min": 1,
+      "max": 10,
+      "name": "Max Trades Per NY Day",
+      "group": "windows"
+    },
+    "dailyLossBreakerPct": {
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.25,
+      "name": "Daily Realized Loss Breaker (pct, 0=Off)",
+      "group": "windows"
+    },
+    "reactionLookbackBars": {
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 60,
+      "name": "Reaction Lookback Bars",
+      "group": "htf"
+    },
+    "manipulationFvgLookbackBars": {
+      "type": "int",
+      "default": 12,
+      "min": 1,
+      "max": 60,
+      "name": "Manipulation LTF FVG Lookback Bars",
+      "group": "htf"
+    },
+    "minH1FvgPts": {
+      "type": "float",
+      "default": 2.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "name": "Min H1 FVG Width (pts)",
+      "group": "htf"
+    },
+    "minLtfFvgPts": {
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "name": "Min LTF FVG Width (pts)",
+      "group": "htf"
+    },
+    "h1FvgMaxAge": {
+      "type": "int",
+      "default": 72,
+      "min": 6,
+      "max": 300,
+      "name": "H1 FVG Max Age (H1 bars)",
+      "group": "htf"
+    },
+    "h1SwingMaxAge": {
+      "type": "int",
+      "default": 120,
+      "min": 10,
+      "max": 500,
+      "name": "H1 Swing Max Age (H1 bars)",
+      "group": "htf"
+    },
+    "h4SwingMaxAge": {
+      "type": "int",
+      "default": 60,
+      "min": 6,
+      "max": 250,
+      "name": "H4 Swing Max Age (H4 bars)",
+      "group": "htf"
+    },
+    "fractalK": {
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 3,
+      "name": "Fractal Pivot Half-Width (k)",
+      "group": "htf"
+    },
+    "fvgMitigationMode": {
+      "type": "enum",
+      "default": "close_through",
+      "options": ["close_through", "ce_50"],
+      "name": "H1 FVG Mitigation Mode",
+      "group": "htf"
+    },
+    "liquidityConsumptionMode": {
+      "type": "enum",
+      "default": "24h",
+      "options": ["24h", "ny_only"],
+      "name": "Liquidity Consumption Mode",
+      "group": "htf"
+    },
+    "baseRiskPct": {
+      "type": "float",
+      "default": 0.5,
+      "min": 0.05,
+      "max": 5.0,
+      "step": 0.05,
+      "name": "Base Risk Pct of Starting Balance (A Plus)",
+      "group": "risk"
+    },
+    "bSetupRiskMult": {
+      "type": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "name": "Grade B Risk Multiplier",
+      "group": "risk"
+    },
+    "slCapMode": {
+      "type": "enum",
+      "default": "fixed_pts",
+      "options": ["fixed_pts", "pct_price", "atr_h1"],
+      "name": "SL Cap Mode",
+      "group": "risk"
+    },
+    "maxSlPoints": {
+      "type": "float",
+      "default": 50.0,
+      "min": 5.0,
+      "max": 500.0,
+      "step": 1.0,
+      "name": "Max SL Points (fixed mode)",
+      "group": "risk"
+    },
+    "minSlPoints": {
+      "type": "float",
+      "default": 5.0,
+      "min": 0.5,
+      "max": 100.0,
+      "step": 0.5,
+      "name": "Min SL Points",
+      "group": "risk"
+    },
+    "slBufferPts": {
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.1,
+      "name": "SL Wick Buffer (pts)",
+      "group": "risk"
+    },
+    "slCapPct": {
+      "type": "float",
+      "default": 0.002,
+      "min": 0.0005,
+      "max": 0.02,
+      "step": 0.0001,
+      "name": "SL Cap Fraction of Price",
+      "group": "risk"
+    },
+    "slCapAtrMult": {
+      "type": "float",
+      "default": 1.5,
+      "min": 0.5,
+      "max": 5.0,
+      "step": 0.1,
+      "name": "SL Cap H1 ATR(14) Multiplier",
+      "group": "risk"
+    },
+    "minRr": {
+      "type": "float",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 10.0,
+      "step": 0.1,
+      "name": "Minimum Target R-R",
+      "group": "risk"
+    },
+    "managementMode": {
+      "type": "enum",
+      "default": "set_and_forget",
+      "options": ["set_and_forget", "be_1r", "be_1_5r", "partial_2r_be"],
+      "name": "Trade Management Mode",
+      "group": "mgmt"
+    }
+  },
+  "strategy": {}
+}

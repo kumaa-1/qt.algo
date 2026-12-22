@@ -1,0 +1,221 @@
+{
+  "name": "NY AMDX Signals",
+  "shortName": "AMDX Sig",
+  "historyBars": 400,
+  "inputGroups": {
+    "windows": {
+      "name": "Sessions and Filters"
+    },
+    "htf": {
+      "name": "HTF Pools and Fractals"
+    },
+    "risk": {
+      "name": "SL Cap and R-R Gates"
+    }
+  },
+  "inputs": {
+    "tradeNyAm": {
+      "type": "bool",
+      "default": true,
+      "name": "Enable NY AM (07:30-12:00 NY)",
+      "group": "windows"
+    },
+    "tradeNyPm": {
+      "type": "bool",
+      "default": true,
+      "name": "Enable NY PM (13:30-15:30 NY)",
+      "group": "windows"
+    },
+    "tradeBSetups": {
+      "type": "bool",
+      "default": true,
+      "name": "Emit Grade B Setups (Miss TDO Only)",
+      "group": "windows"
+    },
+    "maxTradesPerDay": {
+      "type": "int",
+      "default": 2,
+      "min": 1,
+      "max": 10,
+      "name": "Max Signals Per NY Day",
+      "group": "windows"
+    },
+    "reactionLookbackBars": {
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 60,
+      "name": "Reaction Lookback Bars",
+      "group": "htf"
+    },
+    "manipulationFvgLookbackBars": {
+      "type": "int",
+      "default": 12,
+      "min": 1,
+      "max": 60,
+      "name": "Manipulation LTF FVG Lookback Bars",
+      "group": "htf"
+    },
+    "minH1FvgPts": {
+      "type": "float",
+      "default": 2.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "name": "Min H1 FVG Width (pts)",
+      "group": "htf"
+    },
+    "minLtfFvgPts": {
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "name": "Min LTF FVG Width (pts)",
+      "group": "htf"
+    },
+    "h1FvgMaxAge": {
+      "type": "int",
+      "default": 72,
+      "min": 6,
+      "max": 300,
+      "name": "H1 FVG Max Age (H1 bars)",
+      "group": "htf"
+    },
+    "h1SwingMaxAge": {
+      "type": "int",
+      "default": 120,
+      "min": 10,
+      "max": 500,
+      "name": "H1 Swing Max Age (H1 bars)",
+      "group": "htf"
+    },
+    "h4SwingMaxAge": {
+      "type": "int",
+      "default": 60,
+      "min": 6,
+      "max": 250,
+      "name": "H4 Swing Max Age (H4 bars)",
+      "group": "htf"
+    },
+    "fractalK": {
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 3,
+      "name": "Fractal Pivot Half-Width (k)",
+      "group": "htf"
+    },
+    "fvgMitigationMode": {
+      "type": "enum",
+      "default": "close_through",
+      "options": ["close_through", "ce_50"],
+      "name": "H1 FVG Mitigation Mode",
+      "group": "htf"
+    },
+    "liquidityConsumptionMode": {
+      "type": "enum",
+      "default": "24h",
+      "options": ["24h", "ny_only"],
+      "name": "Liquidity Consumption Mode",
+      "group": "htf"
+    },
+    "slCapMode": {
+      "type": "enum",
+      "default": "fixed_pts",
+      "options": ["fixed_pts", "pct_price", "atr_h1"],
+      "name": "SL Cap Mode",
+      "group": "risk"
+    },
+    "maxSlPoints": {
+      "type": "float",
+      "default": 50.0,
+      "min": 5.0,
+      "max": 500.0,
+      "step": 1.0,
+      "name": "Max SL Points (fixed mode)",
+      "group": "risk"
+    },
+    "minSlPoints": {
+      "type": "float",
+      "default": 5.0,
+      "min": 0.5,
+      "max": 100.0,
+      "step": 0.5,
+      "name": "Min SL Points",
+      "group": "risk"
+    },
+    "slBufferPts": {
+      "type": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.1,
+      "name": "SL Wick Buffer (pts)",
+      "group": "risk"
+    },
+    "slCapPct": {
+      "type": "float",
+      "default": 0.002,
+      "min": 0.0005,
+      "max": 0.02,
+      "step": 0.0001,
+      "name": "SL Cap Fraction of Price",
+      "group": "risk"
+    },
+    "slCapAtrMult": {
+      "type": "float",
+      "default": 1.5,
+      "min": 0.5,
+      "max": 5.0,
+      "step": 0.1,
+      "name": "SL Cap H1 ATR(14) Multiplier",
+      "group": "risk"
+    },
+    "minRr": {
+      "type": "float",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 10.0,
+      "step": 0.1,
+      "name": "Minimum Target R-R",
+      "group": "risk"
+    }
+  },
+  "filters": {
+    "inNyAm": {
+      "name": "In NY AM (07:30-12:00 NY)",
+      "color": "#26a69a"
+    },
+    "inNyPm": {
+      "name": "In NY PM (13:30-15:30 NY)",
+      "color": "#42a5f5"
+    }
+  },
+  "signals": {
+    "htfReactionBull": {
+      "name": "HTF Reaction Bull",
+      "color": "#26a69a"
+    },
+    "htfReactionBear": {
+      "name": "HTF Reaction Bear",
+      "color": "#ef5350"
+    },
+    "ifvgLongAPlus": {
+      "name": "iFVG Long A Plus",
+      "color": "#00e676"
+    },
+    "ifvgLongB": {
+      "name": "iFVG Long B",
+      "color": "#80cbc4"
+    },
+    "ifvgShortAPlus": {
+      "name": "iFVG Short A Plus",
+      "color": "#ff1744"
+    },
+    "ifvgShortB": {
+      "name": "iFVG Short B",
+      "color": "#ef9a9a"
+    }
+  }
+}
