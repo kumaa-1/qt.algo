@@ -21,6 +21,7 @@ import json
 import lzma
 from pathlib import Path
 import sys
+import threading
 import time
 
 import numpy as np
@@ -58,6 +59,111 @@ _BI5_MIN1_DTYPE = np.dtype(
     ]
 )
 _BI5_MIN1_RECORD_SIZE = 24
+_THREAD_LOCAL = threading.local()
+
+STRATEGYTUNE_EXPORTER_TS = """export default class implements Script {
+  private prevIdx = -1;
+  private prevC = 0;
+  private count = 0;
+  private closeSum = 0;
+  private recs: string[] = [];
+  private baseMs = 1577750400000; // 2019-12-31T00:00:00Z
+  private startMs = 0;
+  private endMs = 0;
+
+  onInit(ctx: InitContext) {
+    this.startMs = ctx.run.start;
+    this.endMs = Math.min(ctx.run.end, 1735689600000); // Hard < 2025-01-01 OOS seal
+  }
+
+  private pushBar(t: number, o: number, h: number, l: number, c: number, v: number) {
+    if (t < this.startMs || t >= this.endMs) return;
+    const idx = Math.round((t - this.baseMs) / 900000);
+    if (idx === this.prevIdx) return;
+    const oi = Math.round(o * 100);
+    const hi = Math.round(h * 100);
+    const li = Math.round(l * 100);
+    const ci = Math.round(c * 100);
+    const vi = Math.round(v);
+    let rec: string;
+    if (this.count === 0) {
+      rec = `${idx},${oi},${hi - oi},${oi - li},${ci - oi},${vi}`;
+    } else {
+      const dt = idx - this.prevIdx;
+      const dtS = dt === 1 ? "" : dt.toString(36);
+      rec = `${dtS},${(oi - this.prevC).toString(36)},${(hi - oi).toString(36)},${(oi - li).toString(36)},${(ci - oi).toString(36)},${vi === 0 ? "" : vi.toString(36)}`;
+    }
+    this.prevIdx = idx;
+    this.prevC = ci;
+    this.count += 1;
+    this.closeSum += ci;
+    this.recs.push(rec);
+  }
+
+  onUpdate(ctx: Context) {
+    if (ctx.isNewBar && ctx.bars.count > 1) {
+      this.pushBar(ctx.bars.time(1), ctx.bars.open(1), ctx.bars.high(1), ctx.bars.low(1), ctx.bars.close(1), ctx.bars.volume(1));
+    }
+  }
+
+  onFinish(ctx: Context) {
+    this.pushBar(ctx.bar.time, ctx.bar.open, ctx.bar.high, ctx.bar.low, ctx.bar.close, ctx.bar.volume);
+    const payload = this.recs.join(";");
+    const csLimit = 85 * 250;
+    const csPart = payload.slice(0, csLimit);
+    const logPart = payload.slice(csLimit);
+    const nCs = Math.ceil(csPart.length / 250);
+    for (let i = 0; i < nCs; i++) {
+      const k = i < 10 ? `c0${i}` : `c${i}`;
+      ctx.stats.custom.set(k, csPart.slice(i * 250, (i + 1) * 250));
+    }
+    const lineSz = 1500;
+    const nLog = Math.ceil(logPart.length / lineSz);
+    for (let i = 0; i < nLog; i++) {
+      console.log(`${i}|${logPart.slice(i * lineSz, (i + 1) * lineSz)}`);
+    }
+    ctx.stats.custom.set("count", this.count);
+    ctx.stats.custom.set("n_cs", nCs);
+    ctx.stats.custom.set("n_log", nLog);
+    ctx.stats.custom.set("payload_len", payload.length);
+    ctx.stats.custom.set("close_sum", this.closeSum);
+  }
+}"""
+
+
+def build_strategytune_chunk_manifest() -> list[dict[str, object]]:
+    """Return the exact 27 StrategyTune run_code query windows covering 2019-12-31..2024-12-31."""
+    first_end = _BASE_MS + 73 * 86_400_000
+    windows: list[tuple[int, int]] = [(_BASE_MS, first_end)]
+    cur = first_end
+    step_ms = 68 * 86_400_000
+    while cur < _OOS_CUTOFF_MS:
+        nxt = min(cur + step_ms, _OOS_CUTOFF_MS)
+        windows.append((cur, nxt))
+        cur = nxt
+    return [
+        {
+            "chunk": idx,
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "interval": 15,
+            "history_bars": 1,
+            "start": start_ms,
+            "end": end_ms,
+        }
+        for idx, (start_ms, end_ms) in enumerate(windows)
+    ]
+
+
+STRATEGYTUNE_CHUNK_MANIFEST: list[dict[str, object]] = build_strategytune_chunk_manifest()
+
+
+def _get_session() -> requests.Session:
+    sess = getattr(_THREAD_LOCAL, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        _THREAD_LOCAL.session = sess
+    return sess
 
 
 def decode_dukascopy_min1_bi5(
@@ -97,22 +203,42 @@ def _fetch_dukascopy_day(
     symbol: str,
     price_scale: float,
     max_retries: int = 3,
+    backoff_base: float = 2.0,
+    session: requests.Session | None = None,
 ) -> pd.DataFrame:
     url = (
         f"https://datafeed.dukascopy.com/datafeed/{symbol}/"
         f"{day.year:04d}/{day.month - 1:02d}/{day.day:02d}/BID_candles_min_1.bi5"
     )
     day_ms = date_to_utc_ms(day.isoformat())
+    http = session if session is not None else _get_session()
     for attempt in range(max_retries):
-        resp = requests.get(url, timeout=20)
-        if resp.status_code == 404 or not resp.content:
+        try:
+            resp = http.get(url, timeout=20)
+        except requests.RequestException:
+            if attempt + 1 == max_retries:
+                raise
+            time.sleep(backoff_base * (attempt + 1))
+            continue
+
+        if resp.status_code == 404:
             return normalize_bars_df(pd.DataFrame())
-        if resp.status_code == 429:
+        if resp.status_code == 429 or 500 <= resp.status_code < 600:
             if attempt + 1 == max_retries:
                 resp.raise_for_status()
-            time.sleep(2.0 * (attempt + 1))
+            retry_after = resp.headers.get("Retry-After") if hasattr(resp, "headers") else None
+            delay = backoff_base * (attempt + 1)
+            if retry_after is not None:
+                try:
+                    delay = max(delay, float(retry_after))
+                except ValueError:
+                    pass
+            time.sleep(delay)
             continue
+
         resp.raise_for_status()
+        if not resp.content:
+            return normalize_bars_df(pd.DataFrame())
         return decode_dukascopy_min1_bi5(resp.content, day_ms, price_scale=price_scale)
     return normalize_bars_df(pd.DataFrame())
 
@@ -123,7 +249,7 @@ def fetch_dukascopy_m15(
     *,
     symbol: str = "USA500IDXUSD",
     price_scale: float = 1000.0,
-    max_workers: int = 16,
+    max_workers: int = 4,
 ) -> pd.DataFrame:
     """Download Dukascopy daily 1m candles over [start_date, end_date] and resample to M15."""
     start_dt = date.fromisoformat(start_date)
@@ -246,7 +372,12 @@ def stage_sp500_parquet(
         raise ValueError("No pre-2025 bars remaining after Locked OOS filter")
 
     quality = validate_bar_quality(sealed)
-    if not (quality["monotonic"] and quality["duplicate_ts"] == 0 and quality["invalid_ohlc"] == 0):
+    if not (
+        quality["monotonic"]
+        and quality["duplicate_ts"] == 0
+        and quality["nan_rows"] == 0
+        and quality["invalid_ohlc"] == 0
+    ):
         raise ValueError(f"Bar quality check failed: {quality}")
 
     parity: dict[str, float | int] = {}
@@ -287,10 +418,33 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, default=_DEFAULT_OUT, help="Output parquet path.")
     parser.add_argument("--fixture", type=Path, default=_DEFAULT_FIXTURE, help="IC Markets parity fixture JSON.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="Concurrent worker threads for Dukascopy downloads (default: 4).",
+    )
+    parser.add_argument(
+        "--print-exporter",
+        action="store_true",
+        help="Print the StrategyTune run_code TypeScript exporter and chunk manifest, then exit.",
+    )
     args = parser.parse_args()
 
+    if args.print_exporter:
+        print(
+            json.dumps(
+                {
+                    "exporter_ts": STRATEGYTUNE_EXPORTER_TS,
+                    "chunks": STRATEGYTUNE_CHUNK_MANIFEST,
+                },
+                indent=2,
+            )
+        )
+        return
+
     if args.source == "dukascopy":
-        df = fetch_dukascopy_m15(args.start, args.end)
+        df = fetch_dukascopy_m15(args.start, args.end, max_workers=args.workers)
     else:
         if not args.steps_dir or not args.step_ids:
             parser.error("--steps-dir and --step-ids are required for --source strategytune-steps")
