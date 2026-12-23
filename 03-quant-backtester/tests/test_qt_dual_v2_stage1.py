@@ -18,6 +18,7 @@ import run_qt_dual_v2 as stage1  # noqa: E402
 from quant_lab.config import QtQ1xConfig, QtTdoMrConfig  # noqa: E402
 from quant_lab.engine.sessions import date_to_utc_ms  # noqa: E402
 from quant_lab.strategies.base import TradeRecord  # noqa: E402
+from quant_lab.validation.registry import ExperimentRegistry  # noqa: E402
 
 
 def _diff_fields(a: object, b: object) -> dict[str, tuple[object, object]]:
@@ -329,3 +330,57 @@ def test_v1_registry_is_protected() -> None:
     v1_path = _PKG_ROOT / "reports" / "experiment_registry.jsonl"
     with pytest.raises(ValueError, match="v1 registry"):
         stage1.assert_not_v1_registry(v1_path)
+
+
+def test_log_selection_excludes_single_trial_deflated_sharpe_ratio(tmp_path: Path) -> None:
+    registry = ExperimentRegistry(tmp_path / "experiment_registry_v2.jsonl")
+    entry = {
+        "tag": "q1x_02_with_tdo",
+        "sleeve": "QT_Q1X",
+        "params": {"box_bars": 2, "tdo_filter": "with_tdo"},
+        "nas100": {
+            "pf_1x": 0.81,
+            "pf_2x": 0.74,
+            "total_trades": 156,
+            "pos_years": 1,
+            "news_violations": 0,
+        },
+        "sp500": {
+            "pf_1x": 1.40,
+            "pf_2x": 1.20,
+            "total_trades": 283,
+            "pos_years": 4,
+            "news_violations": 0,
+        },
+        "combined": {
+            "stress2x_pf": 1.033,
+            "nq_es_daily_corr": 0.285,
+        },
+        "rule0_pass": False,
+        "_comb_metrics_1x": {
+            "total_trades": 439,
+            "sharpe_annual": 0.666,
+            "profit_factor": 1.183,
+            "deflated_sharpe_ratio": 0.917,
+            "by_grade": {},
+            "by_session": {},
+            "by_trade_num": {},
+        },
+    }
+    logged = stage1._log_selection_if_missing(
+        registry=registry, entry=entry, script_hash="deadbeef01234567"
+    )
+    assert logged is True
+    # Idempotency check
+    assert (
+        stage1._log_selection_if_missing(
+            registry=registry, entry=entry, script_hash="deadbeef01234567"
+        )
+        is False
+    )
+    rows = registry.load_all()
+    assert len(rows) == 1
+    metrics = rows[0]["metrics"]
+    assert "deflated_sharpe_ratio" not in metrics
+    assert metrics["dsr_single_trial"] == pytest.approx(0.917)
+    assert metrics["sharpe_annual"] == pytest.approx(0.666)

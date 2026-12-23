@@ -80,7 +80,9 @@ _V1_REGISTRY_PATH = _DEFAULT_REPORTS_DIR / "experiment_registry.jsonl"
 _DEFAULT_V2_REGISTRY_PATH = _DEFAULT_REPORTS_DIR / "experiment_registry_v2.jsonl"
 
 _CFG_T = TypeVar("_CFG_T", QtQ1xConfig, QtTdoMrConfig)
-_SUMMARY_EXCLUDE = frozenset({"by_grade", "by_session", "by_trade_num"})
+_SUMMARY_EXCLUDE = frozenset(
+    {"by_grade", "by_session", "by_trade_num", "deflated_sharpe_ratio"}
+)
 
 
 def _sanitize_json(obj: Any) -> Any:
@@ -530,6 +532,8 @@ def _log_selection_if_missing(
     comb = entry["combined"]
     raw_m = entry["_comb_metrics_1x"]
     flat_metrics = {k: v for k, v in raw_m.items() if k not in _SUMMARY_EXCLUDE}
+    if "deflated_sharpe_ratio" in raw_m:
+        flat_metrics["dsr_single_trial"] = float(raw_m["deflated_sharpe_ratio"])
     flat_metrics.update(
         {
             "sleeve": entry["sleeve"],
@@ -679,8 +683,14 @@ def run_stage1_py(
     bars_es_is = _load_is_bars(data_dir, "bars_15m_sp500.parquet")
 
     cutoff_ms = date_to_utc_ms(IS_CUTOFF_EXCLUSIVE)
-    assert int(bars_nq_is["ts_ms"].max()) < cutoff_ms
-    assert int(bars_es_is["ts_ms"].max()) < cutoff_ms
+    for symbol, df in (("NAS100", bars_nq_is), ("SP500", bars_es_is)):
+        if df.empty:
+            raise RuntimeError(f"IS bar slice is empty for {symbol} (< {IS_CUTOFF_EXCLUSIVE})")
+        max_ts = int(df["ts_ms"].max())
+        if max_ts >= cutoff_ms:
+            raise RuntimeError(
+                f"IS bar slice for {symbol} leaked timestamp {max_ts} >= {cutoff_ms} ({IS_CUTOFF_EXCLUSIVE})"
+            )
 
     sleeve_a_entries, dr_a = _run_sleeve_stage1(
         sleeve_key="QT_Q1X",
