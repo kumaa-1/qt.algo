@@ -1,6 +1,6 @@
 # NY AMDX + Quarterly Theory — Quant Experiment Log
 
-**Last Updated:** 2026-12-22  
+**Last Updated:** 2026-12-23  
 **Canonical Data Splits:** IS `2020-01-01..2023-12-31` | WF `2024-01-01..2024-12-31` | **Locked OOS `2025-01-01..2026-12-20` (untouched by automated backtests/sweeps; pre-existing manual replays `LeonQT22`/`LeonQT` are dated `2025`)**  
 **Experiment Registry:** [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (Selection trial count `N = 55`, diagnostic runs = `186`, `0` OOS runs)
 
@@ -481,7 +481,7 @@ Runner: [run_qt_dual_v2.py](file:///c:/Users/Admin/Downloads/Project%201/project
 Dedicated v2 Registry: [experiment_registry_v2.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry_v2.jsonl) (`N_v2 = 17` selection trials: `8` Sleeve A + `9` Sleeve B, `empirical_trial_sr_std = 0.02814`, **`0` OOS runs**; `2024` WF untouched; v1 archive `experiment_registry.jsonl` 100% unmodified at `N = 70`, `OOS = 0`).
 
 ### 12.1 Architecture & Data Built (Tasks 1–6, `84 / 84` Pytest Passing)
-* **Local `S&P 500` Staging:** Staged `117,587` lossless IC Markets `S&P 500` M15 bars (`2019-12-31..2024-12-31`, strictly `< 2025-01-01`, `0.0` median diff vs IC Markets parity fixture; empirical IC Markets `S&P 500` spread `p50 = 0.2`, `p90 = 0.5`).
+* **Local `S&P 500` Staging:** Staged `117,587` lossless IC Markets `S&P 500` M15 bars (`2019-12-31..2024-12-31`, strictly `< 2025-01-01`, `0.0` median diff vs IC Markets parity fixture; empirical IC Markets `S&P 500` spread `NY p50 = 0.2, p90 = 0.5; London p50 = 0.5`).
 * **Two Pure Price-Action, 100% Scale-Invariant (`Daily ATR(14)`) Sleeves:**
   * **Sleeve A (`QT-Q1X`):** NY Cash-Open Q1 box breakout (`09:30–10:00` or `09:30–09:45`), 1-shot directional breakout consumption, `time_eod` (`15:45 NY` / `13:45` FOMC / `12:45` early-close) or fixed RR (`1.5R`/`2.0R`), verified exact `5.0×` scale invariance and `18:00 NY` QT-day rollover fix (`c9343dd`).
   * **Sleeve B (`QT-TDO-MR`):** Session-sweep 1-bar / 2-bar CISD reclaim with 1-shot level consumption and strict `tdo_or_rr` targeting (`1.5R–2.5R`, unconsumed opposing levels only, zero fixed fallback).
@@ -512,7 +512,7 @@ Dedicated v2 Registry: [experiment_registry_v2.jsonl](file:///c:/Users/Admin/Dow
 | `tdomr_03_rr20` (`2.0R`) | `0.882` | `0.734` | `148` | `1/4` | `0.864` | `0.732` | `139` | `2/4` | `-0.530` | `0.873` | `-24.33R` | `7.1%` | `0.004` | **FAIL** |
 | `tdomr_04_tdo_or_rr` (`tdo_or_rr`) | `0.828` | `0.796` | `114` | `1/4` | `1.025` | `0.892` | `111` | `2/4` | `-0.277` | `0.922` | `-11.95R` | `18.3%` | `0.014` | **FAIL** |
 | `tdomr_05_london_ny` (`london+ny`) | `0.939` | `0.793` | `208` | `1/4` | `0.878` | `0.765` | `214` | `1/4` | `-0.466` | `0.908` | `-23.99R` | `0.9%` | `0.005` | **FAIL** |
-| `tdomr_06_be1r` (`be_1r`) | `0.805` | `0.689` | `148` | `1/4` | `0.874` | `0.777` | `139` | `2/4` | `-0.668` | `0.838` | `-25.46R` | `7.1%` | `0.002` | **FAIL** |
+| `tdomr_06_be1r` (`be_1r`) | `0.805` | `0.689` | `148` | `1/4` | `0.874` | `0.777` | `139` | `2/4` | `-0.668` | `0.838` | `-25.46R` | `7.1%` | `0.001` | **FAIL** |
 | `tdomr_07_synth1` | `0.913` | `0.800` | `241` | `3/4` | `0.929` | `0.808` | `242` | `1/4` | `-0.392` | `0.921` | `-25.97R` | `0.3%` | `0.008` | **FAIL** |
 | `tdomr_08_synth2` | `0.808` | `0.653` | `264` | `0/4` | `0.843` | `0.685` | `262` | `1/4` | `-0.957` | `0.826` | `-63.41R` | `0.1%` | `0.000` | **FAIL** |
 
@@ -523,3 +523,79 @@ Dedicated v2 Registry: [experiment_registry_v2.jsonl](file:///c:/Users/Admin/Dow
   * **`QT-Q1X` (`q1x_02_with_tdo`)** cleared **ALL 5 Rule 0 criteria standalone on `S&P 500`** (`1× PF 1.404`, `2× PF 1.196`, `283` trades = `71/yr`, **`4 / 4` positive years `2020–2023`**: `+$1,633 / +$1,566 / +$4,075 / +$4,340`, `0` news violations, `<= 1%` inactivity) while failing on `Nasdaq 100` (`1× PF 0.810`, `156` trades — where `444` boxes skipped out-of-range vs `285` on `ES` because `NQ`'s cash-open 30m range consumes a structurally larger fraction of its `Daily ATR(14)`).
   * Conversely, hardened **`v1 NY AMDX` (`i5_d1atr_015`)** was strong standalone on **`Nasdaq 100`** (`5Y` IC Markets `1× PF 1.841`, `2× PF 1.501`, `5/5` pos yrs) while failing on `S&P 500`.
   * Awaiting explicit user decision on whether to (a) test `q1x_02_with_tdo` on `S&P 500` in StrategyTune (and/or investigate an **asset-specialized uncorrelated dual-sleeve** `ES QT-Q1X + NQ NY-AMDX` vs a **fresh cross-index mechanism**), or (b) pivot to a new structural family (e.g., H1/D1 swing trend, volatility-regime breakout, or cross-session London→NY momentum).
+
+---
+
+## 13. Iteration 7 — `QT-Specialist v2.1`: `ES QT-Q1X v1 + NQ NY-AMDX v8` Multi-Broker Real-Tick Audit (`2020–2024`)
+
+Design Spec: [2026-12-23-qt-specialist-v2-1-design.md](file:///c:/Users/Admin/Downloads/Project%201/projects/01-ny-amdx-strategy-spec/docs/superpowers/specs/2026-12-23-qt-specialist-v2-1-design.md) | Plan: [2026-12-23-qt-specialist-v2-1.md](file:///c:/Users/Admin/Downloads/Project%201/projects/01-ny-amdx-strategy-spec/docs/superpowers/plans/2026-12-23-qt-specialist-v2-1.md)  
+StrategyTune Script (`ES`): `QT-Q1X Strategy v1` (`script_id: j570j8lb6vgxvxn7lv8cosvw`, `valid: true`, `historyBars: 1200`, `USD`, `baseRiskPct=0.50`) — [index.ts](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/strategies/qt_q1x_strategy/index.ts) | [metadata.json](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/strategies/qt_q1x_strategy/metadata.json)  
+Runner: [run_qt_specialist_v2_1.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_qt_specialist_v2_1.py) | JSONs: [qt_specialist_v2_1_is_gate.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_is_gate.json) & [qt_specialist_v2_1_5yr_multi_broker_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_5yr_multi_broker_audit.json)  
+Tear Sheets: IC Markets ([MD](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_ic_markets_5yr_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_ic_markets_5yr_2020_2024.html)) & Pepperstone ([MD](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_pepperstone_5yr_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_pepperstone_5yr_2020_2024.html))  
+Registries: [experiment_registry_v2.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry_v2.jsonl) (`N_v2 = 17` selection unchanged, `7` diagnostic, **`0` OOS**) | [experiment_registry.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry.jsonl) (`N_v1 = 70` selection, `190` diagnostic, **`0` OOS**, SHA-256 unchanged).
+
+### 13.1 `2023` `S&P 500` Parity, `2020–2023` IC Markets IS Gate & G3 `100%` Plateaus (`USD`, `$100,000` Start)
+* **`2023` IC Markets `S&P 500` Parity (`2023-01-01..2023-12-30`, [test_qt_q1x_parity.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_qt_q1x_parity.py)):**
+  * StrategyTune raw `61` trades (`32W/29L`, `52.46%` WR, `PF 1.721`, `+$9,170.72 USD`, tick MTM DD `3.57%`) vs Python `1×` (`59` trades, `31W/28L`, `52.54%` WR, `PF 1.717`, `+$8,680.09 USD`, DD `3.08%`): **`3.39%`** trade-count diff (`<= 10%`), **`100.00%`** (`59/59`) PY match / **`96.72%`** (`59/61`) ST match within `<= 15m` (`max ts diff = 43.3s`), **`0.000` pts avg / `0.005` pts max** SL diff, `0` overnight holds, `0` late/early-close exits, and `0` `±5m` news violations (the 2 unmatched ST trades were pure `Daily ATR(14)` warmup/live-spread boundary differences on `maxSlAtr = 0.30`).
+* **Standalone `ES QT-Q1X v1` IC Markets IS (`2020–2023`, `2020` ends `12-30` per 365d cap):** `286` trades (`50.70%` raw / `50.35%` `1×` WR), raw `PF 1.411` (`+$23,795.03 USD`), `1×` overlay `PF 1.316` (`+$19,063.09 USD`, `+38.23R`, `SR 0.993`, `DD 3.70%`, `3/4` pos yrs: `-$341.71` / `+$2,900.48` / `+$8,394.42` / `+$8,109.89`), `2×` stress `PF 1.139` (`+$9,129.55 USD`), **`0` `±5m` news violations**, `0` overnight/late exits — **IS Standalone PASS**.
+* **Gate 3 `±20%` IS Plateaus (`93,918` `S&P 500` M15 bars `< 2024-01-01`, `1×` costs, `PF >= 1.15`):**
+  * **27-cell Box/SL grid** (`min_box_atr` `{0.048, 0.060, 0.072}` × `max_box_atr` `{0.28, 0.35, 0.42}` × `max_sl_atr` `{0.24, 0.30, 0.36}`): **`27 / 27 (100.0%)` PASS** (`15 / 15` distinct trade-count/PF regimes all passing, **`min PF = 1.227`**, `median = 1.256`, `max = 1.404`); **`NQ v8` IS ref** `54 / 54 (100.0%)`.
+  * **3-point continuous RR check** (`target_rr_override` `{1.6, 2.0, 2.4}`, `283` trades each): **`3 / 3 (100.0%)` PASS** (`PF 1.339 / 1.404 / 1.347`, `+$19,490.48 / +$23,227.65 / +$20,265.66 USD`).
+* **Combined IS Portfolio Gate (`ES QT-Q1X v1 + NQ NY-AMDX v8`, IC Markets `2020–2023`, frozen `0.50%/leg`, `1.50%` max open, `2.0%` daily breaker):**
+  * `433` admitted (`0` dropped, `16` concurrent multi-leg clusters), `1× PF 1.508` (`+$48,629.66 USD`, `+97.26R`, `SR 1.568`, `DD 5.31%`, `4/4` pos yrs, `corr = -0.063`), `2× PF 1.277`, `30d` inactivity `0.35%` (max gap `27d`, `0` gaps `>= 30d`), `500d` Prop MC **`87.1%` pass / `3.4%` blow / `7.5%` fBlow** (**G4 PASS**), `1000d` **`95.9%` pass** (**G4 PASS**), `DSR_emp(N_v2=17) = 0.9597` vs pooled `DSR_emp(N=87) = 0.4719` (`all_is_gates_pass = true`).
+
+### 13.2 Single-Shot `2024` Walk-Forward (`IC Markets` vs `Pepperstone`, `0.50%/leg`, `USD`)
+
+Executed strictly single-shot on frozen `QT-Q1X Strategy v1` (`q1x_02_with_tdo`) + `NQ NY-AMDX v8` with zero parameter changes after viewing `2024` (`2024` leap year ends `12-30` per 365d StrategyTune cap).
+
+| Broker | Leg / Portfolio | Trades | WR (Raw / `1×`) | PF Raw | PF `1×` | PF `2×` | Net Raw (`USD`) | Net `1×` (`USD`) | Net `2×` (`USD`) | Total R (`1×`) | SR (`1×`) | Max DD (`1×`) | `±5m` News |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IC Markets** | `ES QT-Q1X v1` | `71` | `39.4% / 39.4%` | `0.987` | `0.925` | `0.807` | `-$241.83` | `-$1,467.75` | `-$4,091.71` | `-2.95R` | `-0.283` | `7.24%` | **`0`** |
+| **IC Markets** | `NQ NY-AMDX v8` | `25` | `24.0% / 24.0%` | `2.047` | `1.864` | `1.558` | `+$5,595.26` | `+$5,024.21` | `+$3,801.96` | `+10.09R` | `+1.029` | `3.20%` | `1` |
+| **IC Markets** | **Combined (`0.50%/leg`)** | **`96`** | `35.4% / 35.4%` | **`1.222`** | **`1.140`** | **`0.990`** | **`+$5,366.88`** | **`+$3,566.48`** | **`-$287.12`** | **`+7.13R`** | **`+0.496`** | **`7.14%`** | `ES=0, NQ=1` |
+| **Pepperstone** | `ES QT-Q1X v1` | `74` | `39.2% / 36.5%` | `0.954` | `0.895` | `0.783` | `-$920.38` | `-$2,169.85` | `-$4,850.00` | `-4.34R` | `-0.411` | `7.65%` | **`0`** |
+| **Pepperstone** | `NQ NY-AMDX v8` | `22` | `13.6% / 13.6%` | `0.975` | `0.907` | `0.784` | `-$156.16` | `-$625.61` | `-$1,647.46` | `-1.23R` | `-0.152` | `3.51%` | `1` |
+| **Pepperstone** | **Combined (`0.50%/leg`)** | **`96`** | `33.3% / 31.3%` | **`0.959`** | **`0.898`** | **`0.784`** | **`-$1,064.39`** | **`-$2,786.31`** | **`-$6,494.86`** | **`-5.57R`** | **`-0.417`** | **`10.13%`** | `ES=0, NQ=1` |
+
+### 13.3 5-Year (`2020–2024`) Multi-Broker Real-Tick Portfolio, G1–G7, Dual DSR & Prop MC (`USD`)
+
+| Broker | Leg / Portfolio | Trades (Drop) | WR (Raw / `1×`) | PF Raw | PF `1×` | PF `2×` | Net Raw (`USD`) | Net `1×` (`USD`) | Net `2×` (`USD`) | Total R (`1×`) | SR (`1×`) | DD (`1× / 2×`) | Pos Yrs (`1×`) | `±5m` News |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IC Markets** | `ES QT-Q1X v1` | `357` | `48.5% / 48.2%` | `1.307` | `1.220` | `1.058` | `+$23,553.20` | `+$17,595.34` | `+$5,037.84` | `+35.27R` | `0.721` | `6.08% / 8.38%` | `3 / 5` | **`0`** |
+| **IC Markets** | `NQ NY-AMDX v8` | `172` | `25.6% / 25.6%` | `2.041` | `1.841` | `1.501` | `+$38,897.97` | `+$34,443.37` | `+$24,489.36` | `+69.12R` | `1.129` | `6.28% / 8.80%` | `5 / 5` | `9` |
+| **IC Markets** | **Combined (`0.50%/leg`)** | **`529 (0)`** | `41.0% / 40.8%` | **`1.548`** | **`1.431`** | **`1.218`** | **`+$62,628.52`** | **`+$52,196.13`** | **`+$29,641.33`** | **`+104.39R`** | **`1.365`** | **`5.31% / 10.13%`** | **`5 / 5`** | `ES=0, NQ=9` |
+| **Pepperstone** | `ES QT-Q1X v1` | `353` | `47.3% / 46.2%` | `1.236` | `1.156` | `1.005` | `+$18,509.29` | `+$12,700.42` | `+$451.53` | `+25.45R` | `0.523` | `6.67% / 9.21%` | `4 / 5` | **`0`** |
+| **Pepperstone** | `NQ NY-AMDX v8` | `170` | `24.1% / 24.1%` | `1.862` | `1.682` | `1.374` | `+$33,368.43` | `+$28,883.23` | `+$18,867.26` | `+58.02R` | `0.967` | `6.25% / 8.06%` | `4 / 5` | `10` |
+| **Pepperstone** | **Combined (`0.50%/leg`)** | **`523 (0)`** | `39.8% / 39.0%` | **`1.444`** | **`1.336`** | **`1.139`** | **`+$52,050.92`** | **`+$41,737.50`** | **`+$19,430.57`** | **`+83.48R`** | **`1.103`** | **`7.61% / 11.86%`** | **`4 / 5`** | `ES=0, NQ=10` |
+
+> *Rescaling note:* Portfolio USD nets (`+$52,196.13` IC / `+$41,737.50` Pep; `+$48,629.66` IS) exceed un-rescaled standalone leg sums by `+$26–$128` per leg (`ES` `+$40.30` IC / `+$26.13` Pep; `NQ` `+$117.13` IC / `+$127.72` Pep; combined `+$157.43` IC / `+$153.85` Pep; IS `+$147.41`) solely because StrategyTune's `0.1`-unit CFD `qtyStep` down-rounds slightly below `$500.00` (`0.50%`) risk per trade whereas `PortfolioSimulator` rescales each trade's `R` to exact `$500.00` (`0.50%`). `ES` 5Y intraday/early-close audit: `overnight_holds = 0`, `late_exits = 0`, `news_violations = 0` on both brokers. Overlapping clusters (`0.50%/leg`): `18` IC Markets / `15` Pepperstone (`0` trades dropped).
+
+| Gate / Diagnostic (`2020–2024`, `0.50%/leg`) | Threshold | IC Markets (`2020–2024`) | Pepperstone (`2020–2024`) | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| **G1** (5Y `1×` PF) | `>= 1.25` | `1.431` (`2024` WF: `1.140`, `+$3,566.48 USD`) | `1.336` (`2024` WF: `0.898`, `-$2,786.31 USD`) | **PASS / PASS** |
+| **G2** (`N_v2 = 17` emp DSR) | `>= 0.95` | `0.9185` (null `0.9234`) | `0.7612` (null `0.7711`) | **FAIL / FAIL** |
+| **G2** (Pooled `N = 87` emp DSR) | `>= 0.95` | `0.2767` (null `0.7576`) | `0.1092` (null `0.5119`) | **FAIL / FAIL** |
+| **G3** (IS Plateaus Ref) | `>= 75%` | `ES 27/27 + 3/3 = 100%`, `NQ 54/54 = 100%` | same IS refs | **PASS / PASS** |
+| **G4** (`500d` Prop MC, conc. MAE + leg jitter) | Pass `>= 85%`, Blow `<= 15%`, fBlow `< 15%` | Pass `78.1%`, Blow `5.4%`, fBlow `9.3%`, med `258d` | Pass `67.4%`, Blow `9.8%`, fBlow `13.4%`, med `276d` | **FAIL / FAIL** |
+| **G4** (`1000d` Prop MC, conc. MAE + leg jitter) | Pass `>= 85%`, Blow `<= 15%`, fBlow `< 15%` | Pass `93.2%`, Blow `6.2%`, fBlow `9.4%`, med `291d` | Pass `86.4%`, Blow `12.0%`, fBlow `12.7%`, med `325d` | **PASS / PASS** |
+| **G5** (5Y `2×` PF) | `>= 1.15` | `1.218` (`+$29,641.33 USD`) | `1.139` (`+$19,430.57 USD`) | **PASS / FAIL** (`-0.011`) |
+| **G6** (`ES` Standalone 5Y) | `<= 10%` diff, both `1× PF >= 1.25` | `1.1%` diff (`357` vs `353`), IC `1.220`, Pep `1.156` | — | **FAIL** (both PF `< 1.25`) |
+| **G6** (Portfolio 5Y) | `<= 10%` diff, both `1× PF >= 1.25` | `1.1%` diff (`529` vs `523`), IC `1.431`, Pep `1.336` | — | **PASS** |
+| **G7** (MaxYrShare 5Y) | `<= 60%` | `38.7%` (`2023`, `5/5` pos yrs) | `47.5%` (`2023`, `4/5` pos yrs) | **PASS / PASS** |
+| **Inactivity** (`30d` breach, `126d`) | `<= 5%` | `0.35%` (max gap `27d`, `0` `>= 30d`; `ES 3.37%`, `NQ 62.87%`) | `0.33%` (max gap `33d`, `1` `>= 30d`; `ES 3.62%`, `NQ 63.99%`) | **PASS / PASS** |
+| **Daily PnL Corr (`ES` vs `NQ`)** | — | **`-0.049`** | **`-0.039`** | Uncorrelated diversification |
+| **`±5m` News (`ES` / `NQ v8`)** | `ES == 0`; disclose `NQ` | `ES = 0`, `NQ = 9` (`9` admitted) | `ES = 0`, `NQ = 10` (`10` admitted) | **ES PASS**; `NQ` Swing only |
+
+* **Prop MC Risk Sweep (`10,000` paths, `cost_jitter_r=0.05`, concurrent MAE + per-leg jitter):**
+  * `0.35%/leg`: IC `500d` `59.9% / 0.9% / 1.5%` (FAIL), `1000d` `94.9%` (PASS) | Pep `500d` `45.1% / 2.4% / 2.3%` (FAIL), `1000d` `86.7%` (PASS).
+  * `0.50%/leg` (**frozen**): IC `500d` `78.1% / 5.4% / 9.3%` (FAIL), `1000d` `93.2%` (PASS) | Pep `500d` `67.4% / 9.8% / 13.4%` (FAIL), `1000d` `86.4%` (PASS).
+  * `0.65%/leg`: IC `500d` `82.2% / 12.3% / 21.4%` (FAIL), `1000d` `86.9% / 21.4% fBlow` (FAIL) | Pep `500d` `72.5% / 19.5% / 27.4%` (FAIL), `1000d` `78.9% / 27.8% fBlow` (FAIL).
+* **Explicit `NQ NY-AMDX v8` `±5m` CPI/NFP/FOMC Overlap Disclosure (Swing / News-Permissive Tier Only):**
+  * **IC Markets (`9`):** `2020-01-10` NFP, `2022-03-10` CPI, `2022-05-06` NFP, `2022-12-02` NFP, `2023-02-01` FOMC, `2023-04-12` CPI, `2023-06-02` NFP, `2023-12-13` FOMC, `2024-02-02` NFP.
+  * **Pepperstone (`10`):** same 9 dates + `2023-09-20` FOMC. (`ES QT-Q1X v1` = **`0`** on both brokers.)
+
+### 13.4 Honest Go / No-Go Status
+* **Mixed / Conditional Verdict (NOT all gates passed after `2024` WF):**
+  * **What Worked:** Asset-specialized diversification (`corr = -0.049` / `-0.039`) eliminated `NQ`'s fatal `~63%` 30-day inactivity breach (`0.35%` IC / `0.33%` Pep), preserved `1.1%` multi-broker count parity (`529` vs `523`), passed `G1` (`1.431` / `1.336`), `G3` (`100%`), `G6 Portfolio` (`PASS`), `G7` (`38.7%` / `47.5%`), and `1000d` Prop MC (`93.2%` / `86.4%`), with `ES` showing `0` overnight holds, `0` late exits, and `0` macro news violations across 5 years on both brokers.
+  * **What Failed After Single-Shot `2024` WF:** `2024` weakened `ES` on both brokers (`1× PF 0.925` IC / `0.895` Pep) and `NQ` on Pepperstone (`1× PF 0.907`), causing `5Y` **G2** to fail under both `N_v2 = 17` (`0.9185` IC / `0.7612` Pep) and pooled `N = 87` (`0.2767` IC / `0.1092` Pep), **`500d` G4** to fail (`78.1%` IC / `67.4%` Pep vs `>= 85%`), **G5** to marginally miss on Pepperstone (`1.139` vs `1.15`), and **`ES` standalone G6** to slip below `1.25` (`1.220` IC / `1.156` Pep), while `NQ v8` remains restricted to **Swing / news-permissive** prop accounts (`9`/`10` macro overlaps).
+* **Locked OOS (`2025–2026`) Remains 100% SEALED (`OOS = 0`):** Zero `2025+` runs have been executed. Do NOT retune on `2024` — awaiting explicit user decision whether to (a) evaluate `2025–2026` Locked OOS once as a final single-shot check in **Swing / news-permissive** (`1000d`/unlimited horizon) scope, or (b) archive `v2.1` and pivot research.
