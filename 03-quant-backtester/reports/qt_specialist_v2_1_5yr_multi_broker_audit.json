@@ -1,0 +1,2669 @@
+{
+  "phase": "wf-audit",
+  "split_coverage": "IS+WF (2020-2024)",
+  "wf_window": "2024-01-01..2024-12-31",
+  "five_yr_window": "2020-01-01..2024-12-31",
+  "account_currency": "USD",
+  "frozen_config": {
+    "script_id_es": "j570j8lb6vgxvxn7lv8cosvw",
+    "script_version_es": 1,
+    "tdo_filter": "with_tdo",
+    "nq_strategy": "NQ NY-AMDX v8 (st_i5_d1atr015)",
+    "per_leg_risk_pct": 0.5,
+    "max_open_risk_pct": 1.5,
+    "portfolio_daily_breaker_pct": 2.0,
+    "single_shot_2024_wf": true
+  },
+  "script_hash": "e7edca4a654afcc6",
+  "notes": [
+    "Strictly single-shot 2024 WF: zero parameter changes after inspecting 2024 results.",
+    "All monetary metrics are denominated in USD on a $100,000 starting balance.",
+    "Leap years 2020 and 2024 end 12-30 on StrategyTune to satisfy the 365-day single-run cap; 2023 ends 2023-12-30 (Sunday 12-31).",
+    "Locked OOS (2025-2026) remains 100% untouched (OOS runs = 0 across both registries).",
+    "ES QT-Q1X v1 carries 0 +-5m CPI/NFP/FOMC news violations on both brokers; NQ NY-AMDX v8 carries disclosed news counts (Swing / news-permissive prop account tier only)."
+  ],
+  "trial_budget": {
+    "n_v1_selection": 70,
+    "n_v2_selection": 17,
+    "n_total_selection": 87,
+    "n_v1_finite_sr": 59,
+    "n_v2_finite_sr": 17,
+    "n_pooled_finite_sr": 76,
+    "empirical_sr_std_v2": 0.02814118364631231,
+    "empirical_sr_std_pooled": 0.04058657045502347,
+    "oos_v1": 0,
+    "oos_v2": 0,
+    "oos_total": 0,
+    "v2_selection_after": 17,
+    "v2_oos_after": 0,
+    "v1_registry_sha256_unchanged": true,
+    "diagnostic_tags_logged_now": [
+      "v2_1_wf_2024_single_shot_es_q1x_ic_pep",
+      "v2_1_5yr_portfolio_icmarkets_2020_2024",
+      "v2_1_5yr_portfolio_pepperstone_2020_2024",
+      "v2_1_5yr_multi_broker_g6_audit"
+    ]
+  },
+  "g3_references": {
+    "es_source": "qt_specialist_v2_1_is_gate.json",
+    "es_box_sl_27": {
+      "passing_cells": 27,
+      "total_cells": 27,
+      "plateau_pass_rate": 1.0,
+      "passes_g3": true
+    },
+    "es_rr_3pt": {
+      "passing_cells": 3,
+      "total_cells": 3,
+      "plateau_pass_rate": 1.0,
+      "passes_g3": true
+    },
+    "nq_source": "iteration3_wf_validation.json",
+    "nq_plateau_54": {
+      "passing_cells": 54,
+      "total_cells": 54,
+      "plateau_pass_rate": 1.0,
+      "passes_g3": true
+    },
+    "passes_g3": true
+  },
+  "g6_multi_broker_parity": {
+    "es_q1x_5y": {
+      "trade_diff_pct": 1.12,
+      "ic_trades": 357,
+      "pep_trades": 353,
+      "ic_pf_1x": 1.2200210188286023,
+      "pep_pf_1x": 1.155612099555613,
+      "max_diff_pct": 10.0,
+      "min_pf_1x": 1.25,
+      "passes_g6": false,
+      "detail": "5Y trade_diff=1.1% (357 vs 353), IC 1x PF=1.220, Pep 1x PF=1.156"
+    },
+    "portfolio_5y_050": {
+      "trade_diff_pct": 1.13,
+      "ic_trades": 529,
+      "pep_trades": 523,
+      "ic_pf_1x": 1.4307227430969955,
+      "pep_pf_1x": 1.3359733673534806,
+      "max_diff_pct": 10.0,
+      "min_pf_1x": 1.25,
+      "passes_g6": true,
+      "detail": "5Y trade_diff=1.1% (529 vs 523), IC 1x PF=1.431, Pep 1x PF=1.336"
+    }
+  },
+  "tearsheets": {
+    "icmarkets": {
+      "html": "qt_specialist_v2_1_ic_markets_5yr_2020_2024.html",
+      "md": "qt_specialist_v2_1_ic_markets_5yr_2020_2024.md"
+    },
+    "pepperstone": {
+      "html": "qt_specialist_v2_1_pepperstone_5yr_2020_2024.html",
+      "md": "qt_specialist_v2_1_pepperstone_5yr_2020_2024.md"
+    }
+  },
+  "brokers": {
+    "icmarkets": {
+      "broker_id": "icmarkets",
+      "broker_label": "IC Markets",
+      "tearsheet_title": "QT-Specialist v2.1 IC Markets 5Yr 2020-2024",
+      "account_currency": "USD",
+      "es_q1x_5y": {
+        "leg_key": "ES_Q1X:SP500",
+        "symbol": "SP500",
+        "account_currency": "USD",
+        "total_trades": 357,
+        "win_rate_raw": 0.484593837535014,
+        "win_rate_1x": 0.48179271708683474,
+        "pf_raw": 1.3070691267971042,
+        "pf_1x": 1.2200210188286023,
+        "pf_2x": 1.0578903160911322,
+        "expectancy_r_1x": 0.09879906158211328,
+        "total_r_raw": 47.20245234273561,
+        "total_r_1x": 35.271264984814444,
+        "total_r_2x": 10.123820430776346,
+        "net_raw_usd": 23553.200000000008,
+        "net_1x_usd": 17595.33500000001,
+        "net_2x_usd": 5037.835000000003,
+        "sharpe_raw": 0.9657320096289258,
+        "sharpe_1x": 0.7210472962442566,
+        "sharpe_2x": 0.20620022436998361,
+        "max_dd_raw_pct": 5.127720963828397,
+        "max_dd_1x_pct": 6.084782117373174,
+        "max_dd_2x_pct": 8.379282050916848,
+        "avg_sl_pts": 15.05529891789548,
+        "pos_years_raw": 4,
+        "pos_years": 3,
+        "pos_years_2x": 2,
+        "max_year_r_share": 0.47698127012917674,
+        "passes_g7": true,
+        "inactivity": {
+          "max_gap_cal_days": 51,
+          "gaps_ge_30d": 2,
+          "gaps_ge_45d": 1,
+          "active_day_rate": 0.2772,
+          "p_inactivity_breach": 0.0337
+        },
+        "news_violations": 0,
+        "news_violation_details": [],
+        "yearly": {
+          "2020": {
+            "trades": 101,
+            "wins_raw": 45,
+            "losses_raw": 56,
+            "wr_raw": 0.44554455445544555,
+            "wr_1x": 0.44554455445544555,
+            "pf_raw": 1.0533990992923015,
+            "pf_1x": 0.9860201612581544,
+            "pf_2x": 0.8599528627479469,
+            "net_raw_usd": 1254.960000000001,
+            "net_1x_usd": -341.715,
+            "net_2x_usd": -3700.74,
+            "total_r_raw": 2.5440216542947223,
+            "total_r_1x": -0.6533912837697559,
+            "max_dd_raw_pct": 3.242716516684798,
+            "max_dd_1x_pct": 3.697410206579981,
+            "news_violations": 0
+          },
+          "2021": {
+            "trades": 70,
+            "wins_raw": 35,
+            "losses_raw": 35,
+            "wr_raw": 0.5,
+            "wr_1x": 0.5,
+            "pf_raw": 1.316429330068613,
+            "pf_1x": 1.1991201049530735,
+            "pf_2x": 0.9903464299566276,
+            "net_raw_usd": 4370.619999999999,
+            "net_1x_usd": 2900.4849999999997,
+            "net_2x_usd": -156.6800000000003,
+            "total_r_raw": 8.749189952135499,
+            "total_r_1x": 5.805594639526348,
+            "max_dd_raw_pct": 1.891059152161803,
+            "max_dd_1x_pct": 2.0943570725810763,
+            "news_violations": 0
+          },
+          "2022": {
+            "trades": 54,
+            "wins_raw": 33,
+            "losses_raw": 21,
+            "wr_raw": 0.6111111111111112,
+            "wr_1x": 0.5925925925925926,
+            "pf_raw": 2.144020758008004,
+            "pf_1x": 2.0365535167440476,
+            "pf_2x": 1.8283125012667165,
+            "net_raw_usd": 8998.730000000001,
+            "net_1x_usd": 8394.425,
+            "net_2x_usd": 7152.085,
+            "total_r_raw": 18.03473438792134,
+            "total_r_1x": 16.823732771519552,
+            "max_dd_raw_pct": 1.6094449003362008,
+            "max_dd_1x_pct": 1.7301179876825599,
+            "news_violations": 0
+          },
+          "2023": {
+            "trades": 61,
+            "wins_raw": 32,
+            "losses_raw": 29,
+            "wr_raw": 0.5245901639344263,
+            "wr_1x": 0.5245901639344263,
+            "pf_raw": 1.7208342470781777,
+            "pf_1x": 1.609832650928109,
+            "pf_2x": 1.4020367524959862,
+            "net_raw_usd": 9170.72,
+            "net_1x_usd": 8109.89,
+            "net_2x_usd": 5834.879999999998,
+            "total_r_raw": 18.37326939611149,
+            "total_r_1x": 16.249204210389745,
+            "max_dd_raw_pct": 2.861387282466661,
+            "max_dd_1x_pct": 2.9942279959303155,
+            "news_violations": 0
+          },
+          "2024": {
+            "trades": 71,
+            "wins_raw": 28,
+            "losses_raw": 43,
+            "wr_raw": 0.39436619718309857,
+            "wr_1x": 0.39436619718309857,
+            "pf_raw": 0.9871375026128694,
+            "pf_1x": 0.9249780722827521,
+            "pf_2x": 0.8071834895523226,
+            "net_raw_usd": -241.82999999999828,
+            "net_1x_usd": -1467.7500000000036,
+            "net_2x_usd": -4091.7099999999996,
+            "total_r_raw": -0.4987630477274206,
+            "total_r_1x": -2.9538753528514903,
+            "max_dd_raw_pct": 6.34178682024992,
+            "max_dd_1x_pct": 7.2393271880869525,
+            "news_violations": 0
+          }
+        },
+        "overnight_holds": 0,
+        "late_exits": 0,
+        "exports": {
+          "2020": {
+            "file": "st_v2_q1x_2020_sp500_icmarkets_trades.json",
+            "record_id": "k659hzc57xd7dx4b1md20xds",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2020-01-01\u20132020-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 101
+          },
+          "2021": {
+            "file": "st_v2_q1x_2021_sp500_icmarkets_trades.json",
+            "record_id": "xkw5pxsbflg60b7ji6v21uz5",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2021-01-01\u20132021-12-31",
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 70
+          },
+          "2022": {
+            "file": "st_v2_q1x_2022_sp500_icmarkets_trades.json",
+            "record_id": "fhkc071eoeu7ihy22reqfphn",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2022-01-01\u20132022-12-31",
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 54
+          },
+          "2023": {
+            "file": "st_v2_q1x_2023_sp500_icmarkets_trades.json",
+            "record_id": "ij1ff1use71qrz9mu5uy05io",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2023-01-01\u20132023-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 61
+          },
+          "2024": {
+            "file": "st_v2_q1x_2024_sp500_icmarkets_trades.json",
+            "record_id": "f8fx29xdrdzttra2ukoluk63",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2024-01-01\u20132024-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 71
+          }
+        }
+      },
+      "nq_amdx_v8_5y": {
+        "leg_key": "NQ_AMDX:NAS100",
+        "symbol": "NAS100",
+        "account_currency": "USD",
+        "total_trades": 172,
+        "win_rate_raw": 0.2558139534883721,
+        "win_rate_1x": 0.2558139534883721,
+        "pf_raw": 2.041101569709804,
+        "pf_1x": 1.8406302450353607,
+        "pf_2x": 1.5005728428149983,
+        "expectancy_r_1x": 0.40186630798987294,
+        "total_r_raw": 78.0545954774123,
+        "total_r_1x": 69.12100497425814,
+        "total_r_2x": 49.15884931734971,
+        "net_raw_usd": 38897.97,
+        "net_1x_usd": 34443.36999999999,
+        "net_2x_usd": 24489.360000000008,
+        "sharpe_raw": 1.2743714423241737,
+        "sharpe_1x": 1.1288153563299466,
+        "sharpe_2x": 0.8028105073897317,
+        "max_dd_raw_pct": 5.460472073629973,
+        "max_dd_1x_pct": 6.2758359894117,
+        "max_dd_2x_pct": 8.803112593740146,
+        "avg_sl_pts": 32.09293655628511,
+        "pos_years_raw": 5,
+        "pos_years": 5,
+        "pos_years_2x": 4,
+        "max_year_r_share": 0.34878711836363235,
+        "passes_g7": true,
+        "inactivity": {
+          "max_gap_cal_days": 42,
+          "gaps_ge_30d": 7,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.1272,
+          "p_inactivity_breach": 0.6287
+        },
+        "news_violations": 9,
+        "news_violation_details": [
+          {
+            "trade_id": "NQ_AMDX_IC_2020_ST_3",
+            "release_type": "NFP",
+            "ny_date": "2020-01-10"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2022_ST_13",
+            "release_type": "CPI",
+            "ny_date": "2022-03-10"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2022_ST_25",
+            "release_type": "NFP",
+            "ny_date": "2022-05-06"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2022_ST_61",
+            "release_type": "NFP",
+            "ny_date": "2022-12-02"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2023_ST_9",
+            "release_type": "FOMC",
+            "ny_date": "2023-02-01"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2023_ST_21",
+            "release_type": "CPI",
+            "ny_date": "2023-04-12"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2023_ST_31",
+            "release_type": "NFP",
+            "ny_date": "2023-06-02"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2023_ST_69",
+            "release_type": "FOMC",
+            "ny_date": "2023-12-13"
+          },
+          {
+            "trade_id": "NQ_AMDX_IC_2024_ST_5",
+            "release_type": "NFP",
+            "ny_date": "2024-02-02"
+          }
+        ],
+        "yearly": {
+          "2020": {
+            "trades": 42,
+            "wins_raw": 9,
+            "losses_raw": 29,
+            "wr_raw": 0.21428571428571427,
+            "wr_1x": 0.21428571428571427,
+            "pf_raw": 1.3032567196386773,
+            "pf_1x": 1.146259473071532,
+            "pf_2x": 0.8949645054122047,
+            "net_raw_usd": 2734.7599999999993,
+            "net_1x_usd": 1477.5600000000006,
+            "net_2x_usd": -1312.700000000001,
+            "total_r_raw": 5.502804827096404,
+            "total_r_1x": 2.981915402462291,
+            "max_dd_raw_pct": 4.07379430183843,
+            "max_dd_1x_pct": 4.660627171153216,
+            "news_violations": 1
+          },
+          "2021": {
+            "trades": 34,
+            "wins_raw": 9,
+            "losses_raw": 24,
+            "wr_raw": 0.2647058823529412,
+            "wr_1x": 0.2647058823529412,
+            "pf_raw": 1.820173331518186,
+            "pf_1x": 1.6456248319541131,
+            "pf_2x": 1.3431355841572274,
+            "net_raw_usd": 7289.840000000001,
+            "net_1x_usd": 6267.1900000000005,
+            "net_2x_usd": 3946.4950000000003,
+            "total_r_raw": 14.625373661625359,
+            "total_r_1x": 12.574995479507734,
+            "max_dd_raw_pct": 2.5576865213845084,
+            "max_dd_1x_pct": 2.8637548854614012,
+            "news_violations": 0
+          },
+          "2022": {
+            "trades": 34,
+            "wins_raw": 8,
+            "losses_raw": 24,
+            "wr_raw": 0.23529411764705882,
+            "wr_1x": 0.23529411764705882,
+            "pf_raw": 2.4023172758615954,
+            "pf_1x": 2.2424601026116995,
+            "pf_2x": 1.9450460889520171,
+            "net_raw_usd": 10209.010000000002,
+            "net_1x_usd": 9638.259999999998,
+            "net_2x_usd": 8343.415000000003,
+            "total_r_raw": 20.51423933448842,
+            "total_r_1x": 19.36875176769506,
+            "max_dd_raw_pct": 1.901320030723617,
+            "max_dd_1x_pct": 2.0119449252273465,
+            "news_violations": 3
+          },
+          "2023": {
+            "trades": 37,
+            "wins_raw": 12,
+            "losses_raw": 22,
+            "wr_raw": 0.32432432432432434,
+            "wr_1x": 0.32432432432432434,
+            "pf_raw": 2.912305884659675,
+            "pf_1x": 2.5860914323666155,
+            "pf_2x": 2.0455826344075017,
+            "net_raw_usd": 13069.1,
+            "net_1x_usd": 12036.149999999998,
+            "net_2x_usd": 9710.189999999999,
+            "total_r_raw": 26.17965100015691,
+            "total_r_1x": 24.108516143369794,
+            "max_dd_raw_pct": 1.8535654649085263,
+            "max_dd_1x_pct": 2.054289915270997,
+            "news_violations": 4
+          },
+          "2024": {
+            "trades": 25,
+            "wins_raw": 6,
+            "losses_raw": 19,
+            "wr_raw": 0.24,
+            "wr_1x": 0.24,
+            "pf_raw": 2.0474346998335786,
+            "pf_1x": 1.8635897982405782,
+            "pf_2x": 1.5584326121026342,
+            "net_raw_usd": 5595.260000000001,
+            "net_1x_usd": 5024.21,
+            "net_2x_usd": 3801.960000000001,
+            "total_r_raw": 11.232526654045227,
+            "total_r_1x": 10.086826181223257,
+            "max_dd_raw_pct": 2.9757344325100683,
+            "max_dd_1x_pct": 3.2021025704269324,
+            "news_violations": 1
+          }
+        },
+        "exports": {
+          "2020": {
+            "file": "st_i5_d1atr015_2020_icmarkets_trades.json",
+            "record_id": "wlg1og12gj4ren5ggpelc4o0",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2020-01-01\u20132020-12-30",
+            "ticker": "Nasdaq 100",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 42
+          },
+          "2021": {
+            "file": "st_i5_d1atr015_2021_icmarkets_trades.json",
+            "record_id": "lym5a2q5f05q64bd4olq8fle",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2021-01-01\u20132021-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 34
+          },
+          "2022": {
+            "file": "st_i5_d1atr015_2022_icmarkets_trades.json",
+            "record_id": "sus1eozjia334107gkvfbyez",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2022-01-01\u20132022-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 34
+          },
+          "2023": {
+            "file": "st_i5_d1atr015_2023_icmarkets_trades.json",
+            "record_id": "gujhqhvu4vrzvzw37fpi93qd",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2023-01-01\u20132023-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 37
+          },
+          "2024": {
+            "file": "st_i5_d1atr015_2024_icmarkets_trades.json",
+            "record_id": "x9242jqdiemehcvqf6sf2qwy",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2024-01-01\u20132024-12-30",
+            "ticker": "Nasdaq 100",
+            "data_provider": "icmarkets",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 25
+          }
+        }
+      },
+      "es_q1x_2024_wf": {
+        "leg_key": "ES_Q1X:SP500",
+        "symbol": "SP500",
+        "account_currency": "USD",
+        "total_trades": 71,
+        "win_rate_raw": 0.39436619718309857,
+        "win_rate_1x": 0.39436619718309857,
+        "pf_raw": 0.9871375026128694,
+        "pf_1x": 0.9249780722827521,
+        "pf_2x": 0.8071834895523226,
+        "expectancy_r_1x": -0.04160387820917592,
+        "total_r_raw": -0.4987630477274206,
+        "total_r_1x": -2.9538753528514903,
+        "total_r_2x": -8.208762243193615,
+        "net_raw_usd": -241.82999999999828,
+        "net_1x_usd": -1467.7500000000036,
+        "net_2x_usd": -4091.7099999999996,
+        "sharpe_raw": -0.04674753726298924,
+        "sharpe_1x": -0.2831064968063615,
+        "sharpe_2x": -0.7866888146767749,
+        "max_dd_raw_pct": 6.34178682024992,
+        "max_dd_1x_pct": 7.2393271880869525,
+        "max_dd_2x_pct": 9.141285247700486,
+        "avg_sl_pts": 13.213443956069389,
+        "pos_years_raw": 0,
+        "pos_years": 0,
+        "pos_years_2x": 0,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "inactivity": {
+          "max_gap_cal_days": 27,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.2851,
+          "p_inactivity_breach": 0.0268
+        },
+        "news_violations": 0,
+        "news_violation_details": [],
+        "yearly": {
+          "2024": {
+            "trades": 71,
+            "wins_raw": 28,
+            "losses_raw": 43,
+            "wr_raw": 0.39436619718309857,
+            "wr_1x": 0.39436619718309857,
+            "pf_raw": 0.9871375026128694,
+            "pf_1x": 0.9249780722827521,
+            "pf_2x": 0.8071834895523226,
+            "net_raw_usd": -241.82999999999828,
+            "net_1x_usd": -1467.7500000000036,
+            "net_2x_usd": -4091.7099999999996,
+            "total_r_raw": -0.4987630477274206,
+            "total_r_1x": -2.9538753528514903,
+            "max_dd_raw_pct": 6.34178682024992,
+            "max_dd_1x_pct": 7.2393271880869525,
+            "news_violations": 0
+          }
+        }
+      },
+      "nq_amdx_v8_2024_wf": {
+        "leg_key": "NQ_AMDX:NAS100",
+        "symbol": "NAS100",
+        "account_currency": "USD",
+        "total_trades": 25,
+        "win_rate_raw": 0.24,
+        "win_rate_1x": 0.24,
+        "pf_raw": 2.0474346998335786,
+        "pf_1x": 1.8635897982405782,
+        "pf_2x": 1.5584326121026342,
+        "expectancy_r_1x": 0.4034730472489303,
+        "total_r_raw": 11.232526654045227,
+        "total_r_1x": 10.086826181223257,
+        "total_r_2x": 7.634531640224646,
+        "net_raw_usd": 5595.260000000001,
+        "net_1x_usd": 5024.21,
+        "net_2x_usd": 3801.960000000001,
+        "sharpe_raw": 1.1453370174063486,
+        "sharpe_1x": 1.0286270119235765,
+        "sharpe_2x": 0.7791524321150727,
+        "max_dd_raw_pct": 2.9757344325100683,
+        "max_dd_1x_pct": 3.2021025704269324,
+        "max_dd_2x_pct": 3.6703978314933083,
+        "avg_sl_pts": 34.740320154245566,
+        "pos_years_raw": 1,
+        "pos_years": 1,
+        "pos_years_2x": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "inactivity": {
+          "max_gap_cal_days": 42,
+          "gaps_ge_30d": 3,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.1078,
+          "p_inactivity_breach": 0.7665
+        },
+        "news_violations": 1,
+        "news_violation_details": [
+          {
+            "trade_id": "NQ_AMDX_IC_2024_ST_5",
+            "release_type": "NFP",
+            "ny_date": "2024-02-02"
+          }
+        ],
+        "yearly": {
+          "2024": {
+            "trades": 25,
+            "wins_raw": 6,
+            "losses_raw": 19,
+            "wr_raw": 0.24,
+            "wr_1x": 0.24,
+            "pf_raw": 2.0474346998335786,
+            "pf_1x": 1.8635897982405782,
+            "pf_2x": 1.5584326121026342,
+            "net_raw_usd": 5595.260000000001,
+            "net_1x_usd": 5024.21,
+            "net_2x_usd": 3801.960000000001,
+            "total_r_raw": 11.232526654045227,
+            "total_r_1x": 10.086826181223257,
+            "max_dd_raw_pct": 2.9757344325100683,
+            "max_dd_1x_pct": 3.2021025704269324,
+            "news_violations": 1
+          }
+        }
+      },
+      "portfolio_2024_wf_050": {
+        "risk_pct": 0.5,
+        "account_currency": "USD",
+        "max_open_risk_pct": 1.5,
+        "portfolio_daily_breaker_pct": 2.0,
+        "total_trades": 96,
+        "dropped_trades": 0,
+        "dropped_reasons": {
+          "MAX_OPEN_RISK": 0,
+          "DAILY_BREAKER": 0
+        },
+        "win_rate_raw": 0.3541666666666667,
+        "win_rate_1x": 0.3541666666666667,
+        "pf_raw": 1.2218341688696004,
+        "pf_1x": 1.140220197142929,
+        "pf_2x": 0.9897776820441018,
+        "expectancy_r_1x": 0.0743015711288726,
+        "total_r_raw": 10.733763606317801,
+        "total_r_1x": 7.1329508283717695,
+        "total_r_2x": -0.5742306029689768,
+        "net_raw_usd": 5366.881803158902,
+        "net_1x_usd": 3566.475414185885,
+        "net_2x_usd": -287.1153014844842,
+        "sharpe_raw": 0.7477901403581702,
+        "sharpe_1x": 0.4955141372184688,
+        "sharpe_2x": -0.03968741010211169,
+        "sortino_1x": 0.9349589569742437,
+        "max_dd_raw_pct": 6.365691090848408,
+        "max_dd_1x_pct": 7.141610573198659,
+        "max_dd_2x_pct": 8.803782636586188,
+        "daily_corr_es_nq": 0.015915508144191924,
+        "pos_years_raw": 1,
+        "pos_years": 1,
+        "pos_years_2x": 0,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2024": {
+            "trades": 96,
+            "total_r_1x": 7.1329508283717695,
+            "net_raw_usd": 5366.881803158902,
+            "net_1x_usd": 3566.475414185885,
+            "net_2x_usd": -287.1153014844842,
+            "pf_1x": 1.140220197142929
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 16,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3614,
+          "p_inactivity_breach": 0.003
+        },
+        "clusters": {
+          "multi_leg_clusters": 2,
+          "trades_in_multi_leg_clusters": 4,
+          "max_cluster_size": 2
+        },
+        "per_leg_summary": {
+          "ES_Q1X:SP500": {
+            "admitted": 71,
+            "dropped": 0,
+            "total_r": -2.9538753528514903,
+            "net_pnl_usd": -1476.9376764257438,
+            "profit_factor": 0.924627107079619
+          },
+          "NQ_AMDX:NAS100": {
+            "admitted": 25,
+            "dropped": 0,
+            "total_r": 10.086826181223257,
+            "net_pnl_usd": 5043.413090611628,
+            "profit_factor": 1.8636362721922617
+          }
+        },
+        "news_violations_admitted": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 1
+        },
+        "dsr": {
+          "n_v2": 17,
+          "dsr_v2_null": 0.08615544337966291,
+          "dsr_v2_emp": 0.36807576777160245,
+          "n_pooled": 87,
+          "dsr_pooled_null": 0.020766719544298966,
+          "dsr_pooled_emp": 0.12355220883025803
+        }
+      },
+      "portfolio_5y_risk_tiers": {
+        "0.35": {
+          "risk_pct": 0.35,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 529,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.4102079395085066,
+          "win_rate_1x": 0.40831758034026466,
+          "pf_raw": 1.5479791264810339,
+          "pf_1x": 1.4307227430969949,
+          "pf_2x": 1.2176075501239418,
+          "expectancy_r_1x": 0.19733888461072313,
+          "total_r_raw": 125.257047820148,
+          "total_r_1x": 104.39226995907254,
+          "total_r_2x": 59.282669748126054,
+          "net_raw_usd": 43839.96673705175,
+          "net_1x_usd": 36537.29448567539,
+          "net_2x_usd": 20748.93441184411,
+          "sharpe_raw": 1.6394405412859978,
+          "sharpe_1x": 1.3654946396917853,
+          "sharpe_2x": 0.7738706932956275,
+          "sortino_1x": 2.8907394098351746,
+          "max_dd_raw_pct": 3.2453312125102043,
+          "max_dd_1x_pct": 3.790688894236168,
+          "max_dd_2x_pct": 7.11697939040424,
+          "daily_corr_es_nq": -0.04881472558184537,
+          "pos_years_raw": 5,
+          "pos_years": 5,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.38659682723234184,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 143,
+              "total_r_1x": 2.328524118692534,
+              "net_raw_usd": 2816.3892684868906,
+              "net_1x_usd": 814.9834415423868,
+              "net_2x_usd": -3497.402766096216,
+              "pf_1x": 1.0336461191126345
+            },
+            "2021": {
+              "trades": 104,
+              "total_r_1x": 18.380590119034082,
+              "net_raw_usd": 8181.097264816301,
+              "net_1x_usd": 6433.206541661929,
+              "net_2x_usd": 2662.1628940320006,
+              "pf_1x": 1.3778393505639464
+            },
+            "2022": {
+              "trades": 88,
+              "total_r_1x": 36.1924845392146,
+              "net_raw_usd": 13492.140802843418,
+              "net_1x_usd": 12667.36958872511,
+              "net_2x_usd": 10886.49922217288,
+              "pf_1x": 2.1379750176404873
+            },
+            "2023": {
+              "trades": 98,
+              "total_r_1x": 40.357720353759554,
+              "net_raw_usd": 15593.52213869394,
+              "net_1x_usd": 14125.20212381584,
+              "net_2x_usd": 10898.65577277458,
+              "pf_1x": 1.9646065191299695
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": 7.1329508283717695,
+              "net_raw_usd": 3756.8172622112306,
+              "net_1x_usd": 2496.5327899301183,
+              "net_2x_usd": -200.9807110391401,
+              "pf_1x": 1.1402201971429293
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 27,
+            "gaps_ge_30d": 0,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3565,
+            "p_inactivity_breach": 0.0035
+          },
+          "clusters": {
+            "multi_leg_clusters": 18,
+            "trades_in_multi_leg_clusters": 36,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 357,
+              "dropped": 0,
+              "total_r": 35.271264984814444,
+              "net_pnl_usd": 12344.942744685044,
+              "profit_factor": 1.2202171204730818
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 172,
+              "dropped": 0,
+              "total_r": 69.12100497425814,
+              "net_pnl_usd": 24192.351740990354,
+              "profit_factor": 1.8408933412893091
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 9
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.9234241863133918,
+            "dsr_v2_emp": 0.9185490883354881,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.7575742354679854,
+            "dsr_pooled_emp": 0.2766852707436007
+          },
+          "prop_500d": {
+            "risk_pct": 0.35,
+            "p1_pass_rate": 0.8664,
+            "p2_pass_rate": 0.6914819944598338,
+            "combined_pass_rate": 0.5991,
+            "blowup_rate": 0.0085,
+            "pass_rate_60d": 0.0,
+            "median_days_to_pass": 337.0,
+            "funded_trailing_blowup_rate": 0.0149,
+            "funded_median_return_pct": 3.4269459289176734,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.35,
+            "p1_pass_rate": 0.9853,
+            "p2_pass_rate": 0.9627524611793362,
+            "combined_pass_rate": 0.9486,
+            "blowup_rate": 0.0135,
+            "pass_rate_60d": 0.0,
+            "median_days_to_pass": 426.0,
+            "funded_trailing_blowup_rate": 0.0148,
+            "funded_median_return_pct": 3.429790368918446,
+            "passes_g4": true
+          }
+        },
+        "0.50": {
+          "risk_pct": 0.5,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 529,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.4102079395085066,
+          "win_rate_1x": 0.40831758034026466,
+          "pf_raw": 1.5479791264810365,
+          "pf_1x": 1.4307227430969955,
+          "pf_2x": 1.2176075501239414,
+          "expectancy_r_1x": 0.19733888461072313,
+          "total_r_raw": 125.257047820148,
+          "total_r_1x": 104.39226995907254,
+          "total_r_2x": 59.282669748126054,
+          "net_raw_usd": 62628.523910073876,
+          "net_1x_usd": 52196.13497953624,
+          "net_2x_usd": 29641.334874063014,
+          "sharpe_raw": 1.6394405412859978,
+          "sharpe_1x": 1.365494639691785,
+          "sharpe_2x": 0.7738706932956275,
+          "sortino_1x": 2.8907394098351746,
+          "max_dd_raw_pct": 4.223327234059252,
+          "max_dd_1x_pct": 5.312986186091454,
+          "max_dd_2x_pct": 10.131623690835017,
+          "daily_corr_es_nq": -0.04881472558184513,
+          "pos_years_raw": 5,
+          "pos_years": 5,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.38659682723234184,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 143,
+              "total_r_1x": 2.328524118692534,
+              "net_raw_usd": 4023.413240695563,
+              "net_1x_usd": 1164.2620593462675,
+              "net_2x_usd": -4996.28966585174,
+              "pf_1x": 1.0336461191126347
+            },
+            "2021": {
+              "trades": 104,
+              "total_r_1x": 18.380590119034082,
+              "net_raw_usd": 11687.281806880424,
+              "net_1x_usd": 9190.295059517042,
+              "net_2x_usd": 3803.089848617145,
+              "pf_1x": 1.3778393505639466
+            },
+            "2022": {
+              "trades": 88,
+              "total_r_1x": 36.1924845392146,
+              "net_raw_usd": 19274.486861204874,
+              "net_1x_usd": 18096.2422696073,
+              "net_2x_usd": 15552.141745961271,
+              "pf_1x": 2.1379750176404873
+            },
+            "2023": {
+              "trades": 98,
+              "total_r_1x": 40.357720353759554,
+              "net_raw_usd": 22276.460198134206,
+              "net_1x_usd": 20178.860176879785,
+              "net_2x_usd": 15569.508246820835,
+              "pf_1x": 1.964606519129971
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": 7.1329508283717695,
+              "net_raw_usd": 5366.881803158902,
+              "net_1x_usd": 3566.475414185885,
+              "net_2x_usd": -287.1153014844842,
+              "pf_1x": 1.140220197142929
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 27,
+            "gaps_ge_30d": 0,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3565,
+            "p_inactivity_breach": 0.0035
+          },
+          "clusters": {
+            "multi_leg_clusters": 18,
+            "trades_in_multi_leg_clusters": 36,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 357,
+              "dropped": 0,
+              "total_r": 35.271264984814444,
+              "net_pnl_usd": 17635.632492407218,
+              "profit_factor": 1.220217120473083
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 172,
+              "dropped": 0,
+              "total_r": 69.12100497425814,
+              "net_pnl_usd": 34560.50248712908,
+              "profit_factor": 1.8408933412893085
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 9
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.9234241863133918,
+            "dsr_v2_emp": 0.9185490883354881,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.7575742354679853,
+            "dsr_pooled_emp": 0.2766852707436006
+          },
+          "prop_500d": {
+            "risk_pct": 0.5,
+            "p1_pass_rate": 0.9175,
+            "p2_pass_rate": 0.8513351498637602,
+            "combined_pass_rate": 0.7811,
+            "blowup_rate": 0.054,
+            "pass_rate_60d": 0.0039,
+            "median_days_to_pass": 258.0,
+            "funded_trailing_blowup_rate": 0.0928,
+            "funded_median_return_pct": 4.890640049058494,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.5,
+            "p1_pass_rate": 0.9649,
+            "p2_pass_rate": 0.9654886516737485,
+            "combined_pass_rate": 0.9316,
+            "blowup_rate": 0.0625,
+            "pass_rate_60d": 0.0039,
+            "median_days_to_pass": 291.0,
+            "funded_trailing_blowup_rate": 0.0945,
+            "funded_median_return_pct": 4.857868805553219,
+            "passes_g4": true
+          }
+        },
+        "0.65": {
+          "risk_pct": 0.65,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 529,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.4102079395085066,
+          "win_rate_1x": 0.40831758034026466,
+          "pf_raw": 1.5479791264810359,
+          "pf_1x": 1.4307227430969987,
+          "pf_2x": 1.2176075501239425,
+          "expectancy_r_1x": 0.19733888461072313,
+          "total_r_raw": 125.257047820148,
+          "total_r_1x": 104.39226995907254,
+          "total_r_2x": 59.282669748126054,
+          "net_raw_usd": 81417.08108309619,
+          "net_1x_usd": 67854.97547339716,
+          "net_2x_usd": 38533.73533628193,
+          "sharpe_raw": 1.6394405412859983,
+          "sharpe_1x": 1.365494639691785,
+          "sharpe_2x": 0.7738706932956275,
+          "sortino_1x": 2.890739409835174,
+          "max_dd_raw_pct": 5.388354535036561,
+          "max_dd_1x_pct": 6.824766687487418,
+          "max_dd_2x_pct": 13.125295129181636,
+          "daily_corr_es_nq": -0.048814725581845284,
+          "pos_years_raw": 5,
+          "pos_years": 5,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.38659682723234184,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 143,
+              "total_r_1x": 2.328524118692534,
+              "net_raw_usd": 5230.437212904231,
+              "net_1x_usd": 1513.5406771501462,
+              "net_2x_usd": -6495.176565607262,
+              "pf_1x": 1.0336461191126354
+            },
+            "2021": {
+              "trades": 104,
+              "total_r_1x": 18.380590119034082,
+              "net_raw_usd": 15193.466348944557,
+              "net_1x_usd": 11947.383577372155,
+              "net_2x_usd": 4944.016803202291,
+              "pf_1x": 1.3778393505639464
+            },
+            "2022": {
+              "trades": 88,
+              "total_r_1x": 36.1924845392146,
+              "net_raw_usd": 25056.832919566332,
+              "net_1x_usd": 23525.114950489482,
+              "net_2x_usd": 20217.784269749638,
+              "pf_1x": 2.1379750176404873
+            },
+            "2023": {
+              "trades": 98,
+              "total_r_1x": 40.357720353759554,
+              "net_raw_usd": 28959.39825757447,
+              "net_1x_usd": 26232.518229943704,
+              "net_2x_usd": 20240.360720867084,
+              "pf_1x": 1.9646065191299695
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": 7.1329508283717695,
+              "net_raw_usd": 6976.946344106573,
+              "net_1x_usd": 4636.41803844165,
+              "net_2x_usd": -373.2498919298338,
+              "pf_1x": 1.1402201971429287
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 27,
+            "gaps_ge_30d": 0,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3565,
+            "p_inactivity_breach": 0.0035
+          },
+          "clusters": {
+            "multi_leg_clusters": 18,
+            "trades_in_multi_leg_clusters": 36,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 357,
+              "dropped": 0,
+              "total_r": 35.271264984814444,
+              "net_pnl_usd": 22926.32224012936,
+              "profit_factor": 1.220217120473083
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 172,
+              "dropped": 0,
+              "total_r": 69.12100497425814,
+              "net_pnl_usd": 44928.65323326779,
+              "profit_factor": 1.840893341289308
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 9
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.9234241863133918,
+            "dsr_v2_emp": 0.918549088335488,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.7575742354679853,
+            "dsr_pooled_emp": 0.2766852707436006
+          },
+          "prop_500d": {
+            "risk_pct": 0.65,
+            "p1_pass_rate": 0.915,
+            "p2_pass_rate": 0.8986885245901639,
+            "combined_pass_rate": 0.8223,
+            "blowup_rate": 0.1235,
+            "pass_rate_60d": 0.0242,
+            "median_days_to_pass": 202.0,
+            "funded_trailing_blowup_rate": 0.2139,
+            "funded_median_return_pct": 5.959052960032132,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.65,
+            "p1_pass_rate": 0.9291,
+            "p2_pass_rate": 0.9356366376062857,
+            "combined_pass_rate": 0.8693,
+            "blowup_rate": 0.1299,
+            "pass_rate_60d": 0.0242,
+            "median_days_to_pass": 209.0,
+            "funded_trailing_blowup_rate": 0.2139,
+            "funded_median_return_pct": 6.0153120000310665,
+            "passes_g4": false
+          }
+        }
+      },
+      "portfolio_5y_frozen_050": {
+        "risk_pct": 0.5,
+        "account_currency": "USD",
+        "max_open_risk_pct": 1.5,
+        "portfolio_daily_breaker_pct": 2.0,
+        "total_trades": 529,
+        "dropped_trades": 0,
+        "dropped_reasons": {
+          "MAX_OPEN_RISK": 0,
+          "DAILY_BREAKER": 0
+        },
+        "win_rate_raw": 0.4102079395085066,
+        "win_rate_1x": 0.40831758034026466,
+        "pf_raw": 1.5479791264810365,
+        "pf_1x": 1.4307227430969955,
+        "pf_2x": 1.2176075501239414,
+        "expectancy_r_1x": 0.19733888461072313,
+        "total_r_raw": 125.257047820148,
+        "total_r_1x": 104.39226995907254,
+        "total_r_2x": 59.282669748126054,
+        "net_raw_usd": 62628.523910073876,
+        "net_1x_usd": 52196.13497953624,
+        "net_2x_usd": 29641.334874063014,
+        "sharpe_raw": 1.6394405412859978,
+        "sharpe_1x": 1.365494639691785,
+        "sharpe_2x": 0.7738706932956275,
+        "sortino_1x": 2.8907394098351746,
+        "max_dd_raw_pct": 4.223327234059252,
+        "max_dd_1x_pct": 5.312986186091454,
+        "max_dd_2x_pct": 10.131623690835017,
+        "daily_corr_es_nq": -0.04881472558184513,
+        "pos_years_raw": 5,
+        "pos_years": 5,
+        "pos_years_2x": 3,
+        "max_year_r_share": 0.38659682723234184,
+        "passes_g7": true,
+        "yearly": {
+          "2020": {
+            "trades": 143,
+            "total_r_1x": 2.328524118692534,
+            "net_raw_usd": 4023.413240695563,
+            "net_1x_usd": 1164.2620593462675,
+            "net_2x_usd": -4996.28966585174,
+            "pf_1x": 1.0336461191126347
+          },
+          "2021": {
+            "trades": 104,
+            "total_r_1x": 18.380590119034082,
+            "net_raw_usd": 11687.281806880424,
+            "net_1x_usd": 9190.295059517042,
+            "net_2x_usd": 3803.089848617145,
+            "pf_1x": 1.3778393505639466
+          },
+          "2022": {
+            "trades": 88,
+            "total_r_1x": 36.1924845392146,
+            "net_raw_usd": 19274.486861204874,
+            "net_1x_usd": 18096.2422696073,
+            "net_2x_usd": 15552.141745961271,
+            "pf_1x": 2.1379750176404873
+          },
+          "2023": {
+            "trades": 98,
+            "total_r_1x": 40.357720353759554,
+            "net_raw_usd": 22276.460198134206,
+            "net_1x_usd": 20178.860176879785,
+            "net_2x_usd": 15569.508246820835,
+            "pf_1x": 1.964606519129971
+          },
+          "2024": {
+            "trades": 96,
+            "total_r_1x": 7.1329508283717695,
+            "net_raw_usd": 5366.881803158902,
+            "net_1x_usd": 3566.475414185885,
+            "net_2x_usd": -287.1153014844842,
+            "pf_1x": 1.140220197142929
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 27,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3565,
+          "p_inactivity_breach": 0.0035
+        },
+        "clusters": {
+          "multi_leg_clusters": 18,
+          "trades_in_multi_leg_clusters": 36,
+          "max_cluster_size": 2
+        },
+        "per_leg_summary": {
+          "ES_Q1X:SP500": {
+            "admitted": 357,
+            "dropped": 0,
+            "total_r": 35.271264984814444,
+            "net_pnl_usd": 17635.632492407218,
+            "profit_factor": 1.220217120473083
+          },
+          "NQ_AMDX:NAS100": {
+            "admitted": 172,
+            "dropped": 0,
+            "total_r": 69.12100497425814,
+            "net_pnl_usd": 34560.50248712908,
+            "profit_factor": 1.8408933412893085
+          }
+        },
+        "news_violations_admitted": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 9
+        },
+        "dsr": {
+          "n_v2": 17,
+          "dsr_v2_null": 0.9234241863133918,
+          "dsr_v2_emp": 0.9185490883354881,
+          "n_pooled": 87,
+          "dsr_pooled_null": 0.7575742354679853,
+          "dsr_pooled_emp": 0.2766852707436006
+        },
+        "prop_500d": {
+          "risk_pct": 0.5,
+          "p1_pass_rate": 0.9175,
+          "p2_pass_rate": 0.8513351498637602,
+          "combined_pass_rate": 0.7811,
+          "blowup_rate": 0.054,
+          "pass_rate_60d": 0.0039,
+          "median_days_to_pass": 258.0,
+          "funded_trailing_blowup_rate": 0.0928,
+          "funded_median_return_pct": 4.890640049058494,
+          "passes_g4": false
+        },
+        "prop_1000d": {
+          "risk_pct": 0.5,
+          "p1_pass_rate": 0.9649,
+          "p2_pass_rate": 0.9654886516737485,
+          "combined_pass_rate": 0.9316,
+          "blowup_rate": 0.0625,
+          "pass_rate_60d": 0.0039,
+          "median_days_to_pass": 291.0,
+          "funded_trailing_blowup_rate": 0.0945,
+          "funded_median_return_pct": 4.857868805553219,
+          "passes_g4": true
+        }
+      },
+      "per_leg_news_counts_5y": {
+        "ES_Q1X:SP500": 0,
+        "NQ_AMDX:NAS100": 9,
+        "admitted_050": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 9
+        },
+        "prop_note": "ES QT-Q1X v1 = 0 +-5m CPI/NFP/FOMC violations (news-safe). NQ NY-AMDX v8 = 9 standalone (9 admitted) \u2014 Swing / news-permissive prop account tier only."
+      },
+      "tearsheet_gates": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.43",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.43, A+ E[R]=0.197 (n=529), IS+WF trades=529"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "FAIL",
+          "actual": "0.277",
+          "threshold": "DSR >= 0.95",
+          "detail": "DSR=0.277"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "100.0%",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 78.1% / Blowup 5.4% / Funded 9.3%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.50%, 60d=0.4%, med_days=258"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "PASS",
+          "actual": "1.22",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.22"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=1.1% (529 vs 523), IC 1x PF=1.431, Pep 1x PF=1.336"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "PASS",
+          "actual": "38.7%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "max_year_r_share=38.7%"
+        }
+      },
+      "task4_scorecard": {
+        "G1_5y_pf_1x_ge_1_25": true,
+        "G2_dsr_v2_emp_ge_0_95": false,
+        "G2_dsr_pooled_emp_ge_0_95": false,
+        "G3_is_plateaus_pass": true,
+        "G4_500d_pass": false,
+        "G4_1000d_pass": true,
+        "G5_5y_pf_2x_ge_1_15": true,
+        "G6_es_parity_pass": false,
+        "G6_portfolio_parity_pass": true,
+        "G7_max_yr_share_le_60pct": true,
+        "inactivity_30d_le_5pct": true,
+        "es_news_zero": true
+      }
+    },
+    "pepperstone": {
+      "broker_id": "pepperstone",
+      "broker_label": "Pepperstone",
+      "tearsheet_title": "QT-Specialist v2.1 Pepperstone 5Yr 2020-2024",
+      "account_currency": "USD",
+      "es_q1x_5y": {
+        "leg_key": "ES_Q1X:SP500",
+        "symbol": "SP500",
+        "account_currency": "USD",
+        "total_trades": 353,
+        "win_rate_raw": 0.4730878186968839,
+        "win_rate_1x": 0.46175637393767704,
+        "pf_raw": 1.2362581753761543,
+        "pf_1x": 1.155612099555613,
+        "pf_2x": 1.005089884468274,
+        "expectancy_r_1x": 0.07210512265816019,
+        "total_r_raw": 37.08561971671401,
+        "total_r_1x": 25.453108298330545,
+        "total_r_2x": 0.9242392072622848,
+        "net_raw_usd": 18509.28999999999,
+        "net_1x_usd": 12700.419999999996,
+        "net_2x_usd": 451.5250000000022,
+        "sharpe_raw": 0.7635360294319857,
+        "sharpe_1x": 0.5233904063392397,
+        "sharpe_2x": 0.018569715308748517,
+        "max_dd_raw_pct": 5.661688555347092,
+        "max_dd_1x_pct": 6.666882561859181,
+        "max_dd_2x_pct": 9.211429339087614,
+        "avg_sl_pts": 15.237169532758703,
+        "pos_years_raw": 4,
+        "pos_years": 4,
+        "pos_years_2x": 2,
+        "max_year_r_share": 0.5893624251999326,
+        "passes_g7": true,
+        "inactivity": {
+          "max_gap_cal_days": 51,
+          "gaps_ge_30d": 2,
+          "gaps_ge_45d": 1,
+          "active_day_rate": 0.2741,
+          "p_inactivity_breach": 0.0362
+        },
+        "news_violations": 0,
+        "news_violation_details": [],
+        "yearly": {
+          "2020": {
+            "trades": 96,
+            "wins_raw": 42,
+            "losses_raw": 54,
+            "wr_raw": 0.4375,
+            "wr_1x": 0.4270833333333333,
+            "pf_raw": 1.087075163182353,
+            "pf_1x": 1.0213411404739776,
+            "pf_2x": 0.8974543236742234,
+            "net_raw_usd": 1973.01,
+            "net_1x_usd": 502.6800000000003,
+            "net_2x_usd": -2607.794999999999,
+            "total_r_raw": 3.958192480201314,
+            "total_r_1x": 1.0136535357769665,
+            "max_dd_raw_pct": 4.338575131755528,
+            "max_dd_1x_pct": 4.70358219819845,
+            "news_violations": 0
+          },
+          "2021": {
+            "trades": 72,
+            "wins_raw": 34,
+            "losses_raw": 38,
+            "wr_raw": 0.4722222222222222,
+            "wr_1x": 0.4722222222222222,
+            "pf_raw": 1.1149739543419972,
+            "pf_1x": 1.0148035026191597,
+            "pf_2x": 0.8372950237461874,
+            "net_raw_usd": 1762.8600000000006,
+            "net_1x_usd": 238.99499999999944,
+            "net_2x_usd": -2920.5950000000003,
+            "total_r_raw": 3.5271830887623166,
+            "total_r_1x": 0.47648991259914464,
+            "max_dd_raw_pct": 3.4161723838289006,
+            "max_dd_1x_pct": 3.7809228495443223,
+            "news_violations": 0
+          },
+          "2022": {
+            "trades": 51,
+            "wins_raw": 31,
+            "losses_raw": 20,
+            "wr_raw": 0.6078431372549019,
+            "wr_1x": 0.6078431372549019,
+            "pf_raw": 2.0543869645231223,
+            "pf_1x": 1.9526374225223715,
+            "pf_2x": 1.7524565345667165,
+            "net_raw_usd": 8049.769999999998,
+            "net_1x_usd": 7481.900000000003,
+            "net_2x_usd": 6312.245,
+            "total_r_raw": 16.13902792074725,
+            "total_r_1x": 15.001105635580622,
+            "max_dd_raw_pct": 1.5035818678848516,
+            "max_dd_1x_pct": 1.5945831677331934,
+            "news_violations": 0
+          },
+          "2023": {
+            "trades": 60,
+            "wins_raw": 31,
+            "losses_raw": 29,
+            "wr_raw": 0.5166666666666667,
+            "wr_1x": 0.5,
+            "pf_raw": 1.5934068749223693,
+            "pf_1x": 1.4946917003416555,
+            "pf_2x": 1.309203479375005,
+            "net_raw_usd": 7644.029999999999,
+            "net_1x_usd": 6646.695000000001,
+            "net_2x_usd": 4517.669999999999,
+            "total_r_raw": 15.301829166306046,
+            "total_r_1x": 13.304600864467128,
+            "max_dd_raw_pct": 2.877585670702329,
+            "max_dd_1x_pct": 3.0081909460050302,
+            "news_violations": 0
+          },
+          "2024": {
+            "trades": 74,
+            "wins_raw": 29,
+            "losses_raw": 45,
+            "wr_raw": 0.3918918918918919,
+            "wr_1x": 0.36486486486486486,
+            "pf_raw": 0.9536004073412164,
+            "pf_1x": 0.8948052502111317,
+            "pf_2x": 0.7828026739901726,
+            "net_raw_usd": -920.3800000000005,
+            "net_1x_usd": -2169.849999999999,
+            "net_2x_usd": -4849.999999999998,
+            "total_r_raw": -1.8406129393028965,
+            "total_r_1x": -4.342741650093314,
+            "max_dd_raw_pct": 6.756313950110901,
+            "max_dd_1x_pct": 7.653692431686854,
+            "news_violations": 0
+          }
+        },
+        "overnight_holds": 0,
+        "late_exits": 0,
+        "exports": {
+          "2020": {
+            "file": "st_v2_q1x_2020_sp500_pepperstone_trades.json",
+            "record_id": "j1vtt6h7ifxizbau12xe5dh3",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2020-01-01\u20132020-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 96
+          },
+          "2021": {
+            "file": "st_v2_q1x_2021_sp500_pepperstone_trades.json",
+            "record_id": "k4kyoa5mnmaanx046t3iwf8y",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2021-01-01\u20132021-12-31",
+            "ticker": "S&P 500",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 72
+          },
+          "2022": {
+            "file": "st_v2_q1x_2022_sp500_pepperstone_trades.json",
+            "record_id": "elgh8cwlm3420ftdc6y4ghlx",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2022-01-01\u20132022-12-31",
+            "ticker": "S&P 500",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 51
+          },
+          "2023": {
+            "file": "st_v2_q1x_2023_sp500_pepperstone_trades.json",
+            "record_id": "gih7m5di65ncs7ffqyt3s4ai",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2023-01-01\u20132023-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 60
+          },
+          "2024": {
+            "file": "st_v2_q1x_2024_sp500_pepperstone_trades.json",
+            "record_id": "j72f0z3kfykb0f97ihy2ue3b",
+            "name": "QT-Q1X Strategy \u00b7 S&P 500 2024-01-01\u20132024-12-30",
+            "ticker": "S&P 500",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 74
+          }
+        }
+      },
+      "nq_amdx_v8_5y": {
+        "leg_key": "NQ_AMDX:NAS100",
+        "symbol": "NAS100",
+        "account_currency": "USD",
+        "total_trades": 170,
+        "win_rate_raw": 0.2411764705882353,
+        "win_rate_1x": 0.2411764705882353,
+        "pf_raw": 1.8621685036086442,
+        "pf_1x": 1.6816815732433104,
+        "pf_2x": 1.374062304775904,
+        "expectancy_r_1x": 0.3413052767454625,
+        "total_r_raw": 67.01621490968628,
+        "total_r_1x": 58.021897046728625,
+        "total_r_2x": 37.93690786370456,
+        "net_raw_usd": 33368.43000000002,
+        "net_1x_usd": 28883.229999999992,
+        "net_2x_usd": 18867.264999999996,
+        "sharpe_raw": 1.116905512501699,
+        "sharpe_1x": 0.9670850963769209,
+        "sharpe_2x": 0.6319688874952031,
+        "max_dd_raw_pct": 5.4544413914008265,
+        "max_dd_1x_pct": 6.251327325224139,
+        "max_dd_2x_pct": 8.064135056154635,
+        "avg_sl_pts": 31.679321421027677,
+        "pos_years_raw": 4,
+        "pos_years": 4,
+        "pos_years_2x": 3,
+        "max_year_r_share": 0.4540965338140711,
+        "passes_g7": true,
+        "inactivity": {
+          "max_gap_cal_days": 71,
+          "gaps_ge_30d": 8,
+          "gaps_ge_45d": 1,
+          "active_day_rate": 0.1257,
+          "p_inactivity_breach": 0.6399
+        },
+        "news_violations": 10,
+        "news_violation_details": [
+          {
+            "trade_id": "NQ_AMDX_PEP_2020_ST_3",
+            "release_type": "NFP",
+            "ny_date": "2020-01-10"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2022_ST_11",
+            "release_type": "CPI",
+            "ny_date": "2022-03-10"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2022_ST_23",
+            "release_type": "NFP",
+            "ny_date": "2022-05-06"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2022_ST_57",
+            "release_type": "NFP",
+            "ny_date": "2022-12-02"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2023_ST_9",
+            "release_type": "FOMC",
+            "ny_date": "2023-02-01"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2023_ST_19",
+            "release_type": "CPI",
+            "ny_date": "2023-04-12"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2023_ST_29",
+            "release_type": "NFP",
+            "ny_date": "2023-06-02"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2023_ST_51",
+            "release_type": "FOMC",
+            "ny_date": "2023-09-20"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2023_ST_69",
+            "release_type": "FOMC",
+            "ny_date": "2023-12-13"
+          },
+          {
+            "trade_id": "NQ_AMDX_PEP_2024_ST_5",
+            "release_type": "NFP",
+            "ny_date": "2024-02-02"
+          }
+        ],
+        "yearly": {
+          "2020": {
+            "trades": 43,
+            "wins_raw": 9,
+            "losses_raw": 28,
+            "wr_raw": 0.20930232558139536,
+            "wr_1x": 0.20930232558139536,
+            "pf_raw": 1.3403527535035051,
+            "pf_1x": 1.1700394136716674,
+            "pf_2x": 0.9020004512415924,
+            "net_raw_usd": 3016.88,
+            "net_1x_usd": 1701.5300000000007,
+            "net_2x_usd": -1229.2250000000008,
+            "total_r_raw": 6.070579477224195,
+            "total_r_1x": 3.433325371806169,
+            "max_dd_raw_pct": 2.7039065158528253,
+            "max_dd_1x_pct": 3.2755889995279874,
+            "news_violations": 1
+          },
+          "2021": {
+            "trades": 36,
+            "wins_raw": 9,
+            "losses_raw": 26,
+            "wr_raw": 0.25,
+            "wr_1x": 0.25,
+            "pf_raw": 1.8277384411559006,
+            "pf_1x": 1.650783504508773,
+            "pf_2x": 1.3488384760832621,
+            "net_raw_usd": 7728.42,
+            "net_1x_usd": 6648.170000000003,
+            "net_2x_usd": 4226.67,
+            "total_r_raw": 15.524216615951977,
+            "total_r_1x": 13.358124479252817,
+            "max_dd_raw_pct": 2.9122599999999945,
+            "max_dd_1x_pct": 3.128860000000001,
+            "news_violations": 0
+          },
+          "2022": {
+            "trades": 32,
+            "wins_raw": 7,
+            "losses_raw": 22,
+            "wr_raw": 0.21875,
+            "wr_1x": 0.21875,
+            "pf_raw": 2.2759595141459283,
+            "pf_1x": 2.1163273998763943,
+            "pf_2x": 1.8257075150359112,
+            "net_raw_usd": 8569.880000000001,
+            "net_1x_usd": 8019.829999999999,
+            "net_2x_usd": 6787.579999999996,
+            "total_r_raw": 17.21725271641603,
+            "total_r_1x": 16.11278532692357,
+            "max_dd_raw_pct": 2.8410985115940792,
+            "max_dd_1x_pct": 3.0705642620535856,
+            "news_violations": 3
+          },
+          "2023": {
+            "trades": 37,
+            "wins_raw": 13,
+            "losses_raw": 23,
+            "wr_raw": 0.35135135135135137,
+            "wr_1x": 0.35135135135135137,
+            "pf_raw": 2.8964794221436847,
+            "pf_1x": 2.5934799719125308,
+            "pf_2x": 2.0797801735546093,
+            "net_raw_usd": 14209.410000000002,
+            "net_1x_usd": 13139.31,
+            "net_2x_usd": 10729.700000000004,
+            "total_r_raw": 28.49232759951173,
+            "total_r_1x": 26.34754233423636,
+            "max_dd_raw_pct": 1.0804100000000034,
+            "max_dd_1x_pct": 1.2499100000000036,
+            "news_violations": 5
+          },
+          "2024": {
+            "trades": 22,
+            "wins_raw": 3,
+            "losses_raw": 17,
+            "wr_raw": 0.13636363636363635,
+            "wr_1x": 0.13636363636363635,
+            "pf_raw": 0.9751859149558251,
+            "pf_1x": 0.906881795652271,
+            "pf_2x": 0.7838546313303594,
+            "net_raw_usd": -156.16000000000025,
+            "net_1x_usd": -625.6100000000002,
+            "net_2x_usd": -1647.4600000000005,
+            "total_r_raw": -0.28816149941765135,
+            "total_r_1x": -1.2298804654902813,
+            "max_dd_raw_pct": 3.1347899999999935,
+            "max_dd_1x_pct": 3.5121900000000026,
+            "news_violations": 1
+          }
+        },
+        "exports": {
+          "2020": {
+            "file": "st_i5_d1atr015_2020_pepperstone_trades.json",
+            "record_id": "z1e9ae9m9hlyhpqopyn0di3z",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2020-01-01\u20132020-12-30",
+            "ticker": "Nasdaq 100",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 43
+          },
+          "2021": {
+            "file": "st_i5_d1atr015_2021_pepperstone_trades.json",
+            "record_id": "vmy4hl005k9q34y716po0r2t",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2021-01-01\u20132021-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 36
+          },
+          "2022": {
+            "file": "st_i5_d1atr015_2022_pepperstone_trades.json",
+            "record_id": "g9d1gptsvfd816j7dya3kmt2",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2022-01-01\u20132022-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 32
+          },
+          "2023": {
+            "file": "st_i5_d1atr015_2023_pepperstone_trades.json",
+            "record_id": "cqa8mu84ii4457hoyguqjqbv",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2023-01-01\u20132023-12-31",
+            "ticker": "Nasdaq 100",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 37
+          },
+          "2024": {
+            "file": "st_i5_d1atr015_2024_pepperstone_trades.json",
+            "record_id": "gqnkxvkkt277rf72qg337d0e",
+            "name": "NY AMDX Strategy \u00b7 Nasdaq 100 2024-01-01\u20132024-12-30",
+            "ticker": "Nasdaq 100",
+            "data_provider": "pepperstone",
+            "currency": "USD",
+            "has_more": false,
+            "trades": 22
+          }
+        }
+      },
+      "es_q1x_2024_wf": {
+        "leg_key": "ES_Q1X:SP500",
+        "symbol": "SP500",
+        "account_currency": "USD",
+        "total_trades": 74,
+        "win_rate_raw": 0.3918918918918919,
+        "win_rate_1x": 0.36486486486486486,
+        "pf_raw": 0.9536004073412164,
+        "pf_1x": 0.8948052502111317,
+        "pf_2x": 0.7828026739901726,
+        "expectancy_r_1x": -0.058685697974233966,
+        "total_r_raw": -1.8406129393028965,
+        "total_r_1x": -4.342741650093314,
+        "total_r_2x": -9.709887159037459,
+        "net_raw_usd": -920.3800000000005,
+        "net_1x_usd": -2169.849999999999,
+        "net_2x_usd": -4849.999999999998,
+        "sharpe_raw": -0.17481011628471965,
+        "sharpe_1x": -0.41115860762004647,
+        "sharpe_2x": -0.9159336661987243,
+        "max_dd_raw_pct": 6.756313950110901,
+        "max_dd_1x_pct": 7.653692431686854,
+        "max_dd_2x_pct": 9.553562694729099,
+        "avg_sl_pts": 13.61568679720283,
+        "pos_years_raw": 0,
+        "pos_years": 0,
+        "pos_years_2x": 0,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "inactivity": {
+          "max_gap_cal_days": 27,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.2972,
+          "p_inactivity_breach": 0.0203
+        },
+        "news_violations": 0,
+        "news_violation_details": [],
+        "yearly": {
+          "2024": {
+            "trades": 74,
+            "wins_raw": 29,
+            "losses_raw": 45,
+            "wr_raw": 0.3918918918918919,
+            "wr_1x": 0.36486486486486486,
+            "pf_raw": 0.9536004073412164,
+            "pf_1x": 0.8948052502111317,
+            "pf_2x": 0.7828026739901726,
+            "net_raw_usd": -920.3800000000005,
+            "net_1x_usd": -2169.849999999999,
+            "net_2x_usd": -4849.999999999998,
+            "total_r_raw": -1.8406129393028965,
+            "total_r_1x": -4.342741650093314,
+            "max_dd_raw_pct": 6.756313950110901,
+            "max_dd_1x_pct": 7.653692431686854,
+            "news_violations": 0
+          }
+        }
+      },
+      "nq_amdx_v8_2024_wf": {
+        "leg_key": "NQ_AMDX:NAS100",
+        "symbol": "NAS100",
+        "account_currency": "USD",
+        "total_trades": 22,
+        "win_rate_raw": 0.13636363636363635,
+        "win_rate_1x": 0.13636363636363635,
+        "pf_raw": 0.9751859149558251,
+        "pf_1x": 0.906881795652271,
+        "pf_2x": 0.7838546313303594,
+        "expectancy_r_1x": -0.055903657522285516,
+        "total_r_raw": -0.28816149941765135,
+        "total_r_1x": -1.2298804654902813,
+        "total_r_2x": -3.2798254316357456,
+        "net_raw_usd": -156.16000000000025,
+        "net_1x_usd": -625.6100000000002,
+        "net_2x_usd": -1647.4600000000005,
+        "sharpe_raw": -0.03812234820007472,
+        "sharpe_1x": -0.15213617876095836,
+        "sharpe_2x": -0.39775568488466717,
+        "max_dd_raw_pct": 3.1347899999999935,
+        "max_dd_1x_pct": 3.5121900000000026,
+        "max_dd_2x_pct": 4.318039999999994,
+        "avg_sl_pts": 36.51310214565968,
+        "pos_years_raw": 0,
+        "pos_years": 0,
+        "pos_years_2x": 0,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "inactivity": {
+          "max_gap_cal_days": 71,
+          "gaps_ge_30d": 2,
+          "gaps_ge_45d": 1,
+          "active_day_rate": 0.0948,
+          "p_inactivity_breach": 0.8489
+        },
+        "news_violations": 1,
+        "news_violation_details": [
+          {
+            "trade_id": "NQ_AMDX_PEP_2024_ST_5",
+            "release_type": "NFP",
+            "ny_date": "2024-02-02"
+          }
+        ],
+        "yearly": {
+          "2024": {
+            "trades": 22,
+            "wins_raw": 3,
+            "losses_raw": 17,
+            "wr_raw": 0.13636363636363635,
+            "wr_1x": 0.13636363636363635,
+            "pf_raw": 0.9751859149558251,
+            "pf_1x": 0.906881795652271,
+            "pf_2x": 0.7838546313303594,
+            "net_raw_usd": -156.16000000000025,
+            "net_1x_usd": -625.6100000000002,
+            "net_2x_usd": -1647.4600000000005,
+            "total_r_raw": -0.28816149941765135,
+            "total_r_1x": -1.2298804654902813,
+            "max_dd_raw_pct": 3.1347899999999935,
+            "max_dd_1x_pct": 3.5121900000000026,
+            "news_violations": 1
+          }
+        }
+      },
+      "portfolio_2024_wf_050": {
+        "risk_pct": 0.5,
+        "account_currency": "USD",
+        "max_open_risk_pct": 1.5,
+        "portfolio_daily_breaker_pct": 2.0,
+        "total_trades": 96,
+        "dropped_trades": 0,
+        "dropped_reasons": {
+          "MAX_OPEN_RISK": 0,
+          "DAILY_BREAKER": 0
+        },
+        "win_rate_raw": 0.3333333333333333,
+        "win_rate_1x": 0.3125,
+        "pf_raw": 0.9593350878820827,
+        "pf_1x": 0.8982839742697835,
+        "pf_2x": 0.7835348030912975,
+        "expectancy_r_1x": -0.0580481470373292,
+        "total_r_raw": -2.1287744387205403,
+        "total_r_1x": -5.572622115583603,
+        "total_r_2x": -12.989712590673212,
+        "net_raw_usd": -1064.3872193602738,
+        "net_1x_usd": -2786.311057791797,
+        "net_2x_usd": -6494.856295336606,
+        "sharpe_raw": -0.15993428844225793,
+        "sharpe_1x": -0.4169188385253039,
+        "sharpe_2x": -0.9644099758057633,
+        "sortino_1x": -0.7107901846618613,
+        "max_dd_raw_pct": 8.885376841886577,
+        "max_dd_1x_pct": 10.130421271051047,
+        "max_dd_2x_pct": 12.774336506376821,
+        "daily_corr_es_nq": -0.0077033258022444805,
+        "pos_years_raw": 0,
+        "pos_years": 0,
+        "pos_years_2x": 0,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2024": {
+            "trades": 96,
+            "total_r_1x": -5.572622115583603,
+            "net_raw_usd": -1064.3872193602738,
+            "net_1x_usd": -2786.311057791797,
+            "net_2x_usd": -6494.856295336606,
+            "pf_1x": 0.8982839742697835
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 20,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3614,
+          "p_inactivity_breach": 0.003
+        },
+        "clusters": {
+          "multi_leg_clusters": 1,
+          "trades_in_multi_leg_clusters": 2,
+          "max_cluster_size": 2
+        },
+        "per_leg_summary": {
+          "ES_Q1X:SP500": {
+            "admitted": 74,
+            "dropped": 0,
+            "total_r": -4.342741650093314,
+            "net_pnl_usd": -2171.370825046658,
+            "profit_factor": 0.8948701289797032
+          },
+          "NQ_AMDX:NAS100": {
+            "admitted": 22,
+            "dropped": 0,
+            "total_r": -1.2298804654902813,
+            "net_pnl_usd": -614.9402327451413,
+            "profit_factor": 0.9087471870090563
+          }
+        },
+        "news_violations_admitted": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 1
+        },
+        "dsr": {
+          "n_v2": 17,
+          "dsr_v2_null": 0.014135130059522442,
+          "dsr_v2_emp": 0.11074090875453102,
+          "n_pooled": 87,
+          "dsr_pooled_null": 0.0023305976072478746,
+          "dsr_pooled_emp": 0.022879971871124078
+        }
+      },
+      "portfolio_5y_risk_tiers": {
+        "0.35": {
+          "risk_pct": 0.35,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 523,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.3977055449330784,
+          "win_rate_1x": 0.390057361376673,
+          "pf_raw": 1.4438357962890178,
+          "pf_1x": 1.3359733673534806,
+          "pf_2x": 1.139366969409644,
+          "expectancy_r_1x": 0.15960804081273255,
+          "total_r_raw": 104.10183462640033,
+          "total_r_1x": 83.47500534505913,
+          "total_r_2x": 38.86114707096683,
+          "net_raw_usd": 36435.6421192401,
+          "net_1x_usd": 29216.25187077072,
+          "net_2x_usd": 13601.401474838385,
+          "sharpe_raw": 1.3766801746219681,
+          "sharpe_1x": 1.1027299313672096,
+          "sharpe_2x": 0.51197654029718,
+          "sortino_1x": 2.267970835813253,
+          "max_dd_raw_pct": 4.632347194363999,
+          "max_dd_1x_pct": 5.418009243489182,
+          "max_dd_2x_pct": 8.314776810476753,
+          "daily_corr_es_nq": -0.038566581143940716,
+          "pos_years_raw": 4,
+          "pos_years": 4,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.4750181570494561,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 139,
+              "total_r_1x": 4.446978907583139,
+              "net_raw_usd": 3510.0701850989253,
+              "net_1x_usd": 1556.442617654096,
+              "net_2x_usd": -2680.2995698015056,
+              "pf_1x": 1.0661205715459976
+            },
+            "2021": {
+              "trades": 108,
+              "total_r_1x": 13.834614391851957,
+              "net_raw_usd": 6667.98989665,
+              "net_1x_usd": 4842.1150371481845,
+              "net_2x_usd": 928.7914844196112,
+              "pf_1x": 1.2619492226014997
+            },
+            "2022": {
+              "trades": 83,
+              "total_r_1x": 31.11389096250419,
+              "net_raw_usd": 11674.698223007148,
+              "net_1x_usd": 10889.861836876466,
+              "net_2x_usd": 9203.53820915207,
+              "pf_1x": 2.0313412247401312
+            },
+            "2023": {
+              "trades": 97,
+              "total_r_1x": 39.652143198703484,
+              "net_raw_usd": 15327.954868036217,
+              "net_1x_usd": 13878.250119546214,
+              "net_2x_usd": 10695.77075780384,
+              "pf_1x": 1.9129487468853283
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": -5.572622115583603,
+              "net_raw_usd": -745.0710535521924,
+              "net_1x_usd": -1950.417740454261,
+              "net_2x_usd": -4546.399406735617,
+              "pf_1x": 0.8982839742697838
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 33,
+            "gaps_ge_30d": 1,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3573,
+            "p_inactivity_breach": 0.0033
+          },
+          "clusters": {
+            "multi_leg_clusters": 15,
+            "trades_in_multi_leg_clusters": 30,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 353,
+              "dropped": 0,
+              "total_r": 25.453108298330545,
+              "net_pnl_usd": 8908.587904415692,
+              "profit_factor": 1.1557124215386316
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 170,
+              "dropped": 0,
+              "total_r": 58.021897046728625,
+              "net_pnl_usd": 20307.663966355023,
+              "profit_factor": 1.6826513188307612
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 10
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.7710569235969975,
+            "dsr_v2_emp": 0.7611512424140827,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.5118602157649836,
+            "dsr_pooled_emp": 0.10920217956389583
+          },
+          "prop_500d": {
+            "risk_pct": 0.35,
+            "p1_pass_rate": 0.7747,
+            "p2_pass_rate": 0.5828062475797082,
+            "combined_pass_rate": 0.4515,
+            "blowup_rate": 0.0241,
+            "pass_rate_60d": 0.0002,
+            "median_days_to_pass": 351.0,
+            "funded_trailing_blowup_rate": 0.023,
+            "funded_median_return_pct": 2.730175422877648,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.35,
+            "p1_pass_rate": 0.9521,
+            "p2_pass_rate": 0.9101985085600252,
+            "combined_pass_rate": 0.8666,
+            "blowup_rate": 0.0376,
+            "pass_rate_60d": 0.0002,
+            "median_days_to_pass": 487.0,
+            "funded_trailing_blowup_rate": 0.0249,
+            "funded_median_return_pct": 2.7060214006137904,
+            "passes_g4": true
+          }
+        },
+        "0.50": {
+          "risk_pct": 0.5,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 523,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.3977055449330784,
+          "win_rate_1x": 0.390057361376673,
+          "pf_raw": 1.4438357962890171,
+          "pf_1x": 1.3359733673534806,
+          "pf_2x": 1.1393669694096442,
+          "expectancy_r_1x": 0.15960804081273255,
+          "total_r_raw": 104.10183462640033,
+          "total_r_1x": 83.47500534505913,
+          "total_r_2x": 38.86114707096683,
+          "net_raw_usd": 52050.91731320008,
+          "net_1x_usd": 41737.50267252959,
+          "net_2x_usd": 19430.5735354834,
+          "sharpe_raw": 1.3766801746219683,
+          "sharpe_1x": 1.1027299313672096,
+          "sharpe_2x": 0.51197654029718,
+          "sortino_1x": 2.267970835813253,
+          "max_dd_raw_pct": 6.493658416303165,
+          "max_dd_1x_pct": 7.609046874372708,
+          "max_dd_2x_pct": 11.859329210068863,
+          "daily_corr_es_nq": -0.03856658114394054,
+          "pos_years_raw": 4,
+          "pos_years": 4,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.4750181570494561,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 139,
+              "total_r_1x": 4.446978907583139,
+              "net_raw_usd": 5014.385978712748,
+              "net_1x_usd": 2223.489453791569,
+              "net_2x_usd": -3828.999385430723,
+              "pf_1x": 1.0661205715459972
+            },
+            "2021": {
+              "trades": 108,
+              "total_r_1x": 13.834614391851957,
+              "net_raw_usd": 9525.699852357144,
+              "net_1x_usd": 6917.3071959259805,
+              "net_2x_usd": 1326.8449777423007,
+              "pf_1x": 1.2619492226014999
+            },
+            "2022": {
+              "trades": 83,
+              "total_r_1x": 31.11389096250419,
+              "net_raw_usd": 16678.140318581638,
+              "net_1x_usd": 15556.945481252093,
+              "net_2x_usd": 13147.911727360095,
+              "pf_1x": 2.0313412247401312
+            },
+            "2023": {
+              "trades": 97,
+              "total_r_1x": 39.652143198703484,
+              "net_raw_usd": 21897.078382908887,
+              "net_1x_usd": 19826.071599351748,
+              "net_2x_usd": 15279.672511148354,
+              "pf_1x": 1.9129487468853292
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": -5.572622115583603,
+              "net_raw_usd": -1064.3872193602738,
+              "net_1x_usd": -2786.311057791797,
+              "net_2x_usd": -6494.856295336606,
+              "pf_1x": 0.8982839742697835
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 33,
+            "gaps_ge_30d": 1,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3573,
+            "p_inactivity_breach": 0.0033
+          },
+          "clusters": {
+            "multi_leg_clusters": 15,
+            "trades_in_multi_leg_clusters": 30,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 353,
+              "dropped": 0,
+              "total_r": 25.453108298330545,
+              "net_pnl_usd": 12726.554149165278,
+              "profit_factor": 1.155712421538632
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 170,
+              "dropped": 0,
+              "total_r": 58.021897046728625,
+              "net_pnl_usd": 29010.94852336431,
+              "profit_factor": 1.6826513188307606
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 10
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.7710569235969975,
+            "dsr_v2_emp": 0.7611512424140827,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.5118602157649836,
+            "dsr_pooled_emp": 0.10920217956389583
+          },
+          "prop_500d": {
+            "risk_pct": 0.5,
+            "p1_pass_rate": 0.861,
+            "p2_pass_rate": 0.7826945412311266,
+            "combined_pass_rate": 0.6739,
+            "blowup_rate": 0.0984,
+            "pass_rate_60d": 0.0023,
+            "median_days_to_pass": 276.0,
+            "funded_trailing_blowup_rate": 0.1336,
+            "funded_median_return_pct": 3.937721031625064,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.5,
+            "p1_pass_rate": 0.9313,
+            "p2_pass_rate": 0.9281649307419736,
+            "combined_pass_rate": 0.8644,
+            "blowup_rate": 0.1198,
+            "pass_rate_60d": 0.0023,
+            "median_days_to_pass": 325.0,
+            "funded_trailing_blowup_rate": 0.1273,
+            "funded_median_return_pct": 3.767970392440147,
+            "passes_g4": true
+          }
+        },
+        "0.65": {
+          "risk_pct": 0.65,
+          "account_currency": "USD",
+          "max_open_risk_pct": 1.5,
+          "portfolio_daily_breaker_pct": 2.0,
+          "total_trades": 523,
+          "dropped_trades": 0,
+          "dropped_reasons": {
+            "MAX_OPEN_RISK": 0,
+            "DAILY_BREAKER": 0
+          },
+          "win_rate_raw": 0.3977055449330784,
+          "win_rate_1x": 0.390057361376673,
+          "pf_raw": 1.4438357962890174,
+          "pf_1x": 1.3359733673534804,
+          "pf_2x": 1.1393669694096455,
+          "expectancy_r_1x": 0.15960804081273255,
+          "total_r_raw": 104.10183462640033,
+          "total_r_1x": 83.47500534505913,
+          "total_r_2x": 38.86114707096683,
+          "net_raw_usd": 67666.19250716026,
+          "net_1x_usd": 54258.75347428847,
+          "net_2x_usd": 25259.745596128443,
+          "sharpe_raw": 1.3766801746219683,
+          "sharpe_1x": 1.1027299313672096,
+          "sharpe_2x": 0.5119765402971801,
+          "sortino_1x": 2.267970835813253,
+          "max_dd_raw_pct": 8.286509477203587,
+          "max_dd_1x_pct": 9.775198397699382,
+          "max_dd_2x_pct": 15.392605841499424,
+          "daily_corr_es_nq": -0.03856658114394056,
+          "pos_years_raw": 4,
+          "pos_years": 4,
+          "pos_years_2x": 3,
+          "max_year_r_share": 0.4750181570494561,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "trades": 139,
+              "total_r_1x": 4.446978907583139,
+              "net_raw_usd": 6518.701772326583,
+              "net_1x_usd": 2890.5362899290394,
+              "net_2x_usd": -4977.699201059941,
+              "pf_1x": 1.0661205715459976
+            },
+            "2021": {
+              "trades": 108,
+              "total_r_1x": 13.834614391851957,
+              "net_raw_usd": 12383.409808064294,
+              "net_1x_usd": 8992.499354703774,
+              "net_2x_usd": 1724.8984710649922,
+              "pf_1x": 1.2619492226015
+            },
+            "2022": {
+              "trades": 83,
+              "total_r_1x": 31.11389096250419,
+              "net_raw_usd": 21681.582414156146,
+              "net_1x_usd": 20224.029125627723,
+              "net_2x_usd": 17092.28524556812,
+              "pf_1x": 2.031341224740131
+            },
+            "2023": {
+              "trades": 97,
+              "total_r_1x": 39.652143198703484,
+              "net_raw_usd": 28466.20189778156,
+              "net_1x_usd": 25773.893079157275,
+              "net_2x_usd": 19863.574264492858,
+              "pf_1x": 1.9129487468853281
+            },
+            "2024": {
+              "trades": 96,
+              "total_r_1x": -5.572622115583603,
+              "net_raw_usd": -1383.7033851683573,
+              "net_1x_usd": -3622.20437512934,
+              "net_2x_usd": -8443.31318393759,
+              "pf_1x": 0.8982839742697837
+            }
+          },
+          "inactivity": {
+            "max_gap_cal_days": 33,
+            "gaps_ge_30d": 1,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.3573,
+            "p_inactivity_breach": 0.0033
+          },
+          "clusters": {
+            "multi_leg_clusters": 15,
+            "trades_in_multi_leg_clusters": 30,
+            "max_cluster_size": 2
+          },
+          "per_leg_summary": {
+            "ES_Q1X:SP500": {
+              "admitted": 353,
+              "dropped": 0,
+              "total_r": 25.453108298330545,
+              "net_pnl_usd": 16544.520393914874,
+              "profit_factor": 1.155712421538632
+            },
+            "NQ_AMDX:NAS100": {
+              "admitted": 170,
+              "dropped": 0,
+              "total_r": 58.021897046728625,
+              "net_pnl_usd": 37714.233080373604,
+              "profit_factor": 1.6826513188307615
+            }
+          },
+          "news_violations_admitted": {
+            "ES_Q1X:SP500": 0,
+            "NQ_AMDX:NAS100": 10
+          },
+          "dsr": {
+            "n_v2": 17,
+            "dsr_v2_null": 0.7710569235969975,
+            "dsr_v2_emp": 0.7611512424140827,
+            "n_pooled": 87,
+            "dsr_pooled_null": 0.5118602157649836,
+            "dsr_pooled_emp": 0.10920217956389583
+          },
+          "prop_500d": {
+            "risk_pct": 0.65,
+            "p1_pass_rate": 0.8627,
+            "p2_pass_rate": 0.8405007534484757,
+            "combined_pass_rate": 0.7251,
+            "blowup_rate": 0.1948,
+            "pass_rate_60d": 0.0176,
+            "median_days_to_pass": 214.0,
+            "funded_trailing_blowup_rate": 0.2744,
+            "funded_median_return_pct": 4.516502364637556,
+            "passes_g4": false
+          },
+          "prop_1000d": {
+            "risk_pct": 0.65,
+            "p1_pass_rate": 0.884,
+            "p2_pass_rate": 0.8929864253393666,
+            "combined_pass_rate": 0.7894,
+            "blowup_rate": 0.209,
+            "pass_rate_60d": 0.0176,
+            "median_days_to_pass": 228.0,
+            "funded_trailing_blowup_rate": 0.2783,
+            "funded_median_return_pct": 4.455052392466357,
+            "passes_g4": false
+          }
+        }
+      },
+      "portfolio_5y_frozen_050": {
+        "risk_pct": 0.5,
+        "account_currency": "USD",
+        "max_open_risk_pct": 1.5,
+        "portfolio_daily_breaker_pct": 2.0,
+        "total_trades": 523,
+        "dropped_trades": 0,
+        "dropped_reasons": {
+          "MAX_OPEN_RISK": 0,
+          "DAILY_BREAKER": 0
+        },
+        "win_rate_raw": 0.3977055449330784,
+        "win_rate_1x": 0.390057361376673,
+        "pf_raw": 1.4438357962890171,
+        "pf_1x": 1.3359733673534806,
+        "pf_2x": 1.1393669694096442,
+        "expectancy_r_1x": 0.15960804081273255,
+        "total_r_raw": 104.10183462640033,
+        "total_r_1x": 83.47500534505913,
+        "total_r_2x": 38.86114707096683,
+        "net_raw_usd": 52050.91731320008,
+        "net_1x_usd": 41737.50267252959,
+        "net_2x_usd": 19430.5735354834,
+        "sharpe_raw": 1.3766801746219683,
+        "sharpe_1x": 1.1027299313672096,
+        "sharpe_2x": 0.51197654029718,
+        "sortino_1x": 2.267970835813253,
+        "max_dd_raw_pct": 6.493658416303165,
+        "max_dd_1x_pct": 7.609046874372708,
+        "max_dd_2x_pct": 11.859329210068863,
+        "daily_corr_es_nq": -0.03856658114394054,
+        "pos_years_raw": 4,
+        "pos_years": 4,
+        "pos_years_2x": 3,
+        "max_year_r_share": 0.4750181570494561,
+        "passes_g7": true,
+        "yearly": {
+          "2020": {
+            "trades": 139,
+            "total_r_1x": 4.446978907583139,
+            "net_raw_usd": 5014.385978712748,
+            "net_1x_usd": 2223.489453791569,
+            "net_2x_usd": -3828.999385430723,
+            "pf_1x": 1.0661205715459972
+          },
+          "2021": {
+            "trades": 108,
+            "total_r_1x": 13.834614391851957,
+            "net_raw_usd": 9525.699852357144,
+            "net_1x_usd": 6917.3071959259805,
+            "net_2x_usd": 1326.8449777423007,
+            "pf_1x": 1.2619492226014999
+          },
+          "2022": {
+            "trades": 83,
+            "total_r_1x": 31.11389096250419,
+            "net_raw_usd": 16678.140318581638,
+            "net_1x_usd": 15556.945481252093,
+            "net_2x_usd": 13147.911727360095,
+            "pf_1x": 2.0313412247401312
+          },
+          "2023": {
+            "trades": 97,
+            "total_r_1x": 39.652143198703484,
+            "net_raw_usd": 21897.078382908887,
+            "net_1x_usd": 19826.071599351748,
+            "net_2x_usd": 15279.672511148354,
+            "pf_1x": 1.9129487468853292
+          },
+          "2024": {
+            "trades": 96,
+            "total_r_1x": -5.572622115583603,
+            "net_raw_usd": -1064.3872193602738,
+            "net_1x_usd": -2786.311057791797,
+            "net_2x_usd": -6494.856295336606,
+            "pf_1x": 0.8982839742697835
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 33,
+          "gaps_ge_30d": 1,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3573,
+          "p_inactivity_breach": 0.0033
+        },
+        "clusters": {
+          "multi_leg_clusters": 15,
+          "trades_in_multi_leg_clusters": 30,
+          "max_cluster_size": 2
+        },
+        "per_leg_summary": {
+          "ES_Q1X:SP500": {
+            "admitted": 353,
+            "dropped": 0,
+            "total_r": 25.453108298330545,
+            "net_pnl_usd": 12726.554149165278,
+            "profit_factor": 1.155712421538632
+          },
+          "NQ_AMDX:NAS100": {
+            "admitted": 170,
+            "dropped": 0,
+            "total_r": 58.021897046728625,
+            "net_pnl_usd": 29010.94852336431,
+            "profit_factor": 1.6826513188307606
+          }
+        },
+        "news_violations_admitted": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 10
+        },
+        "dsr": {
+          "n_v2": 17,
+          "dsr_v2_null": 0.7710569235969975,
+          "dsr_v2_emp": 0.7611512424140827,
+          "n_pooled": 87,
+          "dsr_pooled_null": 0.5118602157649836,
+          "dsr_pooled_emp": 0.10920217956389583
+        },
+        "prop_500d": {
+          "risk_pct": 0.5,
+          "p1_pass_rate": 0.861,
+          "p2_pass_rate": 0.7826945412311266,
+          "combined_pass_rate": 0.6739,
+          "blowup_rate": 0.0984,
+          "pass_rate_60d": 0.0023,
+          "median_days_to_pass": 276.0,
+          "funded_trailing_blowup_rate": 0.1336,
+          "funded_median_return_pct": 3.937721031625064,
+          "passes_g4": false
+        },
+        "prop_1000d": {
+          "risk_pct": 0.5,
+          "p1_pass_rate": 0.9313,
+          "p2_pass_rate": 0.9281649307419736,
+          "combined_pass_rate": 0.8644,
+          "blowup_rate": 0.1198,
+          "pass_rate_60d": 0.0023,
+          "median_days_to_pass": 325.0,
+          "funded_trailing_blowup_rate": 0.1273,
+          "funded_median_return_pct": 3.767970392440147,
+          "passes_g4": true
+        }
+      },
+      "per_leg_news_counts_5y": {
+        "ES_Q1X:SP500": 0,
+        "NQ_AMDX:NAS100": 10,
+        "admitted_050": {
+          "ES_Q1X:SP500": 0,
+          "NQ_AMDX:NAS100": 10
+        },
+        "prop_note": "ES QT-Q1X v1 = 0 +-5m CPI/NFP/FOMC violations (news-safe). NQ NY-AMDX v8 = 10 standalone (10 admitted) \u2014 Swing / news-permissive prop account tier only."
+      },
+      "tearsheet_gates": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.34",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.34, A+ E[R]=0.160 (n=523), IS+WF trades=523"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "FAIL",
+          "actual": "0.109",
+          "threshold": "DSR >= 0.95",
+          "detail": "DSR=0.109"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "100.0%",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 67.4% / Blowup 9.8% / Funded 13.4%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.50%, 60d=0.2%, med_days=276"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "FAIL",
+          "actual": "1.14",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.14"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=1.1% (529 vs 523), IC 1x PF=1.431, Pep 1x PF=1.336"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "PASS",
+          "actual": "47.5%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "max_year_r_share=47.5%"
+        }
+      },
+      "task4_scorecard": {
+        "G1_5y_pf_1x_ge_1_25": true,
+        "G2_dsr_v2_emp_ge_0_95": false,
+        "G2_dsr_pooled_emp_ge_0_95": false,
+        "G3_is_plateaus_pass": true,
+        "G4_500d_pass": false,
+        "G4_1000d_pass": true,
+        "G5_5y_pf_2x_ge_1_15": false,
+        "G6_es_parity_pass": false,
+        "G6_portfolio_parity_pass": true,
+        "G7_max_yr_share_le_60pct": true,
+        "inactivity_30d_le_5pct": true,
+        "es_news_zero": true
+      }
+    }
+  }
+}

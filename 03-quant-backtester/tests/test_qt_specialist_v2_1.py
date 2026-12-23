@@ -257,3 +257,177 @@ def test_v1_registry_protection_and_oos_guard(tmp_path: Path) -> None:
     # Also ensure JSON dump target path invariant stays clean (no temp leaks into v1).
     assert not (tmp_path / "experiment_registry.jsonl").exists()
     assert json.loads(v1_path.read_text(encoding="utf-8").splitlines()[0])["split"] in ("IS", "WF")
+
+
+def test_load_st_year_exports_rejects_cross_broker_provider(tmp_path: Path) -> None:
+    import run_qt_specialist_v2_1 as runner
+
+    entry_ms = date_to_utc_ms("2024-06-14") + 15 * 3_600_000
+    exit_ms = entry_ms + 3_600_000
+    payload = {
+        "recordId": "rec_test_2024",
+        "name": "QT-Q1X Strategy · S&P 500 2024-01-01–2024-12-30",
+        "ticker": "S&P 500",
+        "dataProvider": "icmarkets",
+        "currency": "USD",
+        "hasMore": False,
+        "trades": [
+            {
+                "status": "Closed",
+                "ticker": "S&P 500",
+                "side": "Long",
+                "quantity": 50.0,
+                "openingFillId": 1,
+                "closingFillId": 2,
+                "openTimestamp": entry_ms,
+                "closeTimestamp": exit_ms,
+                "openPrice": 5400.0,
+                "closePrice": 5420.0,
+                "pnl": 1000.0,
+                "stopLossAtEntry": 5390.0,
+                "takeProfitAtEntry": 5420.0,
+                "stopLossAtClose": 5390.0,
+                "takeProfitAtClose": 5420.0,
+                "protectionChanged": False,
+                "exitReason": "stop-loss/take-profit",
+            }
+        ],
+    }
+    (tmp_path / "st_v2_q1x_2024_sp500_icmarkets_trades.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+
+    by_yr, meta = runner._load_st_year_exports(
+        tmp_path,
+        "st_v2_q1x_{yr}_sp500_icmarkets_trades.json",
+        id_prefix="ES_Q1X_IC",
+        expected_ticker="S&P 500",
+        expected_provider="ICMARKETS",
+        years=("2024",),
+    )
+    assert len(by_yr["2024"]) == 1
+    assert meta["2024"]["data_provider"] == "icmarkets"
+
+    with pytest.raises(ValueError, match="pepperstone"):
+        runner._load_st_year_exports(
+            tmp_path,
+            "st_v2_q1x_{yr}_sp500_icmarkets_trades.json",
+            id_prefix="ES_Q1X_PEP",
+            expected_ticker="S&P 500",
+            expected_provider="pepperstone",
+            years=("2024",),
+        )
+
+
+def test_summarize_standalone_leg_filters_trades_to_date_window() -> None:
+    import run_qt_specialist_v2_1 as runner
+
+    # 2023-12-12 is a CPI release date (08:30 EST = 13:30 UTC); spans release -> news violation if unfiltered.
+    outside_news_trade = _make_trade(
+        "es_outside_2023_cpi",
+        "2023-12-12",
+        entry_hour_utc=13,
+        exit_hour_utc=14,
+        sl_points=10.0,
+        risk_usd=500.0,
+        realized_r=-1.0,
+        exit_reason="SL",
+    )
+    inside_trade = _make_trade(
+        "es_inside_2024",
+        "2024-06-14",
+        entry_hour_utc=15,
+        exit_hour_utc=16,
+        sl_points=10.0,
+        risk_usd=500.0,
+        realized_r=2.0,
+        exit_reason="TP",
+    )
+    after_trade = _make_trade(
+        "es_after_2025",
+        "2025-01-03",
+        entry_hour_utc=15,
+        exit_hour_utc=16,
+        sl_points=10.0,
+        risk_usd=500.0,
+        realized_r=-1.0,
+        exit_reason="SL",
+    )
+
+    summary, ov1, ov2 = runner._summarize_standalone_leg(
+        leg_key=runner.LEG_ES,
+        symbol="SP500",
+        raw_trades=[outside_news_trade, inside_trade, after_trade],
+        by_year_raw={"2024": [outside_news_trade, inside_trade, after_trade]},
+        start_date="2024-01-01",
+        end_date="2024-12-31",
+        years=("2024",),
+    )
+
+    assert summary["total_trades"] == 1
+    assert summary["news_violations"] == 0
+    assert summary["net_raw_usd"] == pytest.approx(1000.0)
+    assert summary["yearly"]["2024"]["trades"] == 1
+    assert summary["yearly"]["2024"]["news_violations"] == 0
+    assert [t.trade_id for t in ov1] == ["es_inside_2024"]
+    assert [t.trade_id for t in ov2] == ["es_inside_2024"]
+
+
+def test_evaluate_g6_multi_broker_parity() -> None:
+    import run_qt_specialist_v2_1 as runner
+
+    ok = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=200,
+        pep_trades=218,
+        ic_pf_1x=1.35,
+        pep_pf_1x=1.25,
+    )
+    assert ok["passes_g6"] is True
+    assert ok["trade_diff_pct"] == pytest.approx(9.0)
+
+    # Exactly 10.0% passes when both 1x PF >= 1.25.
+    edge_ok = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=200,
+        pep_trades=220,
+        ic_pf_1x=1.25,
+        pep_pf_1x=1.25,
+    )
+    assert edge_ok["passes_g6"] is True
+    assert edge_ok["trade_diff_pct"] == pytest.approx(10.0)
+
+    # >10% trade divergence fails G6.
+    bad_diff = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=200,
+        pep_trades=221,
+        ic_pf_1x=1.50,
+        pep_pf_1x=1.50,
+    )
+    assert bad_diff["passes_g6"] is False
+    assert bad_diff["trade_diff_pct"] == pytest.approx(10.5)
+
+    # Either broker PF < 1.25 fails G6 even with 0% trade diff.
+    bad_ic = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=200,
+        pep_trades=200,
+        ic_pf_1x=1.249,
+        pep_pf_1x=1.50,
+    )
+    assert bad_ic["passes_g6"] is False
+
+    bad_pep = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=200,
+        pep_trades=200,
+        ic_pf_1x=1.50,
+        pep_pf_1x=1.249,
+    )
+    assert bad_pep["passes_g6"] is False
+
+    # Zero IC trades with non-zero Pepperstone trades fails G6 cleanly (no div-by-zero).
+    bad_zero = runner.evaluate_g6_multi_broker_parity(
+        ic_trades=0,
+        pep_trades=5,
+        ic_pf_1x=0.0,
+        pep_pf_1x=1.50,
+    )
+    assert bad_zero["passes_g6"] is False
+    assert bad_zero["trade_diff_pct"] is None
