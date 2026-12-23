@@ -127,8 +127,10 @@ class NyAmdxStrategy:
             raise ValueError(
                 f"Unsupported liquidity_consumption_mode: {cfg.liquidity_consumption_mode!r}"
             )
-        if cfg.sl_cap_mode not in ("fixed_pts", "pct_price", "pct_price_capped", "atr_h1"):
+        if cfg.sl_cap_mode not in ("fixed_pts", "pct_price", "pct_price_capped", "atr_h1", "atr_d1"):
             raise ValueError(f"Unsupported sl_cap_mode: {cfg.sl_cap_mode!r}")
+        if cfg.scale_mode not in ("fixed_pts", "daily_atr", "pct_price"):
+            raise ValueError(f"Unsupported scale_mode: {cfg.scale_mode!r}")
         if cfg.max_tp_rr < 0.0 or (cfg.max_tp_rr > 0.0 and cfg.max_tp_rr < cfg.min_rr):
             raise ValueError(
                 f"max_tp_rr must be 0.0 (disabled) or >= min_rr ({cfg.min_rr}), got {cfg.max_tp_rr!r}"
@@ -147,7 +149,7 @@ class NyAmdxStrategy:
             raise ValueError(f"Unsupported reaction_source_mode: {cfg.reaction_source_mode!r}")
 
         self._cfg = cfg
-        self._sessions = SessionTracker()
+        self._sessions = SessionTracker(early_close_eod=cfg.early_close_eod)
         self._htf = HTFAggregator(cfg)
 
         self._bar_idx = -1
@@ -207,6 +209,46 @@ class NyAmdxStrategy:
             elif fvg.direction == "BULL" and close_price < fvg.low:
                 fvg.inverted = True
 
+    def _resolve_sl_buffer(self, ref_price: float) -> float:
+        mode = self._cfg.scale_mode
+        if mode == "daily_atr":
+            d1_atr = self._sessions.daily_atr14()
+            if d1_atr is not None and d1_atr > 0.0:
+                return d1_atr * self._cfg.sl_buffer_atr_mult
+        elif mode == "pct_price":
+            return ref_price * self._cfg.sl_buffer_pct
+        return self._cfg.sl_buffer_pts
+
+    def _resolve_min_sl(self, ref_price: float) -> float:
+        mode = self._cfg.scale_mode
+        if mode == "daily_atr":
+            d1_atr = self._sessions.daily_atr14()
+            if d1_atr is not None and d1_atr > 0.0:
+                return d1_atr * self._cfg.min_sl_atr_mult
+        elif mode == "pct_price":
+            return ref_price * self._cfg.min_sl_pct
+        return self._cfg.min_sl_points
+
+    def _resolve_min_h1_fvg(self, ref_price: float) -> float:
+        mode = self._cfg.scale_mode
+        if mode == "daily_atr":
+            d1_atr = self._sessions.daily_atr14()
+            if d1_atr is not None and d1_atr > 0.0:
+                return d1_atr * self._cfg.min_h1_fvg_atr_mult
+        elif mode == "pct_price":
+            return ref_price * self._cfg.min_h1_fvg_pct
+        return self._cfg.min_h1_fvg_pts
+
+    def _resolve_min_ltf_fvg(self, ref_price: float) -> float:
+        mode = self._cfg.scale_mode
+        if mode == "daily_atr":
+            d1_atr = self._sessions.daily_atr14()
+            if d1_atr is not None and d1_atr > 0.0:
+                return d1_atr * self._cfg.min_ltf_fvg_atr_mult
+        elif mode == "pct_price":
+            return ref_price * self._cfg.min_ltf_fvg_pct
+        return self._cfg.min_ltf_fvg_pts
+
     def _resolve_sl_cap(self, expected_entry: float) -> float:
         mode = self._cfg.sl_cap_mode
         if mode == "pct_price":
@@ -217,6 +259,11 @@ class NyAmdxStrategy:
             atr = self._htf.atr14_h1()
             base = atr if atr is not None else self._cfg.max_sl_points
             return base * self._cfg.sl_cap_atr_mult
+        if mode == "atr_d1":
+            d1_atr = self._sessions.daily_atr14()
+            if d1_atr is not None and d1_atr > 0.0:
+                return d1_atr * self._cfg.sl_cap_d1_atr_mult
+            return expected_entry * self._cfg.sl_cap_pct
         return self._cfg.max_sl_points
 
     def _collect_targets(
@@ -247,7 +294,8 @@ class NyAmdxStrategy:
             return
         b3 = self._recent_ltf_bars[-3]
         b1 = self._recent_ltf_bars[-1]
-        if b3.low > b1.high and (b3.low - b1.high) >= self._cfg.min_ltf_fvg_pts:
+        min_ltf = self._resolve_min_ltf_fvg(bar.close)
+        if b3.low > b1.high and (b3.low - b1.high) >= min_ltf:
             self._ltf_fvgs.append(
                 _LtfFvg(
                     direction="BEAR",
@@ -256,7 +304,7 @@ class NyAmdxStrategy:
                     completed_bar_idx=self._bar_idx,
                 )
             )
-        if b3.high < b1.low and (b1.low - b3.high) >= self._cfg.min_ltf_fvg_pts:
+        if b3.high < b1.low and (b1.low - b3.high) >= min_ltf:
             self._ltf_fvgs.append(
                 _LtfFvg(
                     direction="BULL",
@@ -279,7 +327,14 @@ class NyAmdxStrategy:
 
         # 1. Always update session and HTF trackers on every closed bar
         info = self._sessions.update(bar.ts_ms, bar.open, bar.high, bar.low, bar.close)
-        self._htf.update(bar.ts_ms, bar.open, bar.high, bar.low, bar.close)
+        self._htf.update(
+            bar.ts_ms,
+            bar.open,
+            bar.high,
+            bar.low,
+            bar.close,
+            min_h1_fvg_pts=self._resolve_min_h1_fvg(bar.close),
+        )
 
         if self._cur_qt_day_id is not None and info.qt_day_id != self._cur_qt_day_id:
             self._trades_today = 0
@@ -391,7 +446,7 @@ class NyAmdxStrategy:
             and ny_min_of_day < self._cfg.ny_pm_entry_end_min
         )
 
-        if in_entry_window and not has_open_position:
+        if in_entry_window and not info.is_eod_flat and not has_open_position:
             fvg_lookback = self._cfg.manipulation_fvg_lookback_bars
             long_inv = (
                 self._find_innermost_inversion("BEAR", self._long_leg, bar.close, fvg_lookback)
@@ -468,10 +523,12 @@ class NyAmdxStrategy:
             if chosen_side == "Long"
             else bar.close - expected_spread_pts * 0.5
         )
+        sl_buffer = self._resolve_sl_buffer(expected_entry)
+        min_sl_pts = self._resolve_min_sl(expected_entry)
         sl_price = (
-            extreme_wick - self._cfg.sl_buffer_pts
+            extreme_wick - sl_buffer
             if chosen_side == "Long"
-            else extreme_wick + self._cfg.sl_buffer_pts
+            else extreme_wick + sl_buffer
         )
         sl_points = (
             expected_entry - sl_price if chosen_side == "Long" else sl_price - expected_entry
@@ -509,7 +566,7 @@ class NyAmdxStrategy:
                 reason="DAILY_CAP",
                 sl_points=sl_points,
             )
-        if sl_points < self._cfg.min_sl_points:
+        if sl_points < min_sl_pts:
             self._stats["skipped_sl_too_tight"] += 1
             return SkippedEvent(
                 ts_ms=bar.ts_ms,

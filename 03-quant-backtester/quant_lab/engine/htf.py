@@ -63,8 +63,11 @@ class HTFAggregator:
             raise ValueError(f"fractal_k must be >= 1, got {cfg.fractal_k}")
         if cfg.fvg_mitigation_mode not in ("close_through", "ce_50"):
             raise ValueError(f"Unsupported fvg_mitigation_mode: {cfg.fvg_mitigation_mode!r}")
+        if cfg.htf_close_timing not in ("next_bucket", "bar_close"):
+            raise ValueError(f"Unsupported htf_close_timing: {cfg.htf_close_timing!r}")
 
         self._cfg = cfg
+        self._bar_sec = max(60, int(cfg.timeframe_minutes) * 60)
         self._last_ts_ms: int | None = None
 
         self._h1_bucket: int | None = None
@@ -90,11 +93,17 @@ class HTFAggregator:
         high: float,
         low: float,
         close: float,
+        *,
+        min_h1_fvg_pts: float | None = None,
     ) -> None:
         if self._last_ts_ms is not None and ts_ms < self._last_ts_ms:
             raise ValueError(f"Timestamps must be non-decreasing: {ts_ms} < {self._last_ts_ms}")
         self._last_ts_ms = ts_ms
 
+        eff_min_h1_fvg = (
+            float(min_h1_fvg_pts) if min_h1_fvg_pts is not None else float(self._cfg.min_h1_fvg_pts)
+        )
+        bar_close_mode = self._cfg.htf_close_timing == "bar_close"
         ts_sec = ts_ms // 1000
         h1_bucket = ts_sec // 3600
         if self._h1_bucket is None or self._cur_h1 is None:
@@ -104,13 +113,19 @@ class HTFAggregator:
             closed_h1 = self._cur_h1
             self._h1_bucket = h1_bucket
             self._cur_h1 = _Bar(open_, high, low, close)
-            self._on_h1_close(closed_h1, ts_ms)
+            self._on_h1_close(closed_h1, ts_ms, eff_min_h1_fvg)
         else:
             if high > self._cur_h1.high:
                 self._cur_h1.high = high
             if low < self._cur_h1.low:
                 self._cur_h1.low = low
             self._cur_h1.close = close
+
+        if bar_close_mode and self._cur_h1 is not None and (ts_sec % 3600) + self._bar_sec >= 3600:
+            closed_h1 = self._cur_h1
+            self._h1_bucket = None
+            self._cur_h1 = None
+            self._on_h1_close(closed_h1, ts_ms + self._bar_sec * 1000, eff_min_h1_fvg)
 
         shifted_sec = ts_sec + get_us_eastern_offset(ts_sec) * 3600 + 21600
         h4_bucket = shifted_sec // 14400
@@ -128,6 +143,16 @@ class HTFAggregator:
             if low < self._cur_h4.low:
                 self._cur_h4.low = low
             self._cur_h4.close = close
+
+        if (
+            bar_close_mode
+            and self._cur_h4 is not None
+            and (shifted_sec % 14400) + self._bar_sec >= 14400
+        ):
+            closed_h4 = self._cur_h4
+            self._h4_bucket = None
+            self._cur_h4 = None
+            self._on_h4_close(closed_h4, ts_ms + self._bar_sec * 1000)
 
     def _is_fvg_mitigated(self, fvg: HTFLevel, bar: _Bar) -> bool:
         if fvg.mitigated:
@@ -161,7 +186,7 @@ class HTFAggregator:
             assert self._atr14_h1 is not None
             self._atr14_h1 = (self._atr14_h1 * 13.0 + tr) / 14.0
 
-    def _on_h1_close(self, bar: _Bar, commit_ts_ms: int) -> None:
+    def _on_h1_close(self, bar: _Bar, commit_ts_ms: int, min_h1_fvg_pts: float) -> None:
         self._h1_bars.append(bar)
 
         next_fvgs: list[HTFLevel] = []
@@ -187,7 +212,7 @@ class HTFAggregator:
             b3 = self._h1_bars[-3]
             b1 = self._h1_bars[-1]
             idx = len(self._h1_bars) - 1
-            if b3.high < b1.low and (b1.low - b3.high) >= self._cfg.min_h1_fvg_pts:
+            if b3.high < b1.low and (b1.low - b3.high) >= min_h1_fvg_pts:
                 self._h1_fvgs.append(
                     HTFLevel(
                         level_id=f"H1_FVG_BULL_{idx}",
@@ -198,7 +223,7 @@ class HTFAggregator:
                         created_ts_ms=commit_ts_ms,
                     )
                 )
-            if b3.low > b1.high and (b3.low - b1.high) >= self._cfg.min_h1_fvg_pts:
+            if b3.low > b1.high and (b3.low - b1.high) >= min_h1_fvg_pts:
                 self._h1_fvgs.append(
                     HTFLevel(
                         level_id=f"H1_FVG_BEAR_{idx}",

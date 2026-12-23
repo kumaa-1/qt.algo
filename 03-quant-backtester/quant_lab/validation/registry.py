@@ -98,3 +98,27 @@ class ExperimentRegistry:
     def selection_trial_count(self) -> int:
         """Count only optimization/selection runs contributing to multiple-testing bias."""
         return sum(1 for row in self.load_all() if row.get("run_type") == "selection")
+
+    def oos_run_count(self) -> int:
+        """Count logged OOS runs (must remain 0 while Locked OOS is sealed)."""
+        return sum(1 for row in self.load_all() if row.get("split") == "OOS")
+
+    def empirical_trial_sr_std(self) -> float | None:
+        """Compute empirical cross-trial daily Sharpe std across logged selection runs.
+
+        Returns std(sharpe_annual, ddof=1) / sqrt(252) when at least 2 finite selection
+        Sharpe ratios exist; otherwise returns None (caller falls back to white-noise null).
+        """
+        srs: list[float] = []
+        for row in self.load_all():
+            if row.get("run_type") != "selection":
+                continue
+            val = (row.get("metrics") or {}).get("sharpe_annual")
+            if isinstance(val, (int, float)) and math.isfinite(float(val)):
+                srs.append(float(val))
+        if len(srs) < 2:
+            return None
+        std_ann = float(np.std(np.asarray(srs, dtype=float), ddof=1))
+        if not math.isfinite(std_ann) or std_ann <= 0.0:
+            return None
+        return std_ann / math.sqrt(252.0)

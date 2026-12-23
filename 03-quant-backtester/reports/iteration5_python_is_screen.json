@@ -1,0 +1,861 @@
+{
+  "n_selection_trials": 68,
+  "empirical_trial_sr_std": 0.0345254174531111,
+  "oos_runs": 0,
+  "diagnostics": {
+    "DIAG_cap45_hardened_IS": {
+      "trades": 158,
+      "wr": 0.3165,
+      "pf_1x": 2.0521,
+      "pf_2x": 1.7882,
+      "exp_r": 0.5195,
+      "total_r": 82.075,
+      "net_usd": 41037.54,
+      "sharpe": 1.447,
+      "max_dd_pct": 4.939,
+      "dsr_null": 0.7587,
+      "dsr_emp": 0.6378,
+      "max_mae_r": 1.047,
+      "inactivity": {
+        "max_gap_cal_days": 77,
+        "gaps_ge_30d": 9,
+        "gaps_ge_45d": 5,
+        "active_day_rate": 0.1449,
+        "p_inactivity_breach": 0.501
+      },
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "total_r": 7.28,
+          "net_usd": 3639.35,
+          "pf": 1.451
+        },
+        "2021": {
+          "trades": 58,
+          "total_r": 24.86,
+          "net_usd": 12431.23,
+          "pf": 1.881
+        },
+        "2022": {
+          "trades": 14,
+          "total_r": 10.34,
+          "net_usd": 5169.22,
+          "pf": 2.235
+        },
+        "2023": {
+          "trades": 57,
+          "total_r": 39.6,
+          "net_usd": 19797.74,
+          "pf": 2.567
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.7655,
+          "blow": 0.0118,
+          "fblow": 0.012,
+          "med_d": 287.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.8501,
+          "blow": 0.0412,
+          "fblow": 0.0564,
+          "med_d": 234.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.8642,
+          "blow": 0.0714,
+          "fblow": 0.0992,
+          "med_d": 203.0,
+          "g4": true
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.9719,
+          "blow": 0.0149,
+          "fblow": 0.0119,
+          "med_d": 333.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9511,
+          "blow": 0.0461,
+          "fblow": 0.053,
+          "med_d": 254.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.9227,
+          "blow": 0.0758,
+          "fblow": 0.0957,
+          "med_d": 213.0,
+          "g4": true
+        }
+      }
+    },
+    "DIAG_cap45_hardened_5Y": {
+      "trades": 194,
+      "wr": 0.2938,
+      "pf_1x": 1.9058,
+      "pf_2x": 1.5946,
+      "exp_r": 0.4455,
+      "total_r": 86.429,
+      "net_usd": 43214.25,
+      "sharpe": 1.286,
+      "max_dd_pct": 4.939,
+      "dsr_null": 0.7469,
+      "dsr_emp": 0.4723,
+      "max_mae_r": 1.059,
+      "inactivity": {
+        "max_gap_cal_days": 77,
+        "gaps_ge_30d": 12,
+        "gaps_ge_45d": 5,
+        "active_day_rate": 0.1432,
+        "p_inactivity_breach": 0.5127
+      },
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "total_r": 7.28,
+          "net_usd": 3639.35,
+          "pf": 1.451
+        },
+        "2021": {
+          "trades": 58,
+          "total_r": 24.86,
+          "net_usd": 12431.23,
+          "pf": 1.881
+        },
+        "2022": {
+          "trades": 14,
+          "total_r": 10.34,
+          "net_usd": 5169.22,
+          "pf": 2.235
+        },
+        "2023": {
+          "trades": 57,
+          "total_r": 39.6,
+          "net_usd": 19797.74,
+          "pf": 2.567
+        },
+        "2024": {
+          "trades": 36,
+          "total_r": 4.35,
+          "net_usd": 2176.71,
+          "pf": 1.25
+        }
+      },
+      "pos_years": 5,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.672,
+          "blow": 0.0157,
+          "fblow": 0.0145,
+          "med_d": 306.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.7827,
+          "blow": 0.0498,
+          "fblow": 0.0608,
+          "med_d": 253.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.8135,
+          "blow": 0.0884,
+          "fblow": 0.1024,
+          "med_d": 226.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.9504,
+          "blow": 0.0219,
+          "fblow": 0.0147,
+          "med_d": 375.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9304,
+          "blow": 0.061,
+          "fblow": 0.0614,
+          "med_d": 286.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.8996,
+          "blow": 0.0977,
+          "fblow": 0.1055,
+          "med_d": 243.0,
+          "g4": true
+        }
+      }
+    },
+    "DIAG_cap45_barclose_IS": {
+      "trades": 157,
+      "wr": 0.3121,
+      "pf_1x": 1.9974,
+      "pf_2x": 1.7384,
+      "exp_r": 0.4956,
+      "total_r": 77.808,
+      "net_usd": 38904.21,
+      "sharpe": 1.387,
+      "max_dd_pct": 4.939,
+      "dsr_null": 0.7068,
+      "dsr_emp": 0.5781,
+      "max_mae_r": 1.047,
+      "inactivity": {
+        "max_gap_cal_days": 77,
+        "gaps_ge_30d": 9,
+        "gaps_ge_45d": 5,
+        "active_day_rate": 0.144,
+        "p_inactivity_breach": 0.5065
+      },
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "total_r": 7.28,
+          "net_usd": 3639.35,
+          "pf": 1.451
+        },
+        "2021": {
+          "trades": 58,
+          "total_r": 24.86,
+          "net_usd": 12431.23,
+          "pf": 1.881
+        },
+        "2022": {
+          "trades": 14,
+          "total_r": 10.34,
+          "net_usd": 5169.22,
+          "pf": 2.235
+        },
+        "2023": {
+          "trades": 56,
+          "total_r": 35.33,
+          "net_usd": 17664.4,
+          "pf": 2.398
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.7339,
+          "blow": 0.0131,
+          "fblow": 0.0114,
+          "med_d": 294.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.8304,
+          "blow": 0.0442,
+          "fblow": 0.0566,
+          "med_d": 242.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.8449,
+          "blow": 0.0759,
+          "fblow": 0.1069,
+          "med_d": 210.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.9674,
+          "blow": 0.018,
+          "fblow": 0.0129,
+          "med_d": 350.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9456,
+          "blow": 0.0494,
+          "fblow": 0.0593,
+          "med_d": 265.5,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.9157,
+          "blow": 0.0822,
+          "fblow": 0.0972,
+          "med_d": 223.0,
+          "g4": true
+        }
+      }
+    },
+    "DIAG_v1_base_d1atr020_IS": {
+      "trades": 523,
+      "wr": 0.2677,
+      "pf_1x": 0.9666,
+      "pf_2x": 0.8505,
+      "exp_r": -0.0527,
+      "total_r": -27.547,
+      "net_usd": -4912.52,
+      "sharpe": -0.14,
+      "max_dd_pct": 20.178,
+      "dsr_null": 0.0041,
+      "dsr_emp": 0.0018,
+      "max_mae_r": 1.06,
+      "inactivity": {
+        "max_gap_cal_days": 19,
+        "gaps_ge_30d": 0,
+        "gaps_ge_45d": 0,
+        "active_day_rate": 0.4313,
+        "p_inactivity_breach": 0.0
+      },
+      "by_year": {
+        "2020": {
+          "trades": 127,
+          "total_r": 0.14,
+          "net_usd": 2187.01,
+          "pf": 1.063
+        },
+        "2021": {
+          "trades": 139,
+          "total_r": -8.33,
+          "net_usd": -331.47,
+          "pf": 0.991
+        },
+        "2022": {
+          "trades": 118,
+          "total_r": -26.88,
+          "net_usd": -12225.6,
+          "pf": 0.678
+        },
+        "2023": {
+          "trades": 139,
+          "total_r": 7.52,
+          "net_usd": 5457.53,
+          "pf": 1.143
+        }
+      },
+      "pos_years": 2,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.175,
+          "blow": 0.6673,
+          "fblow": 0.5207,
+          "med_d": 257.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.2148,
+          "blow": 0.7499,
+          "fblow": 0.6892,
+          "med_d": 177.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.2282,
+          "blow": 0.7607,
+          "fblow": 0.752,
+          "med_d": 143.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.2175,
+          "blow": 0.7686,
+          "fblow": 0.5256,
+          "med_d": 300.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.2259,
+          "blow": 0.7736,
+          "fblow": 0.6874,
+          "med_d": 185.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.2318,
+          "blow": 0.7681,
+          "fblow": 0.7579,
+          "med_d": 144.5,
+          "g4": false
+        }
+      }
+    }
+  },
+  "candidates": {
+    "i5_d1atr_015": {
+      "trades": 145,
+      "wr": 0.2759,
+      "pf_1x": 1.9783,
+      "pf_2x": 1.8946,
+      "exp_r": 0.4626,
+      "total_r": 67.082,
+      "net_usd": 33540.99,
+      "sharpe": 1.303,
+      "max_dd_pct": 2.898,
+      "dsr_null": 0.6251,
+      "dsr_emp": 0.4916,
+      "max_mae_r": 1.048,
+      "inactivity": {
+        "max_gap_cal_days": 40,
+        "gaps_ge_30d": 5,
+        "gaps_ge_45d": 0,
+        "active_day_rate": 0.1324,
+        "p_inactivity_breach": 0.5912
+      },
+      "by_year": {
+        "2020": {
+          "trades": 39,
+          "total_r": 12.27,
+          "net_usd": 6133.27,
+          "pf": 1.624
+        },
+        "2021": {
+          "trades": 36,
+          "total_r": 14.34,
+          "net_usd": 7171.44,
+          "pf": 1.789
+        },
+        "2022": {
+          "trades": 32,
+          "total_r": 17.08,
+          "net_usd": 8539.66,
+          "pf": 2.16
+        },
+        "2023": {
+          "trades": 38,
+          "total_r": 23.39,
+          "net_usd": 11696.62,
+          "pf": 2.461
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.6531,
+          "blow": 0.0115,
+          "fblow": 0.0094,
+          "med_d": 314.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.775,
+          "blow": 0.0424,
+          "fblow": 0.0453,
+          "med_d": 258.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.8122,
+          "blow": 0.0735,
+          "fblow": 0.0882,
+          "med_d": 228.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.9513,
+          "blow": 0.0176,
+          "fblow": 0.0084,
+          "med_d": 391.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9376,
+          "blow": 0.0527,
+          "fblow": 0.0481,
+          "med_d": 296.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.9123,
+          "blow": 0.0839,
+          "fblow": 0.0892,
+          "med_d": 249.0,
+          "g4": true
+        }
+      }
+    },
+    "i5_d1atr_020": {
+      "trades": 250,
+      "wr": 0.256,
+      "pf_1x": 1.5056,
+      "pf_2x": 1.4133,
+      "exp_r": 0.2589,
+      "total_r": 64.716,
+      "net_usd": 32358.14,
+      "sharpe": 1.065,
+      "max_dd_pct": 4.68,
+      "dsr_null": 0.3979,
+      "dsr_emp": 0.2839,
+      "max_mae_r": 1.048,
+      "inactivity": {
+        "max_gap_cal_days": 29,
+        "gaps_ge_30d": 0,
+        "gaps_ge_45d": 0,
+        "active_day_rate": 0.2248,
+        "p_inactivity_breach": 0.1145
+      },
+      "by_year": {
+        "2020": {
+          "trades": 63,
+          "total_r": 5.41,
+          "net_usd": 2706.18,
+          "pf": 1.166
+        },
+        "2021": {
+          "trades": 61,
+          "total_r": 22.38,
+          "net_usd": 11189.38,
+          "pf": 1.732
+        },
+        "2022": {
+          "trades": 57,
+          "total_r": 5.79,
+          "net_usd": 2895.88,
+          "pf": 1.181
+        },
+        "2023": {
+          "trades": 69,
+          "total_r": 31.13,
+          "net_usd": 15566.71,
+          "pf": 1.953
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.6361,
+          "blow": 0.0802,
+          "fblow": 0.0878,
+          "med_d": 284.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.7148,
+          "blow": 0.1646,
+          "fblow": 0.2039,
+          "med_d": 228.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.7127,
+          "blow": 0.2286,
+          "fblow": 0.2785,
+          "med_d": 192.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.8667,
+          "blow": 0.1055,
+          "fblow": 0.0831,
+          "med_d": 350.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.813,
+          "blow": 0.1836,
+          "fblow": 0.1952,
+          "med_d": 250.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.7564,
+          "blow": 0.2425,
+          "fblow": 0.2797,
+          "med_d": 201.0,
+          "g4": false
+        }
+      }
+    },
+    "i5_d1atr_025": {
+      "trades": 323,
+      "wr": 0.2601,
+      "pf_1x": 1.3736,
+      "pf_2x": 1.2552,
+      "exp_r": 0.1895,
+      "total_r": 61.224,
+      "net_usd": 30612.04,
+      "sharpe": 0.951,
+      "max_dd_pct": 6.909,
+      "dsr_null": 0.3062,
+      "dsr_emp": 0.2091,
+      "max_mae_r": 1.048,
+      "inactivity": {
+        "max_gap_cal_days": 28,
+        "gaps_ge_30d": 0,
+        "gaps_ge_45d": 0,
+        "active_day_rate": 0.2869,
+        "p_inactivity_breach": 0.0254
+      },
+      "by_year": {
+        "2020": {
+          "trades": 79,
+          "total_r": 1.68,
+          "net_usd": 840.2,
+          "pf": 1.041
+        },
+        "2021": {
+          "trades": 83,
+          "total_r": 22.65,
+          "net_usd": 11325.31,
+          "pf": 1.529
+        },
+        "2022": {
+          "trades": 77,
+          "total_r": 11.11,
+          "net_usd": 5554.12,
+          "pf": 1.285
+        },
+        "2023": {
+          "trades": 84,
+          "total_r": 25.78,
+          "net_usd": 12892.42,
+          "pf": 1.628
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.6099,
+          "blow": 0.1415,
+          "fblow": 0.1423,
+          "med_d": 280.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.6645,
+          "blow": 0.2472,
+          "fblow": 0.2863,
+          "med_d": 214.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.6462,
+          "blow": 0.3143,
+          "fblow": 0.3742,
+          "med_d": 180.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.8028,
+          "blow": 0.1757,
+          "fblow": 0.1479,
+          "med_d": 337.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.7292,
+          "blow": 0.2678,
+          "fblow": 0.2865,
+          "med_d": 231.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.6758,
+          "blow": 0.3238,
+          "fblow": 0.3707,
+          "med_d": 186.0,
+          "g4": false
+        }
+      }
+    },
+    "i5_pct_024_dimless": {
+      "trades": 93,
+      "wr": 0.3118,
+      "pf_1x": 2.2248,
+      "pf_2x": 2.0755,
+      "exp_r": 0.6078,
+      "total_r": 56.53,
+      "net_usd": 28264.85,
+      "sharpe": 1.24,
+      "max_dd_pct": 3.557,
+      "dsr_null": 0.5685,
+      "dsr_emp": 0.4247,
+      "max_mae_r": 1.047,
+      "inactivity": {
+        "max_gap_cal_days": 134,
+        "gaps_ge_30d": 12,
+        "gaps_ge_45d": 7,
+        "active_day_rate": 0.0845,
+        "p_inactivity_breach": 0.9017
+      },
+      "by_year": {
+        "2020": {
+          "trades": 19,
+          "total_r": -2.79,
+          "net_usd": -1395.88,
+          "pf": 0.766
+        },
+        "2021": {
+          "trades": 32,
+          "total_r": 22.94,
+          "net_usd": 11467.96,
+          "pf": 2.512
+        },
+        "2022": {
+          "trades": 6,
+          "total_r": 9.88,
+          "net_usd": 4940.84,
+          "pf": 4.122
+        },
+        "2023": {
+          "trades": 36,
+          "total_r": 26.5,
+          "net_usd": 13251.93,
+          "pf": 2.667
+        }
+      },
+      "pos_years": 3,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.5123,
+          "blow": 0.0057,
+          "fblow": 0.0013,
+          "med_d": 343.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.6707,
+          "blow": 0.0211,
+          "fblow": 0.0128,
+          "med_d": 301.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.7361,
+          "blow": 0.0391,
+          "fblow": 0.0283,
+          "med_d": 274.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.912,
+          "blow": 0.0096,
+          "fblow": 0.0007,
+          "med_d": 464.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9398,
+          "blow": 0.0322,
+          "fblow": 0.0122,
+          "med_d": 369.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.9338,
+          "blow": 0.0506,
+          "fblow": 0.033,
+          "med_d": 324.0,
+          "g4": true
+        }
+      }
+    },
+    "i5_pct_030_dimless": {
+      "trades": 157,
+      "wr": 0.3248,
+      "pf_1x": 2.0422,
+      "pf_2x": 1.7603,
+      "exp_r": 0.5127,
+      "total_r": 80.493,
+      "net_usd": 40246.28,
+      "sharpe": 1.444,
+      "max_dd_pct": 4.881,
+      "dsr_null": 0.7566,
+      "dsr_emp": 0.635,
+      "max_mae_r": 1.047,
+      "inactivity": {
+        "max_gap_cal_days": 77,
+        "gaps_ge_30d": 9,
+        "gaps_ge_45d": 5,
+        "active_day_rate": 0.143,
+        "p_inactivity_breach": 0.5139
+      },
+      "by_year": {
+        "2020": {
+          "trades": 31,
+          "total_r": 9.05,
+          "net_usd": 4522.58,
+          "pf": 1.527
+        },
+        "2021": {
+          "trades": 56,
+          "total_r": 24.74,
+          "net_usd": 12370.09,
+          "pf": 1.9
+        },
+        "2022": {
+          "trades": 15,
+          "total_r": 14.19,
+          "net_usd": 7094.59,
+          "pf": 2.696
+        },
+        "2023": {
+          "trades": 55,
+          "total_r": 32.52,
+          "net_usd": 16259.02,
+          "pf": 2.343
+        }
+      },
+      "pos_years": 4,
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.7534,
+          "blow": 0.0128,
+          "fblow": 0.0116,
+          "med_d": 290.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.8482,
+          "blow": 0.0371,
+          "fblow": 0.0513,
+          "med_d": 237.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.8655,
+          "blow": 0.0653,
+          "fblow": 0.092,
+          "med_d": 209.0,
+          "g4": true
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.9707,
+          "blow": 0.0175,
+          "fblow": 0.0118,
+          "med_d": 336.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.9536,
+          "blow": 0.0431,
+          "fblow": 0.0501,
+          "med_d": 257.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.9282,
+          "blow": 0.0703,
+          "fblow": 0.0899,
+          "med_d": 219.0,
+          "g4": true
+        }
+      }
+    }
+  }
+}

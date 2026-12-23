@@ -66,9 +66,32 @@ interface SessionInfo {
   nyHour: number;
   nyMinute: number;
   nyMinOfDay: number;
+  nyDate: string;
   quarter90m: number;
   sessionBlock: SessionBlock;
   isEodFlat: boolean;
+}
+
+const US_EARLY_CLOSE_DATES = new Set<string>([
+  "2020-01-20", "2020-02-17", "2020-05-25", "2020-07-03", "2020-09-07", "2020-11-26", "2020-11-27", "2020-12-24",
+  "2021-01-18", "2021-02-15", "2021-05-31", "2021-07-05", "2021-09-06", "2021-11-25", "2021-11-26", "2021-12-24",
+  "2022-01-17", "2022-02-21", "2022-05-30", "2022-06-20", "2022-07-04", "2022-09-05", "2022-11-24", "2022-11-25",
+  "2023-01-16", "2023-02-20", "2023-05-29", "2023-06-19", "2023-07-03", "2023-07-04", "2023-09-04", "2023-11-23", "2023-11-24",
+  "2024-01-15", "2024-02-19", "2024-05-27", "2024-06-19", "2024-07-03", "2024-07-04", "2024-09-02", "2024-11-28", "2024-11-29", "2024-12-24",
+  "2025-01-20", "2025-02-17", "2025-05-26", "2025-06-19", "2025-07-03", "2025-07-04", "2025-09-01", "2025-11-27", "2025-11-28", "2025-12-24",
+  "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-11-27", "2026-12-24",
+]);
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+function isEodFlatTime(nyDate: string, nyMinOfDay: number, earlyCloseEod: boolean): boolean {
+  if (nyMinOfDay >= 960 && nyMinOfDay < 1080) return true;
+  if (earlyCloseEod && US_EARLY_CLOSE_DATES.has(nyDate) && nyMinOfDay >= 765 && nyMinOfDay < 1080) {
+    return true;
+  }
+  return false;
 }
 
 interface ActiveTradeMeta {
@@ -130,20 +153,23 @@ function classifySessionBlock(nyMinOfDay: number): SessionBlock {
   return "AFTER_HOURS";
 }
 
-function classifyClock(tsMs: number): SessionInfo {
+function classifyClock(tsMs: number, earlyCloseEod: boolean): SessionInfo {
   const tsSec = Math.floor(tsMs / 1000);
   const offset = getUsEasternOffset(tsSec);
   const nySec = tsSec + offset * 3600;
+  const nyDays = Math.floor(nySec / 86400);
   const nySecInDay = ((nySec % 86400) + 86400) % 86400;
   const nyHour = Math.floor(nySecInDay / 3600);
   const nyMinute = Math.floor((nySecInDay % 3600) / 60);
+  const { y, m, d } = civilFromDays(nyDays);
+  const nyDate = `${y}-${pad2(m)}-${pad2(d)}`;
   const shiftedSec = nySec + 21600;
   const qtDayId = Math.floor(shiftedSec / 86400);
   const quarter90m = Math.floor((((shiftedSec % 21600) + 21600) % 21600) / 5400) + 1;
   const nyMinOfDay = nyHour * 60 + nyMinute;
   const sessionBlock = classifySessionBlock(nyMinOfDay);
-  const isEodFlat = nyMinOfDay >= 960 && nyMinOfDay < 1080;
-  return { qtDayId, nyHour, nyMinute, nyMinOfDay, quarter90m, sessionBlock, isEodFlat };
+  const isEodFlat = isEodFlatTime(nyDate, nyMinOfDay, earlyCloseEod);
+  return { qtDayId, nyHour, nyMinute, nyMinOfDay, nyDate, quarter90m, sessionBlock, isEodFlat };
 }
 
 function makeLevel(
@@ -162,6 +188,11 @@ class SessionTracker {
 
   private curDayHigh: number | null = null;
   private curDayLow: number | null = null;
+  private curDayClose: number | null = null;
+  private prevDayClose: number | null = null;
+  private d1TrCount = 0;
+  private d1TrSeedSum = 0;
+  private atr14D1: number | null = null;
   private curAsiaHigh: number | null = null;
   private curAsiaLow: number | null = null;
   private curLondonHigh: number | null = null;
@@ -191,11 +222,33 @@ class SessionTracker {
     if (this.curDayHigh !== null && this.curDayLow !== null) {
       this.pdhLvl = makeLevel("PDH", "HIGH", this.curDayHigh, this.curDayHigh, tsMs);
       this.pdlLvl = makeLevel("PDL", "LOW", this.curDayLow, this.curDayLow, tsMs);
+
+      const tr =
+        this.prevDayClose === null
+          ? this.curDayHigh - this.curDayLow
+          : Math.max(
+              this.curDayHigh - this.curDayLow,
+              Math.abs(this.curDayHigh - this.prevDayClose),
+              Math.abs(this.curDayLow - this.prevDayClose)
+            );
+      if (this.curDayClose !== null) {
+        this.prevDayClose = this.curDayClose;
+      }
+      this.d1TrCount += 1;
+      if (this.d1TrCount < 14) {
+        this.d1TrSeedSum += tr;
+      } else if (this.d1TrCount === 14) {
+        this.d1TrSeedSum += tr;
+        this.atr14D1 = this.d1TrSeedSum / 14;
+      } else if (this.atr14D1 !== null) {
+        this.atr14D1 = (this.atr14D1 * 13 + tr) / 14;
+      }
     }
 
     this.tdo = null;
     this.curDayHigh = null;
     this.curDayLow = null;
+    this.curDayClose = null;
     this.curAsiaHigh = null;
     this.curAsiaLow = null;
     this.curLondonHigh = null;
@@ -220,8 +273,15 @@ class SessionTracker {
     this.nyAmLLvl = null;
   }
 
-  update(tsMs: number, open: number, high: number, low: number): SessionInfo {
-    const info = classifyClock(tsMs);
+  update(
+    tsMs: number,
+    open: number,
+    high: number,
+    low: number,
+    close: number,
+    earlyCloseEod: boolean
+  ): SessionInfo {
+    const info = classifyClock(tsMs, earlyCloseEod);
 
     if (this.curQtDayId !== null && info.qtDayId !== this.curQtDayId) {
       this.rollDay(tsMs);
@@ -263,6 +323,7 @@ class SessionTracker {
 
     if (this.curDayHigh === null || high > this.curDayHigh) this.curDayHigh = high;
     if (this.curDayLow === null || low < this.curDayLow) this.curDayLow = low;
+    this.curDayClose = close;
 
     if (info.sessionBlock === "ASIA") {
       if (this.curAsiaHigh === null || high > this.curAsiaHigh) this.curAsiaHigh = high;
@@ -302,6 +363,12 @@ class SessionTracker {
     }
     return out;
   }
+
+  dailyAtr14(): number | null {
+    if (this.atr14D1 !== null) return this.atr14D1;
+    if (this.d1TrCount > 0) return this.d1TrSeedSum / this.d1TrCount;
+    return null;
+  }
 }
 
 class HtfAggregator {
@@ -329,10 +396,22 @@ class HtfAggregator {
     private readonly h1FvgMaxAge: number,
     private readonly h1SwingMaxAge: number,
     private readonly h4SwingMaxAge: number,
-    private readonly fvgMitigationMode: string
+    private readonly fvgMitigationMode: string,
+    private readonly htfCloseTiming: string
   ) {}
 
-  update(tsMs: number, open: number, high: number, low: number, close: number): void {
+  update(
+    tsMs: number,
+    open: number,
+    high: number,
+    low: number,
+    close: number,
+    minH1FvgPtsOverride?: number
+  ): void {
+    const effMinH1 =
+      minH1FvgPtsOverride !== undefined ? minH1FvgPtsOverride : this.minH1FvgPts;
+    const barCloseMode = this.htfCloseTiming === "bar_close";
+    const barSec = 900;
     const tsSec = Math.floor(tsMs / 1000);
     const h1Bucket = Math.floor(tsSec / 3600);
     if (this.h1Bucket === null || this.curH1 === null) {
@@ -342,11 +421,19 @@ class HtfAggregator {
       const closed = this.curH1;
       this.h1Bucket = h1Bucket;
       this.curH1 = { open, high, low, close };
-      this.onH1Close(closed, tsMs);
+      this.onH1Close(closed, tsMs, effMinH1);
     } else {
       if (high > this.curH1.high) this.curH1.high = high;
       if (low < this.curH1.low) this.curH1.low = low;
       this.curH1.close = close;
+    }
+
+    const secInH1 = ((tsSec % 3600) + 3600) % 3600;
+    if (barCloseMode && this.curH1 !== null && secInH1 + barSec >= 3600) {
+      const closed = this.curH1;
+      this.h1Bucket = null;
+      this.curH1 = null;
+      this.onH1Close(closed, tsMs + barSec * 1000, effMinH1);
     }
 
     const shiftedSec = tsSec + getUsEasternOffset(tsSec) * 3600 + 21600;
@@ -363,6 +450,14 @@ class HtfAggregator {
       if (high > this.curH4.high) this.curH4.high = high;
       if (low < this.curH4.low) this.curH4.low = low;
       this.curH4.close = close;
+    }
+
+    const secInH4 = ((shiftedSec % 14400) + 14400) % 14400;
+    if (barCloseMode && this.curH4 !== null && secInH4 + barSec >= 14400) {
+      const closed = this.curH4;
+      this.h4Bucket = null;
+      this.curH4 = null;
+      this.onH4Close(closed, tsMs + barSec * 1000);
     }
   }
 
@@ -419,7 +514,7 @@ class HtfAggregator {
     }
   }
 
-  private onH1Close(bar: OhlcBar, commitTsMs: number): void {
+  private onH1Close(bar: OhlcBar, commitTsMs: number, minH1FvgPts: number): void {
     this.h1Count += 1;
     this.h1Bars.push(bar);
     const maxKeep = Math.max(10, 2 * this.fractalK + 5);
@@ -451,10 +546,10 @@ class HtfAggregator {
     if (len >= 3) {
       const b3 = this.h1Bars[len - 3];
       const b1 = this.h1Bars[len - 1];
-      if (b3.high < b1.low && b1.low - b3.high >= this.minH1FvgPts) {
+      if (b3.high < b1.low && b1.low - b3.high >= minH1FvgPts) {
         this.h1Fvgs.push(makeLevel("H1_FVG_BULL", "BULL_ZONE", b3.high, b1.low, commitTsMs));
       }
-      if (b3.low > b1.high && b3.low - b1.high >= this.minH1FvgPts) {
+      if (b3.low > b1.high && b3.low - b1.high >= minH1FvgPts) {
         this.h1Fvgs.push(makeLevel("H1_FVG_BEAR", "BEAR_ZONE", b1.high, b3.low, commitTsMs));
       }
     }
@@ -612,8 +707,49 @@ export default class implements Script {
       ctx.inputs.h1FvgMaxAge,
       ctx.inputs.h1SwingMaxAge,
       ctx.inputs.h4SwingMaxAge,
-      ctx.inputs.fvgMitigationMode
+      ctx.inputs.fvgMitigationMode,
+      ctx.inputs.htfCloseTiming
     );
+  }
+
+  private resolveSlBuffer(ctx: Context, refPrice: number): number {
+    if (ctx.inputs.scaleMode === "daily_atr") {
+      const d1 = this.sessions.dailyAtr14();
+      if (d1 !== null && d1 > 0) return d1 * ctx.inputs.slBufferAtrMult;
+    } else if (ctx.inputs.scaleMode === "pct_price") {
+      return refPrice * ctx.inputs.slBufferPct;
+    }
+    return ctx.inputs.slBufferPts;
+  }
+
+  private resolveMinSl(ctx: Context, refPrice: number): number {
+    if (ctx.inputs.scaleMode === "daily_atr") {
+      const d1 = this.sessions.dailyAtr14();
+      if (d1 !== null && d1 > 0) return d1 * ctx.inputs.minSlAtrMult;
+    } else if (ctx.inputs.scaleMode === "pct_price") {
+      return refPrice * ctx.inputs.minSlPct;
+    }
+    return ctx.inputs.minSlPoints;
+  }
+
+  private resolveMinH1Fvg(ctx: Context, refPrice: number): number {
+    if (ctx.inputs.scaleMode === "daily_atr") {
+      const d1 = this.sessions.dailyAtr14();
+      if (d1 !== null && d1 > 0) return d1 * ctx.inputs.minH1FvgAtrMult;
+    } else if (ctx.inputs.scaleMode === "pct_price") {
+      return refPrice * ctx.inputs.minH1FvgPct;
+    }
+    return ctx.inputs.minH1FvgPts;
+  }
+
+  private resolveMinLtfFvg(ctx: Context, refPrice: number): number {
+    if (ctx.inputs.scaleMode === "daily_atr") {
+      const d1 = this.sessions.dailyAtr14();
+      if (d1 !== null && d1 > 0) return d1 * ctx.inputs.minLtfFvgAtrMult;
+    } else if (ctx.inputs.scaleMode === "pct_price") {
+      return refPrice * ctx.inputs.minLtfFvgPct;
+    }
+    return ctx.inputs.minLtfFvgPts;
   }
 
   private resetLeg(leg: LegState): void {
@@ -729,8 +865,15 @@ export default class implements Script {
     this.lastProcessedBarTime = barTimeMs;
     this.barIdx += 1;
 
-    const info = this.sessions.update(barTimeMs, open, high, low);
-    this.htf.update(barTimeMs, open, high, low, close);
+    const info = this.sessions.update(
+      barTimeMs,
+      open,
+      high,
+      low,
+      close,
+      ctx.inputs.earlyCloseEod
+    );
+    this.htf.update(barTimeMs, open, high, low, close, this.resolveMinH1Fvg(ctx, close));
 
     if (this.curQtDayId !== null && info.qtDayId !== this.curQtDayId) {
       if (!isWarmup && ctx.account.position !== 0) {
@@ -860,8 +1003,8 @@ export default class implements Script {
       this.checkDailyBreaker(ctx);
     }
 
-    if (!isWarmup && inEntryWindow && ctx.account.position === 0) {
-      const liveInfo = classifyClock(ctx.time);
+    if (!isWarmup && inEntryWindow && !info.isEodFlat && ctx.account.position === 0) {
+      const liveInfo = classifyClock(ctx.time, ctx.inputs.earlyCloseEod);
       if (!liveInfo.isEodFlat && liveInfo.qtDayId === info.qtDayId) {
         const fvgLookback = ctx.inputs.manipulationFvgLookbackBars;
         const longInv = this.longLeg.active
@@ -897,10 +1040,10 @@ export default class implements Script {
               : Number.isFinite(ctx.bid) && ctx.bid > 0
                 ? ctx.bid
                 : close;
+          const slBuffer = this.resolveSlBuffer(ctx, expectedEntry);
+          const minSlPts = this.resolveMinSl(ctx, expectedEntry);
           const slPrice =
-            chosenSide === "Long"
-              ? extremeWick - ctx.inputs.slBufferPts
-              : extremeWick + ctx.inputs.slBufferPts;
+            chosenSide === "Long" ? extremeWick - slBuffer : extremeWick + slBuffer;
           const slPoints =
             chosenSide === "Long" ? expectedEntry - slPrice : slPrice - expectedEntry;
 
@@ -912,13 +1055,19 @@ export default class implements Script {
           } else if (ctx.inputs.slCapMode === "atr_h1") {
             const atr = this.htf.atr14H1();
             slCap = (atr !== null ? atr : ctx.inputs.maxSlPoints) * ctx.inputs.slCapAtrMult;
+          } else if (ctx.inputs.slCapMode === "atr_d1") {
+            const d1Atr = this.sessions.dailyAtr14();
+            slCap =
+              d1Atr !== null && d1Atr > 0
+                ? d1Atr * ctx.inputs.slCapD1AtrMult
+                : expectedEntry * ctx.inputs.slCapPct;
           }
 
           if (this.dailyHalted) {
             this.skippedDailyBreaker += 1;
           } else if (this.tradesToday >= ctx.inputs.maxTradesPerDay) {
             this.skippedDailyCap += 1;
-          } else if (slPoints < ctx.inputs.minSlPoints || slPoints > slCap) {
+          } else if (slPoints < minSlPts || slPoints > slCap) {
             this.skippedSl += 1;
           } else {
             const targetPrices: number[] = [];
@@ -1025,7 +1174,8 @@ export default class implements Script {
     if (rLen >= 3) {
       const b3 = this.recentLtfBars[rLen - 3];
       const b1 = this.recentLtfBars[rLen - 1];
-      if (b3.low > b1.high && b3.low - b1.high >= ctx.inputs.minLtfFvgPts) {
+      const minLtf = this.resolveMinLtfFvg(ctx, close);
+      if (b3.low > b1.high && b3.low - b1.high >= minLtf) {
         this.ltfFvgs.push({
           dir: "BEAR",
           low: b1.high,
@@ -1034,7 +1184,7 @@ export default class implements Script {
           inverted: false,
         });
       }
-      if (b3.high < b1.low && b1.low - b3.high >= ctx.inputs.minLtfFvgPts) {
+      if (b3.high < b1.low && b1.low - b3.high >= minLtf) {
         this.ltfFvgs.push({
           dir: "BULL",
           low: b3.high,
@@ -1070,9 +1220,9 @@ export default class implements Script {
     this.finalizeClosedTradeIfFlat(ctx);
     this.checkDailyBreaker(ctx);
 
-    // Hard 16:00 NY flat + holiday early-close rollover flat
+    // Hard 16:00 NY flat + 12:45 CME holiday early-close flat + unexpected rollover flat
     if (ctx.account.position !== 0) {
-      const liveInfo = classifyClock(ctx.time);
+      const liveInfo = classifyClock(ctx.time, ctx.inputs.earlyCloseEod);
       const crossedDay =
         this.activeTrade !== null && liveInfo.qtDayId !== this.activeTrade.entryQtDayId;
       if (liveInfo.isEodFlat || crossedDay) {

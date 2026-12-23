@@ -1,0 +1,455 @@
+{
+  "n_selection_trials": 70,
+  "empirical_trial_sr_std": 0.0345254174531111,
+  "oos_runs": 0,
+  "sp500_kill_keep": [
+    {
+      "tag": "i5_sp500_d1atr_015",
+      "ticker": "S&P 500",
+      "sl_cap_d1_atr_mult": 0.15,
+      "trades": 156,
+      "wins": 27,
+      "eod_flats": 15,
+      "positive_years": 2,
+      "net_pnl_usd": -4866.06,
+      "by_year_usd": {
+        "2020": 3408.77,
+        "2021": -3271.88,
+        "2022": 1421.49,
+        "2023": -6424.44
+      },
+      "verdict": "KILL FAIL (-$4,866.06 USD, 2/4 positive years)"
+    },
+    {
+      "tag": "i5_sp500_d1atr_020",
+      "ticker": "S&P 500",
+      "sl_cap_d1_atr_mult": 0.2,
+      "trades": 285,
+      "wins": 47,
+      "eod_flats": 31,
+      "positive_years": 0,
+      "net_pnl_usd": -19756.94,
+      "by_year_usd": {
+        "2020": -3552.86,
+        "2021": -5404.46,
+        "2022": -4332.79,
+        "2023": -6466.83
+      },
+      "verdict": "KILL FAIL (-$19,756.94 USD, 0/4 positive years)"
+    }
+  ],
+  "nas100_5y_d1atr015": {
+    "icmarkets": {
+      "trades": 172,
+      "wr_1x": 0.2558,
+      "pf_raw": 2.041,
+      "pf_1x": 1.841,
+      "pf_2x": 1.501,
+      "net_raw_usd": 38897.97,
+      "net_1x_usd": 34443.37,
+      "net_2x_usd": 24489.36,
+      "sharpe_1x": 1.129,
+      "dd_1x_pct": 6.28,
+      "dsr_null": 0.5794,
+      "dsr_emp": 0.3026,
+      "max_year_share": 0.3488,
+      "passes_g7": true,
+      "inactivity": {
+        "max_gap_cal_days": 42,
+        "gaps_ge_30d": 7,
+        "gaps_ge_45d": 0,
+        "active_day_rate": 0.1272,
+        "p_inactivity_breach": 0.6287
+      },
+      "fragility": {
+        "base_usd": 34443.37,
+        "excl_top_5_usd": 19860.77,
+        "excl_top_5_pf": 1.485,
+        "excl_top_10_usd": 8319.49,
+        "excl_top_10_pf": 1.203,
+        "excl_2023_usd": 22407.22,
+        "excl_2023_pf": 1.671
+      },
+      "by_year": {
+        "2020": {
+          "trades": 42,
+          "pf_raw": 1.303,
+          "pf_1x": 1.146,
+          "pf_2x": 0.895,
+          "net_raw_usd": 2734.76,
+          "net_1x_usd": 1477.56,
+          "net_2x_usd": -1312.7,
+          "dd_1x_pct": 4.66
+        },
+        "2021": {
+          "trades": 34,
+          "pf_raw": 1.82,
+          "pf_1x": 1.646,
+          "pf_2x": 1.343,
+          "net_raw_usd": 7289.84,
+          "net_1x_usd": 6267.19,
+          "net_2x_usd": 3946.5,
+          "dd_1x_pct": 2.86
+        },
+        "2022": {
+          "trades": 34,
+          "pf_raw": 2.402,
+          "pf_1x": 2.242,
+          "pf_2x": 1.945,
+          "net_raw_usd": 10209.01,
+          "net_1x_usd": 9638.26,
+          "net_2x_usd": 8343.42,
+          "dd_1x_pct": 2.01
+        },
+        "2023": {
+          "trades": 37,
+          "pf_raw": 2.912,
+          "pf_1x": 2.586,
+          "pf_2x": 2.046,
+          "net_raw_usd": 13069.1,
+          "net_1x_usd": 12036.15,
+          "net_2x_usd": 9710.19,
+          "dd_1x_pct": 2.05
+        },
+        "2024": {
+          "trades": 25,
+          "pf_raw": 2.047,
+          "pf_1x": 1.864,
+          "pf_2x": 1.558,
+          "net_raw_usd": 5595.26,
+          "net_1x_usd": 5024.21,
+          "net_2x_usd": 3801.96,
+          "dd_1x_pct": 3.2
+        }
+      },
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.5332,
+          "blow": 0.0217,
+          "fblow": 0.0117,
+          "med_d": 331.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.6751,
+          "blow": 0.0661,
+          "fblow": 0.0631,
+          "med_d": 281.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.7232,
+          "blow": 0.1023,
+          "fblow": 0.1034,
+          "med_d": 253.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.8972,
+          "blow": 0.0348,
+          "fblow": 0.0125,
+          "med_d": 441.0,
+          "g4": true
+        },
+        "0.65": {
+          "pass": 0.893,
+          "blow": 0.0851,
+          "fblow": 0.0595,
+          "med_d": 340.0,
+          "g4": true
+        },
+        "0.75": {
+          "pass": 0.8667,
+          "blow": 0.1234,
+          "fblow": 0.108,
+          "med_d": 289.0,
+          "g4": true
+        }
+      },
+      "gates_5y_1x": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.84",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.84, A+ E[R]=0.402 (n=172), IS+WF trades=172"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "FAIL",
+          "actual": "0.303",
+          "threshold": "DSR >= 0.95",
+          "detail": "DSR=0.303"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "\u2014",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 72.3% / Blowup 10.2% / Funded 10.3%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.75%, 60d=1.4%, med_days=253"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "PASS",
+          "actual": "1.50",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.50"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=1.2% (172 vs 170), IC 1x PF=1.841, Pep 1x PF=1.682"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "PASS",
+          "actual": "34.9%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "max_year_r_share=34.9%"
+        }
+      }
+    },
+    "pepperstone": {
+      "trades": 170,
+      "wr_1x": 0.2412,
+      "pf_raw": 1.862,
+      "pf_1x": 1.682,
+      "pf_2x": 1.374,
+      "net_raw_usd": 33368.43,
+      "net_1x_usd": 28883.23,
+      "net_2x_usd": 18867.26,
+      "sharpe_1x": 0.967,
+      "dd_1x_pct": 6.25,
+      "dsr_null": 0.4058,
+      "dsr_emp": 0.175,
+      "max_year_share": 0.4541,
+      "passes_g7": true,
+      "inactivity": {
+        "max_gap_cal_days": 71,
+        "gaps_ge_30d": 8,
+        "gaps_ge_45d": 1,
+        "active_day_rate": 0.1257,
+        "p_inactivity_breach": 0.6399
+      },
+      "fragility": {
+        "base_usd": 28883.23,
+        "excl_top_5_usd": 14089.08,
+        "excl_top_5_pf": 1.333,
+        "excl_top_10_usd": 2154.98,
+        "excl_top_10_pf": 1.051,
+        "excl_2023_usd": 15743.92,
+        "excl_2023_pf": 1.461
+      },
+      "by_year": {
+        "2020": {
+          "trades": 43,
+          "pf_raw": 1.34,
+          "pf_1x": 1.17,
+          "pf_2x": 0.902,
+          "net_raw_usd": 3016.88,
+          "net_1x_usd": 1701.53,
+          "net_2x_usd": -1229.23,
+          "dd_1x_pct": 3.28
+        },
+        "2021": {
+          "trades": 36,
+          "pf_raw": 1.828,
+          "pf_1x": 1.651,
+          "pf_2x": 1.349,
+          "net_raw_usd": 7728.42,
+          "net_1x_usd": 6648.17,
+          "net_2x_usd": 4226.67,
+          "dd_1x_pct": 3.13
+        },
+        "2022": {
+          "trades": 32,
+          "pf_raw": 2.276,
+          "pf_1x": 2.116,
+          "pf_2x": 1.826,
+          "net_raw_usd": 8569.88,
+          "net_1x_usd": 8019.83,
+          "net_2x_usd": 6787.58,
+          "dd_1x_pct": 3.07
+        },
+        "2023": {
+          "trades": 37,
+          "pf_raw": 2.896,
+          "pf_1x": 2.593,
+          "pf_2x": 2.08,
+          "net_raw_usd": 14209.41,
+          "net_1x_usd": 13139.31,
+          "net_2x_usd": 10729.7,
+          "dd_1x_pct": 1.25
+        },
+        "2024": {
+          "trades": 22,
+          "pf_raw": 0.975,
+          "pf_1x": 0.907,
+          "pf_2x": 0.784,
+          "net_raw_usd": -156.16,
+          "net_1x_usd": -625.61,
+          "net_2x_usd": -1647.46,
+          "dd_1x_pct": 3.51
+        }
+      },
+      "prop_500d": {
+        "0.50": {
+          "pass": 0.4288,
+          "blow": 0.0302,
+          "fblow": 0.0151,
+          "med_d": 344.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.5758,
+          "blow": 0.0913,
+          "fblow": 0.0728,
+          "med_d": 291.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.6285,
+          "blow": 0.148,
+          "fblow": 0.1298,
+          "med_d": 262.0,
+          "g4": false
+        }
+      },
+      "prop_1000d": {
+        "0.50": {
+          "pass": 0.8192,
+          "blow": 0.0551,
+          "fblow": 0.0149,
+          "med_d": 485.0,
+          "g4": false
+        },
+        "0.65": {
+          "pass": 0.8289,
+          "blow": 0.1255,
+          "fblow": 0.077,
+          "med_d": 374.0,
+          "g4": false
+        },
+        "0.75": {
+          "pass": 0.8016,
+          "blow": 0.1821,
+          "fblow": 0.1331,
+          "med_d": 313.0,
+          "g4": false
+        }
+      },
+      "gates_5y_1x": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.68",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.68, A+ E[R]=0.341 (n=170), IS+WF trades=170"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "FAIL",
+          "actual": "0.175",
+          "threshold": "DSR >= 0.95",
+          "detail": "DSR=0.175"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "\u2014",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 57.6% / Blowup 9.1% / Funded 7.3%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.65%, 60d=0.4%, med_days=291"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "PASS",
+          "actual": "1.37",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.37"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=1.2% (172 vs 170), IC 1x PF=1.841, Pep 1x PF=1.682"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "PASS",
+          "actual": "45.4%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "max_year_r_share=45.4%"
+        }
+      }
+    }
+  },
+  "parity_5y": {
+    "trade_diff_pct": 1.16,
+    "ic_trades": 172,
+    "pep_trades": 170,
+    "ic_pf": 1.841,
+    "pep_pf": 1.682,
+    "passes_g6": true,
+    "detail": "5Y trade_diff=1.2% (172 vs 170), IC 1x PF=1.841, Pep 1x PF=1.682"
+  },
+  "bar_vs_ic_5y": {
+    "py_trades": 167,
+    "st_trades": 172,
+    "matched": 161,
+    "mean_delta_r_st_minus_py": 0.008604875359967177,
+    "outcome_pairs": {
+      "PY:BE_STOP->ST:BE_STOP": 41,
+      "PY:BE_STOP->ST:FULL_SL": 1,
+      "PY:EOD->ST:BE_STOP": 1,
+      "PY:EOD->ST:EOD": 8,
+      "PY:EOD->ST:FULL_SL": 2,
+      "PY:EOD->ST:TP": 2,
+      "PY:FULL_SL->ST:BE_STOP": 7,
+      "PY:FULL_SL->ST:FULL_SL": 65,
+      "PY:TP->ST:BE_STOP": 2,
+      "PY:TP->ST:TP": 32
+    }
+  },
+  "ic_vs_pep_5y": {
+    "py_trades": 172,
+    "st_trades": 170,
+    "matched": 156,
+    "mean_delta_r_st_minus_py": 0.003577921132026557,
+    "outcome_pairs": {
+      "PY:BE_STOP->ST:BE_STOP": 44,
+      "PY:BE_STOP->ST:EOD": 2,
+      "PY:BE_STOP->ST:TP": 1,
+      "PY:EOD->ST:BE_STOP": 1,
+      "PY:EOD->ST:EOD": 8,
+      "PY:FULL_SL->ST:BE_STOP": 3,
+      "PY:FULL_SL->ST:FULL_SL": 65,
+      "PY:TP->ST:FULL_SL": 1,
+      "PY:TP->ST:TP": 31
+    }
+  },
+  "tearsheets": {
+    "icmarkets_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_5_nas100_dailyatr015_ic_markets_5yr_2020_2024.html",
+    "icmarkets_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_5_nas100_dailyatr015_ic_markets_5yr_2020_2024.md",
+    "pepperstone_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_5_nas100_dailyatr015_pepperstone_5yr_2020_2024.html",
+    "pepperstone_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_5_nas100_dailyatr015_pepperstone_5yr_2020_2024.md"
+  }
+}

@@ -118,9 +118,15 @@ def evaluate_promotion_gates(
         "detail": ", ".join(g1_parts),
     }
 
+    # Multi-year detection so multi-year StrategyTune audits never suppress G2/G7
+    by_year_map = None
+    if isinstance(regimes, dict):
+        by_year_map = regimes.get("year") or regimes.get("by_year")
+    is_multi_year_regimes = isinstance(by_year_map, dict) and len(by_year_map) >= 2
+
     # G2. Deflated Sharpe Ratio
     dsr = float(metrics.get("deflated_sharpe_ratio", 0.0))
-    if is_strategytune or split == "IS":
+    if split == "IS" or (is_strategytune and not is_multi_year_regimes):
         g2_status = "DIAGNOSTIC"
     else:
         g2_status = "PASS" if dsr >= 0.95 else "FAIL"
@@ -129,7 +135,11 @@ def evaluate_promotion_gates(
         "status": g2_status,
         "actual": _fmt_num(dsr, 3),
         "threshold": "DSR >= 0.95",
-        "detail": "Diagnostic only on IS/StrategyTune" if g2_status == "DIAGNOSTIC" else f"DSR={_fmt_num(dsr, 3)}",
+        "detail": (
+            "Diagnostic only on IS / single-year StrategyTune"
+            if g2_status == "DIAGNOSTIC"
+            else f"DSR={_fmt_num(dsr, 3)}"
+        ),
     }
 
     # G3. Parameter Plateau (FORBIDDEN unconditionally on Locked OOS)
@@ -200,7 +210,7 @@ def evaluate_promotion_gates(
     # G7. Regime Stability
     raw_share = regimes.get("max_year_r_share") if regimes is not None else None
     share = float(raw_share) if raw_share is not None else None
-    if is_strategytune or split == "WF":
+    if (is_strategytune or split == "WF") and not is_multi_year_regimes:
         g7_status = "ATTRIBUTION"
         g7_actual = _fmt_pct(share) if share is not None else "N/A"
         g7_detail = "Attribution only on single-year WF / StrategyTune"

@@ -10,9 +10,23 @@ class StrategyConfig:
     max_sl_points: float = 50.0
     min_sl_points: float = 5.0
     sl_buffer_pts: float = 1.0
-    sl_cap_mode: Literal["fixed_pts", "pct_price", "pct_price_capped", "atr_h1"] = "fixed_pts"
+    sl_cap_mode: Literal["fixed_pts", "pct_price", "pct_price_capped", "atr_h1", "atr_d1"] = (
+        "fixed_pts"
+    )
     sl_cap_pct: float = 0.002
     sl_cap_atr_mult: float = 1.5
+    sl_cap_d1_atr_mult: float = 0.20
+    scale_mode: Literal["fixed_pts", "daily_atr", "pct_price"] = "fixed_pts"
+    sl_buffer_atr_mult: float = 0.005
+    min_sl_atr_mult: float = 0.025
+    min_h1_fvg_atr_mult: float = 0.010
+    min_ltf_fvg_atr_mult: float = 0.005
+    sl_buffer_pct: float = 0.0001
+    min_sl_pct: float = 0.0004
+    min_h1_fvg_pct: float = 0.00015
+    min_ltf_fvg_pct: float = 0.000075
+    htf_close_timing: Literal["next_bucket", "bar_close"] = "next_bucket"
+    early_close_eod: bool = True
     min_rr: float = 3.0
     max_tp_rr: float = 0.0
     base_risk_pct: float = 0.5

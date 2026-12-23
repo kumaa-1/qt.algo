@@ -10,7 +10,12 @@ from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel, ExitKind
 from quant_lab.engine.data_loader import normalize_bars_df
 from quant_lab.engine.macro_calendar import should_macro_flatten
-from quant_lab.engine.sessions import civil_from_days, get_us_eastern_offset, qt_day_date_str
+from quant_lab.engine.sessions import (
+    civil_from_days,
+    get_us_eastern_offset,
+    is_eod_flat_time,
+    qt_day_date_str,
+)
 from quant_lab.strategies.base import (
     Bar,
     SetupGrade,
@@ -23,7 +28,7 @@ from quant_lab.strategies.base import (
 from quant_lab.strategies.ny_amdx import NyAmdxStrategy
 
 
-def _bar_clock(ts_ms: int) -> tuple[int, int, int, str, bool]:
+def _bar_clock(ts_ms: int, *, early_close_eod: bool = True) -> tuple[int, int, int, str, bool]:
     """Return (qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat) matching sessions.py."""
     ts_sec = ts_ms // 1000
     offset = get_us_eastern_offset(ts_sec)
@@ -36,7 +41,7 @@ def _bar_clock(ts_ms: int) -> tuple[int, int, int, str, bool]:
     ny_date = f"{y:04d}-{m:02d}-{d:02d}"
     qt_day_id = (ny_sec + 21600) // 86400
     ny_min_of_day = ny_hour * 60 + ny_minute
-    is_eod_flat = 960 <= ny_min_of_day < 1080
+    is_eod_flat = is_eod_flat_time(ny_date, ny_min_of_day, early_close_eod=early_close_eod)
     return qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat
 
 
@@ -277,7 +282,9 @@ class BacktestSimulator:
 
         for ts_ms, open_, high, low, close, volume in rows:
             bar = Bar(ts_ms=ts_ms, open=open_, high=high, low=low, close=close, volume=volume)
-            qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(ts_ms)
+            qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(
+                ts_ms, early_close_eod=self.strategy_cfg.early_close_eod
+            )
             ny_min_of_day = ny_hour * 60 + ny_minute
             macro_flat = should_macro_flatten(
                 self.strategy_cfg.macro_blackout_mode, ny_date, ny_min_of_day
@@ -288,17 +295,18 @@ class BacktestSimulator:
                 first_qt_day_id = qt_day_id
             last_qt_day_id = qt_day_id
 
-            # Review Focus #1: Flatten any open position across an early-close / holiday gap
+            # Causal rollover flatten: if an unexpected non-holiday feed gap crossed a day boundary,
+            # flatten at the CURRENT bar open (never retroactively at prev_bar.close).
             if prev_bar is not None and prev_qt_day_id is not None and qt_day_id != prev_qt_day_id:
                 if open_pos is not None and open_pos.qt_day_id != qt_day_id:
                     record_close(
-                        self._flatten_at_market(open_pos, prev_bar.close, prev_spread, prev_bar.ts_ms)
+                        self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms)
                     )
                     open_pos = None
                 if pending_signal is not None and pending_signal.qt_day_id != qt_day_id:
                     pending_signal = None
 
-            # Execute scheduled next-bar market entry (unless already inside >=16:00 NY flat or macro flat)
+            # Execute scheduled next-bar market entry (unless already inside EOD flat or macro flat)
             if pending_signal is not None:
                 if is_eod_flat or macro_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
                     pending_signal = None
@@ -310,38 +318,51 @@ class BacktestSimulator:
                         if pending_signal.side == "Long"
                         else bar.open - half_spread - entry_slip
                     )
-                    risk_usd = (
-                        self.starting_balance
-                        * (self.strategy_cfg.base_risk_pct / 100.0)
-                        * pending_signal.risk_mult
+                    actual_sl_pts = (
+                        entry_price - pending_signal.sl_price
+                        if pending_signal.side == "Long"
+                        else pending_signal.sl_price - entry_price
                     )
-                    units = risk_usd / pending_signal.sl_points
-                    trade_seq += 1
-                    open_pos = _OpenPosition(
-                        trade_id=f"SIM_{trade_seq:05d}",
-                        side=pending_signal.side,
-                        grade=pending_signal.grade,
-                        session_block=pending_signal.session_block,
-                        trade_num_in_day=pending_signal.trade_num_in_day,
-                        entry_ts_ms=bar.ts_ms,
-                        qt_day_id=pending_signal.qt_day_id,
-                        entry_price=entry_price,
-                        initial_sl=pending_signal.sl_price,
-                        current_sl=pending_signal.sl_price,
-                        tp_price=pending_signal.tp_price,
-                        sl_points=pending_signal.sl_points,
-                        target_rr=pending_signal.target_rr,
-                        risk_usd=risk_usd,
-                        initial_units=units,
-                        remaining_units=units,
-                        htf_reaction_kind=pending_signal.htf_reaction_kind,
-                        target_kind=pending_signal.target_kind,
-                        entry_half_spread=half_spread,
-                        entry_slippage=entry_slip,
+                    actual_tp_pts = (
+                        pending_signal.tp_price - entry_price
+                        if pending_signal.side == "Long"
+                        else entry_price - pending_signal.tp_price
                     )
-                    pending_signal = None
+                    if actual_sl_pts <= 0.0 or actual_tp_pts <= 0.0:
+                        pending_signal = None
+                    else:
+                        risk_usd = (
+                            self.starting_balance
+                            * (self.strategy_cfg.base_risk_pct / 100.0)
+                            * pending_signal.risk_mult
+                        )
+                        units = risk_usd / actual_sl_pts
+                        trade_seq += 1
+                        open_pos = _OpenPosition(
+                            trade_id=f"SIM_{trade_seq:05d}",
+                            side=pending_signal.side,
+                            grade=pending_signal.grade,
+                            session_block=pending_signal.session_block,
+                            trade_num_in_day=pending_signal.trade_num_in_day,
+                            entry_ts_ms=bar.ts_ms,
+                            qt_day_id=pending_signal.qt_day_id,
+                            entry_price=entry_price,
+                            initial_sl=pending_signal.sl_price,
+                            current_sl=pending_signal.sl_price,
+                            tp_price=pending_signal.tp_price,
+                            sl_points=actual_sl_pts,
+                            target_rr=actual_tp_pts / actual_sl_pts,
+                            risk_usd=risk_usd,
+                            initial_units=units,
+                            remaining_units=units,
+                            htf_reaction_kind=pending_signal.htf_reaction_kind,
+                            target_kind=pending_signal.target_kind,
+                            entry_half_spread=half_spread,
+                            entry_slippage=entry_slip,
+                        )
+                        pending_signal = None
 
-            # Hard 16:00 NY flat, pre-news macro flat, or pessimistic SL-first intra-bar resolution
+            # Hard 16:00 NY / 12:45 early-close flat, pre-news macro flat, or pessimistic SL-first resolution
             if open_pos is not None:
                 if is_eod_flat:
                     record_close(self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms))
@@ -365,48 +386,59 @@ class BacktestSimulator:
                         sl_hit = bar.high >= open_pos.current_sl
                         tp_hit = bar.low <= open_pos.tp_price
 
-                    if adverse > open_pos.mae_pts:
-                        open_pos.mae_pts = adverse
-                    if favorable > open_pos.mfe_pts:
-                        open_pos.mfe_pts = favorable
-
                     if sl_hit:
-                        exit_price = (
-                            open_pos.current_sl - sl_exit_slip
-                            if open_pos.side == "Long"
-                            else open_pos.current_sl + sl_exit_slip
-                        )
+                        if open_pos.side == "Long":
+                            sl_trigger = min(bar.open, open_pos.current_sl)
+                            exit_price = sl_trigger - sl_exit_slip
+                            clamped_adverse = max(0.0, open_pos.entry_price - exit_price)
+                        else:
+                            sl_trigger = max(bar.open, open_pos.current_sl)
+                            exit_price = sl_trigger + sl_exit_slip
+                            clamped_adverse = max(0.0, exit_price - open_pos.entry_price)
+                        if clamped_adverse > open_pos.mae_pts:
+                            open_pos.mae_pts = clamped_adverse
+                        if favorable > open_pos.mfe_pts:
+                            open_pos.mfe_pts = favorable
                         self._close_leg(
                             open_pos, open_pos.remaining_units, exit_price, sl_exit_slip, comm_rt
                         )
                         record_close(self._finalize_trade(open_pos, bar.ts_ms, "SL"))
                         open_pos = None
                     elif tp_hit:
+                        if adverse > open_pos.mae_pts:
+                            open_pos.mae_pts = adverse
+                        if favorable > open_pos.mfe_pts:
+                            open_pos.mfe_pts = favorable
                         self._close_leg(
                             open_pos, open_pos.remaining_units, open_pos.tp_price, 0.0, comm_rt
                         )
                         record_close(self._finalize_trade(open_pos, bar.ts_ms, "TP"))
                         open_pos = None
-                    elif mgmt_mode == "be_1r":
-                        if not open_pos.moved_to_be and favorable >= 1.0 * open_pos.sl_points:
-                            open_pos.current_sl = open_pos.entry_price
-                            open_pos.moved_to_be = True
-                    elif mgmt_mode == "be_1_5r":
-                        if not open_pos.moved_to_be and favorable >= 1.5 * open_pos.sl_points:
-                            open_pos.current_sl = open_pos.entry_price
-                            open_pos.moved_to_be = True
-                    elif mgmt_mode == "partial_2r_be":
-                        if not open_pos.partial_taken and favorable >= 2.0 * open_pos.sl_points:
-                            partial_units = open_pos.remaining_units * 0.5
-                            partial_price = (
-                                open_pos.entry_price + 2.0 * open_pos.sl_points
-                                if open_pos.side == "Long"
-                                else open_pos.entry_price - 2.0 * open_pos.sl_points
-                            )
-                            self._close_leg(open_pos, partial_units, partial_price, 0.0, comm_rt)
-                            open_pos.current_sl = open_pos.entry_price
-                            open_pos.partial_taken = True
-                            open_pos.moved_to_be = True
+                    else:
+                        if adverse > open_pos.mae_pts:
+                            open_pos.mae_pts = adverse
+                        if favorable > open_pos.mfe_pts:
+                            open_pos.mfe_pts = favorable
+                        if mgmt_mode == "be_1r":
+                            if not open_pos.moved_to_be and favorable >= 1.0 * open_pos.sl_points:
+                                open_pos.current_sl = open_pos.entry_price
+                                open_pos.moved_to_be = True
+                        elif mgmt_mode == "be_1_5r":
+                            if not open_pos.moved_to_be and favorable >= 1.5 * open_pos.sl_points:
+                                open_pos.current_sl = open_pos.entry_price
+                                open_pos.moved_to_be = True
+                        elif mgmt_mode == "partial_2r_be":
+                            if not open_pos.partial_taken and favorable >= 2.0 * open_pos.sl_points:
+                                partial_units = open_pos.remaining_units * 0.5
+                                partial_price = (
+                                    open_pos.entry_price + 2.0 * open_pos.sl_points
+                                    if open_pos.side == "Long"
+                                    else open_pos.entry_price - 2.0 * open_pos.sl_points
+                                )
+                                self._close_leg(open_pos, partial_units, partial_price, 0.0, comm_rt)
+                                open_pos.current_sl = open_pos.entry_price
+                                open_pos.partial_taken = True
+                                open_pos.moved_to_be = True
 
             # Always feed the closed bar to the strategy so session/HTF trackers stay synchronized
             event = strategy.on_bar(

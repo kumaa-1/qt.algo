@@ -127,6 +127,98 @@ class SessionInfo:
     is_eod_flat: bool
 
 
+# Official CME Equity Index US Holiday Early-Close Dates (13:00/13:15 ET halt, 2020-2026).
+# Causal EOD flatten triggers at >= 12:45 ET (ny_min_of_day = 765) so live and backtest
+# positions never hold across 5-hour/overnight holiday closures.
+US_EARLY_CLOSE_DATES: frozenset[str] = frozenset(
+    {
+        # 2020
+        "2020-01-20",  # MLK Day
+        "2020-02-17",  # Presidents' Day
+        "2020-05-25",  # Memorial Day
+        "2020-07-03",  # Independence Day (observed)
+        "2020-09-07",  # Labor Day
+        "2020-11-26",  # Thanksgiving
+        "2020-11-27",  # Black Friday
+        "2020-12-24",  # Christmas Eve
+        # 2021
+        "2021-01-18",  # MLK Day
+        "2021-02-15",  # Presidents' Day
+        "2021-05-31",  # Memorial Day
+        "2021-07-05",  # Independence Day (observed)
+        "2021-09-06",  # Labor Day
+        "2021-11-25",  # Thanksgiving
+        "2021-11-26",  # Black Friday
+        "2021-12-24",  # Christmas (observed)
+        # 2022
+        "2022-01-17",  # MLK Day
+        "2022-02-21",  # Presidents' Day
+        "2022-05-30",  # Memorial Day
+        "2022-06-20",  # Juneteenth (observed)
+        "2022-07-04",  # Independence Day
+        "2022-09-05",  # Labor Day
+        "2022-11-24",  # Thanksgiving
+        "2022-11-25",  # Black Friday
+        # 2023
+        "2023-01-16",  # MLK Day
+        "2023-02-20",  # Presidents' Day
+        "2023-05-29",  # Memorial Day
+        "2023-06-19",  # Juneteenth
+        "2023-07-03",  # Independence Day Eve
+        "2023-07-04",  # Independence Day
+        "2023-09-04",  # Labor Day
+        "2023-11-23",  # Thanksgiving
+        "2023-11-24",  # Black Friday
+        # 2024
+        "2024-01-15",  # MLK Day
+        "2024-02-19",  # Presidents' Day
+        "2024-05-27",  # Memorial Day
+        "2024-06-19",  # Juneteenth
+        "2024-07-03",  # Independence Day Eve
+        "2024-07-04",  # Independence Day
+        "2024-09-02",  # Labor Day
+        "2024-11-28",  # Thanksgiving
+        "2024-11-29",  # Black Friday
+        "2024-12-24",  # Christmas Eve
+        # 2025
+        "2025-01-20",  # MLK Day
+        "2025-02-17",  # Presidents' Day
+        "2025-05-26",  # Memorial Day
+        "2025-06-19",  # Juneteenth
+        "2025-07-03",  # Independence Day Eve
+        "2025-07-04",  # Independence Day
+        "2025-09-01",  # Labor Day
+        "2025-11-27",  # Thanksgiving
+        "2025-11-28",  # Black Friday
+        "2025-12-24",  # Christmas Eve
+        # 2026
+        "2026-01-19",  # MLK Day
+        "2026-02-16",  # Presidents' Day
+        "2026-05-25",  # Memorial Day
+        "2026-06-19",  # Juneteenth
+        "2026-07-03",  # Independence Day (observed)
+        "2026-09-07",  # Labor Day
+        "2026-11-26",  # Thanksgiving
+        "2026-11-27",  # Black Friday
+        "2026-12-24",  # Christmas Eve
+    }
+)
+
+
+def is_eod_flat_time(
+    ny_date: str,
+    ny_min_of_day: int,
+    *,
+    early_close_eod: bool = True,
+) -> bool:
+    """Return True when live/sim positions must flatten ahead of market close."""
+    if 960 <= ny_min_of_day < 1080:
+        return True
+    if early_close_eod and ny_date in US_EARLY_CLOSE_DATES and 765 <= ny_min_of_day < 1080:
+        return True
+    return False
+
+
 def classify_session_block(ny_min_of_day: int) -> SessionBlock:
     if ny_min_of_day >= 1080:
         return "ASIA"
@@ -174,7 +266,8 @@ def _make_pair(
 class SessionTracker:
     """Causal tracker for NY quarterly trading days, TDO, and completed session levels."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, early_close_eod: bool = True) -> None:
+        self._early_close_eod = bool(early_close_eod)
         self._cur_qt_day_id: int | None = None
 
         self.tdo: float | None = None
@@ -191,6 +284,11 @@ class SessionTracker:
 
         self._cur_day_high: float | None = None
         self._cur_day_low: float | None = None
+        self._cur_day_close: float | None = None
+        self._prev_day_close: float | None = None
+        self._d1_tr_count: int = 0
+        self._d1_tr_seed_sum: float = 0.0
+        self._atr14_d1: float | None = None
         self._cur_asia_high: float | None = None
         self._cur_asia_low: float | None = None
         self._cur_london_high: float | None = None
@@ -218,6 +316,26 @@ class SessionTracker:
             self._pdh_lvl, self._pdl_lvl = _make_pair(
                 new_qt_day_id, "PDH", "PDL", self.pdh, self.pdl, ts_ms
             )
+            # Strictly causal completed-QT-day Daily ATR(14) (Wilder smoothing)
+            if self._prev_day_close is None:
+                tr = self._cur_day_high - self._cur_day_low
+            else:
+                tr = max(
+                    self._cur_day_high - self._cur_day_low,
+                    abs(self._cur_day_high - self._prev_day_close),
+                    abs(self._cur_day_low - self._prev_day_close),
+                )
+            if self._cur_day_close is not None:
+                self._prev_day_close = self._cur_day_close
+            self._d1_tr_count += 1
+            if self._d1_tr_count < 14:
+                self._d1_tr_seed_sum += tr
+            elif self._d1_tr_count == 14:
+                self._d1_tr_seed_sum += tr
+                self._atr14_d1 = self._d1_tr_seed_sum / 14.0
+            else:
+                assert self._atr14_d1 is not None
+                self._atr14_d1 = (self._atr14_d1 * 13.0 + tr) / 14.0
 
         self.tdo = None
         self.asia_high = None
@@ -231,6 +349,7 @@ class SessionTracker:
 
         self._cur_day_high = None
         self._cur_day_low = None
+        self._cur_day_close = None
         self._cur_asia_high = None
         self._cur_asia_low = None
         self._cur_london_high = None
@@ -257,7 +376,6 @@ class SessionTracker:
         low: float,
         close: float,
     ) -> SessionInfo:
-        del close
         ts_sec = ts_ms // 1000
         offset = get_us_eastern_offset(ts_sec)
         ny_sec = ts_sec + offset * 3600
@@ -273,7 +391,9 @@ class SessionTracker:
         quarter_90m = ((shifted_sec % 21600) // 5400) + 1
         ny_min_of_day = ny_hour * 60 + ny_minute
         session_block = classify_session_block(ny_min_of_day)
-        is_eod_flat = 960 <= ny_min_of_day < 1080
+        is_eod_flat = is_eod_flat_time(
+            ny_date, ny_min_of_day, early_close_eod=self._early_close_eod
+        )
 
         if self._cur_qt_day_id is not None and qt_day_id != self._cur_qt_day_id:
             self._roll_day(qt_day_id, ts_ms)
@@ -347,6 +467,7 @@ class SessionTracker:
             self._cur_day_high = high
         if self._cur_day_low is None or low < self._cur_day_low:
             self._cur_day_low = low
+        self._cur_day_close = close
 
         # Accumulate active session range
         if session_block == "ASIA":
@@ -395,3 +516,11 @@ class SessionTracker:
         if for_ny_pm:
             candidates.extend([self._ny_am_h_lvl, self._ny_am_l_lvl])
         return [lvl for lvl in candidates if lvl is not None and not lvl.consumed]
+
+    def daily_atr14(self) -> float | None:
+        """Return strictly causal completed-QT-day Daily ATR(14) (mean during 1..13d warmup)."""
+        if self._atr14_d1 is not None:
+            return self._atr14_d1
+        if self._d1_tr_count > 0:
+            return self._d1_tr_seed_sum / float(self._d1_tr_count)
+        return None

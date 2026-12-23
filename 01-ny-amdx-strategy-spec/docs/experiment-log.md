@@ -425,3 +425,49 @@ Registry: **`N = 63` cumulative selection trials** (`+8` cross-asset IS screens 
 * **Honest Residual Gaps Before Unlocking Locked OOS (`2025–2026`):**
   * **Passes:** **G1 (`1× PF 1.738` IC / `1.609` Pep / `1.979` PY)**, **G3 (`54/54 = 100%` IS plateau)**, **G5 (`2× PF 1.413` IC / `1.315` Pep / `1.638` PY)**, **G6 (`5Y` multi-broker parity `3.0%` diff, both `> 1.60` `1×` PF)**, and **unlimited-time G4 at `0.50%` risk (`89.3%` IC / `95.6%` PY pass, `1.5%–2.7%` funded blowup)**.
   * **Honest Constraints:** Low frequency (`~39` trades/yr → slow `~356–433` trading-day median P1+P2 pass time; fails 500-day G4 due to unfinished timeouts, not blowups), `DSR(N=63)` sits at `0.810` (PY) / `0.581` (IC `1×`) / `0.414` (Pep `1×`) `< 0.95` solely from finite sample size `n=197` against `N=63` selection trials, and `2023` contributes `52.5%` (IC `1×`) / `44.2%` (PY) of 5-year profit. **Locked OOS (`2025–2026`) remains 100% SEALED awaiting explicit user sign-off.**
+
+---
+
+## 11. Adversarial Red-Team Audit & Iteration 5 — Engine Hardening + Scale-Invariant `Daily ATR(14)` Kill/Keep Test (`2020–2024`)
+
+Script: [run_iteration5_kill_keep.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_iteration5_kill_keep.py) | Tests: [test_iteration5_hardening.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_iteration5_hardening.py) (`54 / 54` pytest passing)  
+StrategyTune Cloud Sync: **`NY AMDX Strategy` v8** (`nykh2x96ohuwacqpfzqlbh7u`, `valid: true`, `historyBars: 1200`)  
+Reports & Tear Sheets (`2020–2024` Real Ticks, `i5_d1atr_015`, `1×` Commission + Slippage Overlay, Conservative MAE & Empirical DSR):
+- IC Markets 5-Year Real Ticks: [iteration_5_nas100_dailyatr015_ic_markets_5yr_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_5_nas100_dailyatr015_ic_markets_5yr_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_5_nas100_dailyatr015_ic_markets_5yr_2020_2024.html)
+- Pepperstone 5-Year Real Ticks: [iteration_5_nas100_dailyatr015_pepperstone_5yr_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_5_nas100_dailyatr015_pepperstone_5yr_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_5_nas100_dailyatr015_pepperstone_5yr_2020_2024.html)
+- Raw JSON: [iteration5_python_is_screen.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration5_python_is_screen.json) | [iteration5_real_tick_kill_keep_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration5_real_tick_kill_keep_audit.json)
+
+Registry: **`N = 70` cumulative selection trials** (`+5` scale-invariant NAS100 IS configs + `+2` scale-invariant S&P 500 kill-test configs; `empirical_trial_sr_std = 0.03453`) | `190` diagnostic runs (`+2` five-year v8 real-tick audits) | **`0` OOS runs (`2025–2026` STILL 100% SEALED)**.
+
+### 11.1 Verified Engine & Metric Fixes Applied Before Testing (From Dual Red-Team Audit)
+1. **Unclamped Stop-Bar MAE Bug Fixed (`simulator.py`):** Clamped exit-bar `mae_pts` to actual stop fill (plus gap-through open fills), eliminating phantom `6.509R` CPI stop-bar MAE and re-sizing `units` off actual filled SL distance.
+2. **Opposite Zero-MAE Blind Spot Fixed (`prop_simulator.py`):** Added conservative missing-MAE floor (`max(1.0R, |realized_r|)` on SL losses, `0.5R` on non-SL trades) when external feeds omit tick MAE, plus explicit `compute_inactivity_stats` (30-day inactivity breach probability).
+3. **Retroactive Holiday Lookahead vs Overnight Holds Fixed (`sessions.py`, `simulator.py`, `index.ts`):** Added verified 2020–2026 CME US early-close holiday calendar (`12:45 NY` causal flatten) and removed retroactive `prev_bar.close` rollover flattening in `simulator.py` (now flattens causally at next bar `open`).
+4. **`:45` H1/H4 Candle-Close Staleness & Warmup Fixed (`htf.py`, `index.ts`, `metadata.json`):** Added `htf_close_timing = "bar_close"` committing H1/H4 candles immediately on `:45` bar close without double-commit, and raised StrategyTune `historyBars` from `400 → 1200`.
+5. **Empirical DSR & Multi-Year G2/G7 Enforcement (`registry.py`, `metrics.py`, `tearsheet.py`):** Added `ExperimentRegistry.empirical_trial_sr_std()` (`0.03453` vs optimistic white-noise `0.0277`) and stopped suppressing G2/G7 on multi-year StrategyTune runs.
+6. **100% Scale-Invariant `Daily ATR(14)` Normalization (`sessions.py`, `ny_amdx.py`, `index.ts`):** Replaced static `maxSlPoints = 45.0` (which rots above `NQ = 15,000`) and all static point floors/buffers with causal completed-QT-day `Daily ATR(14)` multipliers (`slCapMode = "atr_d1"`, `scaleMode = "daily_atr"`).
+
+### 11.2 Pre-Registered Scale-Invariant `S&P 500` Kill/Keep Test (`2020–2023` IS Real Ticks, Zero Per-Asset Constants)
+
+| Config (`v8`, `scaleMode="daily_atr"`, `bar_close`, `earlyCloseEod=true`) | Asset | Trades | 2020 (USD) | 2021 (USD) | 2022 (USD) | 2023 (USD) | IS Total (USD) | Pos Yrs | Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`i5_d1atr_015` (`0.15 × D1 ATR`)** | **`Nasdaq 100`** | **`147`** | **`+$2,735`** | **`+$7,290`** | **`+$10,209`** | **`+$13,069`** | **`+$33,302.71`** | **`4 / 4`** | **NAS100 PASS (all 4 regimes uniform)** |
+| `i5_sp500_d1atr_015` (`0.15 × D1 ATR`) | `S&P 500` | `156` | `+$3,409` | `-$3,272` | `+$1,421` | `-$6,424` | `-$4,866.06` | `2 / 4` | **KILL FAIL** *(only vol years `20/22` pos)* |
+| `i5_sp500_d1atr_020` (`0.20 × D1 ATR`) | `S&P 500` | `285` | `-$3,553` | `-$5,404` | `-$4,333` | `-$6,467` | `-$19,756.94` | `0 / 4` | **KILL FAIL** |
+
+* **Kill/Keep Verdict on Cross-Index Transferability:** **KILL CONFIRMED.** Even after fixing all 5 engine bugs and removing every static point constant, `S&P 500` failed across all 4 scalings tested (`pct 0.30%`, `adr 0.20%`, `d1atr 0.15`, `d1atr 0.20`), and unmodified `v1.0` base rules under `Daily ATR(14)` (`DIAG_v1_base_d1atr020_IS`) printed `PF 0.967 (-27.55R, 523t)`.
+
+### 11.3 Hardened 5-Year Real-Tick Audit of Scale-Invariant `i5_d1atr_015` on `Nasdaq 100` (`2020–2024`, `N = 70`)
+
+| Metric (`$100,000 USD`, `0.50%` Risk, Conservative MAE) | IC Markets (`v8` Real Ticks) | Pepperstone (`v8` Real Ticks) | Comparison vs Old `cap45` |
+| :--- | :---: | :---: | :--- |
+| **Trades (`5Y`) & Multi-Broker Parity (G6)** | `172` (`1.2%` diff — **G6 PASS**) | `170` (`161/167` PY-vs-IC match) | Tighter parity (`1.2%` vs `3.0%`), zero `45 pt` cap decay! |
+| **Raw / `1×` / `2×` PF** | **`2.041 / 1.841 / 1.501`** (G1 & G5 PASS) | **`1.862 / 1.682 / 1.374`** (G1 & G5 PASS) | **Higher PF on BOTH brokers across all cost tiers!** |
+| **Raw / `1×` / `2×` Net PnL (USD)** | `+$38,898` / `+$34,443` / `+$24,489` | `+$33,368` / `+$28,883` / `+$18,867` | `2022` bear market jumped **10×** (`+$1k → +$10.2k` IC)! |
+| **Per-Year `1×` Net PnL (`20/21/22/23/24`)** | `+$1.5k / +$6.3k / +$9.6k / +$12.0k / +$5.0k` (**`5/5` pos**) | `+$1.7k / +$6.6k / +$8.0k / +$13.1k / -$0.6k` (`4/5` pos) | `2024` WF beat `cap45` on IC (`+$5,024` vs `+$3,675`) with **zero `2024` peeking** |
+| **Max Year Profit Share (G7 `<= 60%`)** | **`34.9%` (G7 PASS)** | **`45.4%` (G7 PASS)** | Solved `2023` concentration on BOTH brokers (`61.9% → 45.4%` Pep)! |
+| **Empirical DSR (`N = 70`, `emp_std = 0.03453`)** | **`0.303` (G2 FAIL)** *(null: `0.579`)* | **`0.175` (G2 FAIL)** *(null: `0.406`)* | Still fails strict G2 due to low frequency (`~34t/yr`) vs `N = 70` |
+| **Prop MC `0.50%` (`500d` / `1000d` No-Limit)** | `53.3% / 89.7%` pass (`3.5%` blow, `1.2%` fBlow) | `42.9% / 81.9%` pass (`5.5%` blow, `1.5%` fBlow) | Fails `500d` G4; **30-day inactivity breach = `62.9%–64.0%`** (`max 42–71d`) |
+| **Fragility (`1×` Excl Top 10 / Excl `2023`)** | `+$8,319` (`PF 1.203`) / `+$22,407` (`PF 1.671`) | `+$2,155` (`PF 1.051`) / `+$15,744` (`PF 1.461`) | Still survives ex-2023 strongly (`PF 1.46–1.67`), unlike `cap45` |
+
+* **Honest Bottom Line:** Replacing `cap45` with **`i5_d1atr_015`** fixed **every single structural/code defect** (zero static-point decay at `NQ 25k+`, `10×` stronger `2022` bear-market profit, G7 PASS on both brokers, higher `1×` & `2×` PF on both brokers, `1.2%` broker diff), **BUT** the pre-registered `S&P 500` cross-index test **FAILED (`-$4.9k` / `-$19.8k`)**, empirical **`DSR(N=70)` remains `0.175–0.303`**, and `~34` trades/yr still causes **`63%–64%` 30-day inactivity breach odds** on strict prop firms. **Locked OOS (`2025–2026`) remains 100% SEALED awaiting user decision.**

@@ -71,7 +71,66 @@ class _DayPool:
         return int(self.day_pnl_r.shape[1])
 
 
-def _build_day_pool(trades: list[TradeRecord]) -> _DayPool:
+def compute_inactivity_stats(
+    trades: list[TradeRecord],
+    *,
+    horizon_days: int = 126,
+    max_idle_business_days: int = 21,
+    n_simulations: int = 10_000,
+    seed: int = 42,
+) -> dict[str, float | int]:
+    """Measure empirical calendar gaps between trades and MC 30-day inactivity breach odds."""
+    if not trades:
+        return {
+            "max_gap_cal_days": 0,
+            "gaps_ge_30d": 0,
+            "gaps_ge_45d": 0,
+            "active_day_rate": 0.0,
+            "p_inactivity_breach": 1.0,
+        }
+    active_ids = sorted({int(t.qt_day_id) for t in trades})
+    gaps = [active_ids[i] - active_ids[i - 1] for i in range(1, len(active_ids))]
+    max_gap = max(gaps) if gaps else 0
+    gaps_ge_30 = sum(1 for g in gaps if g >= 30)
+    gaps_ge_45 = sum(1 for g in gaps if g >= 45)
+
+    start_str = qt_day_date_str(active_ids[0])
+    end_str = qt_day_date_str(active_ids[-1])
+    weekday_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
+    weekday_dates.update(qt_day_date_str(d) for d in active_ids)
+    total_days = max(len(active_ids), len(weekday_dates))
+    p_active = len(active_ids) / float(total_days)
+
+    rng = np.random.default_rng(seed)
+    draws = rng.random((n_simulations, horizon_days)) < p_active
+    breaches = 0
+    for row in draws:
+        streak = 0
+        hit = False
+        for traded in row:
+            if traded:
+                streak = 0
+            else:
+                streak += 1
+                if streak >= max_idle_business_days:
+                    hit = True
+                    break
+        if hit:
+            breaches += 1
+    return {
+        "max_gap_cal_days": int(max_gap),
+        "gaps_ge_30d": int(gaps_ge_30),
+        "gaps_ge_45d": int(gaps_ge_45),
+        "active_day_rate": round(float(p_active), 4),
+        "p_inactivity_breach": round(float(breaches / n_simulations), 4),
+    }
+
+
+def _build_day_pool(
+    trades: list[TradeRecord],
+    *,
+    conservative_missing_mae: bool = True,
+) -> _DayPool:
     """Group ordered intra-day trade sequences and pad empirical flat NY weekdays."""
     by_day: dict[int, list[TradeRecord]] = defaultdict(list)
     for trade in trades:
@@ -98,6 +157,8 @@ def _build_day_pool(trades: list[TradeRecord]) -> _DayPool:
     day_mae_r = np.zeros((total_days, max_trades), dtype=np.float64)
     day_active = np.zeros((total_days, max_trades), dtype=bool)
 
+    all_mae_zero = all(float(t.mae_pts) <= 0.0 for t in trades)
+
     for row_idx, day_id in enumerate(active_day_ids):
         ordered = sorted(
             by_day[day_id],
@@ -106,11 +167,17 @@ def _build_day_pool(trades: list[TradeRecord]) -> _DayPool:
         for slot_idx, trade in enumerate(ordered):
             grade_mult = 0.5 if trade.grade == "B" else 1.0
             pnl_r = float(trade.realized_r) * grade_mult
-            mae_r = (
-                (max(0.0, float(trade.mae_pts)) / float(trade.sl_points)) * grade_mult
-                if trade.sl_points > 0.0
-                else 0.0
-            )
+            if float(trade.mae_pts) > 0.0 and trade.sl_points > 0.0:
+                mae_r = (float(trade.mae_pts) / float(trade.sl_points)) * grade_mult
+            elif conservative_missing_mae and all_mae_zero:
+                # External trade feeds (e.g. StrategyTune get_session_trades) omit intrabar MAE;
+                # apply a conservative MAE floor so daily DD breaches are never masked.
+                if trade.exit_reason == "SL" or trade.realized_r < 0.0:
+                    mae_r = max(1.0, abs(float(trade.realized_r))) * grade_mult
+                else:
+                    mae_r = 0.5 * grade_mult
+            else:
+                mae_r = 0.0
             day_pnl_r[row_idx, slot_idx] = pnl_r
             day_mae_r[row_idx, slot_idx] = mae_r
             day_active[row_idx, slot_idx] = True
@@ -348,6 +415,7 @@ class PropSimulator:
         risk_pcts: tuple[float, ...] = (0.25, 0.5, 1.0),
         cost_jitter_r: float = 0.05,
         max_challenge_days: int = 500,
+        conservative_missing_mae: bool = True,
     ) -> list[PropSimSummary]:
         """Run deterministic block-day bootstrap Monte Carlo sweeps across fixed-% risk tiers."""
         if cost_jitter_r < 0.0:
@@ -355,7 +423,7 @@ class PropSimulator:
         if max_challenge_days < 1:
             raise ValueError(f"max_challenge_days must be >= 1, got {max_challenge_days}")
 
-        pool = _build_day_pool(trades)
+        pool = _build_day_pool(trades, conservative_missing_mae=conservative_missing_mae)
         summaries: list[PropSimSummary] = []
 
         for raw_risk in risk_pcts:

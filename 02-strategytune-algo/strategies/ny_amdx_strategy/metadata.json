@@ -1,7 +1,7 @@
 {
   "name": "NY AMDX Strategy",
   "shortName": "NY AMDX",
-  "historyBars": 400,
+  "historyBars": 1200,
   "inputGroups": {
     "windows": {
       "name": "Sessions and Limits"
@@ -67,6 +67,19 @@
       "step": 0.25,
       "name": "Daily Realized Loss Breaker (pct, 0=Off)",
       "group": "windows"
+    },
+    "earlyCloseEod": {
+      "type": "bool",
+      "default": true,
+      "name": "Flatten at 12:45 NY on CME Holiday Early-Close Days",
+      "group": "windows"
+    },
+    "htfCloseTiming": {
+      "type": "enum",
+      "default": "next_bucket",
+      "options": ["next_bucket", "bar_close"],
+      "name": "HTF Candle Close Timing (bar_close commits on :45)",
+      "group": "htf"
     },
     "reactionLookbackBars": {
       "type": "int",
@@ -176,8 +189,96 @@
     "slCapMode": {
       "type": "enum",
       "default": "fixed_pts",
-      "options": ["fixed_pts", "pct_price", "pct_price_capped", "atr_h1"],
+      "options": ["fixed_pts", "pct_price", "pct_price_capped", "atr_h1", "atr_d1"],
       "name": "SL Cap Mode",
+      "group": "risk"
+    },
+    "scaleMode": {
+      "type": "enum",
+      "default": "fixed_pts",
+      "options": ["fixed_pts", "daily_atr", "pct_price"],
+      "name": "Dimensionless Scaling Mode (floors, buffer, FVGs)",
+      "group": "risk"
+    },
+    "slCapD1AtrMult": {
+      "type": "float",
+      "default": 0.2,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01,
+      "name": "SL Cap Daily ATR(14) Multiplier",
+      "group": "risk"
+    },
+    "slBufferAtrMult": {
+      "type": "float",
+      "default": 0.005,
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.001,
+      "name": "SL Buffer Fraction of Daily ATR(14)",
+      "group": "risk"
+    },
+    "minSlAtrMult": {
+      "type": "float",
+      "default": 0.025,
+      "min": 0.005,
+      "max": 0.2,
+      "step": 0.005,
+      "name": "Min SL Fraction of Daily ATR(14)",
+      "group": "risk"
+    },
+    "minH1FvgAtrMult": {
+      "type": "float",
+      "default": 0.01,
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.001,
+      "name": "Min H1 FVG Fraction of Daily ATR(14)",
+      "group": "risk"
+    },
+    "minLtfFvgAtrMult": {
+      "type": "float",
+      "default": 0.005,
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.001,
+      "name": "Min LTF FVG Fraction of Daily ATR(14)",
+      "group": "risk"
+    },
+    "slBufferPct": {
+      "type": "float",
+      "default": 0.0001,
+      "min": 0.0,
+      "max": 0.005,
+      "step": 0.00001,
+      "name": "SL Buffer Fraction of Price",
+      "group": "risk"
+    },
+    "minSlPct": {
+      "type": "float",
+      "default": 0.0004,
+      "min": 0.00005,
+      "max": 0.005,
+      "step": 0.00005,
+      "name": "Min SL Fraction of Price",
+      "group": "risk"
+    },
+    "minH1FvgPct": {
+      "type": "float",
+      "default": 0.00015,
+      "min": 0.0,
+      "max": 0.005,
+      "step": 0.00001,
+      "name": "Min H1 FVG Fraction of Price",
+      "group": "risk"
+    },
+    "minLtfFvgPct": {
+      "type": "float",
+      "default": 0.000075,
+      "min": 0.0,
+      "max": 0.005,
+      "step": 0.000005,
+      "name": "Min LTF FVG Fraction of Price",
       "group": "risk"
     },
     "maxSlPoints": {

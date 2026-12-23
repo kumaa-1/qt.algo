@@ -215,7 +215,8 @@ def test_sl_first_pessimistic_tie_break() -> None:
     assert t.entry_price == pytest.approx(19071.25)
     assert t.exit_price == pytest.approx(19039.5)
     assert t.realized_r < -1.0
-    assert t.mae_pts >= t.entry_price - 19035.0
+    # Stop-bar MAE is clamped to actual stop exit fill (never phantom post-stop wick 19035.0)
+    assert t.mae_pts == pytest.approx(t.entry_price - t.exit_price)
     assert t.mfe_pts >= 19180.0 - t.entry_price
 
     # Check exact costs_pts accounting: half_spread(0.75) + entry_slip(0.5) + exit_slip(0.5) + comm(0.5)
@@ -326,8 +327,9 @@ def test_eod_flat_on_early_close_holiday_gap() -> None:
     t = res.trades[0]
     assert t.exit_reason == "EOD_FLAT"
     assert t.exit_ts_ms == _ny_edt_ms(2024, 7, 3, 12, 45)
-    # 12:45 NY is NY_MIDDAY -> spread_at(12, 45) = 1.5 -> half_spread=0.75, exit_slip=0.5
-    assert t.exit_price == pytest.approx(19090.0 - 0.75 - 0.5)
+    # 2024-07-03 is a scheduled CME US early-close holiday -> causal flatten at 12:45 NY bar OPEN (19080.0),
+    # NOT retroactive prev_bar.close (19090.0)! spread_at(12, 45)=1.5 -> half_spread=0.75, exit_slip=0.5.
+    assert t.exit_price == pytest.approx(19080.0 - 0.75 - 0.5)
 
     # Also verify hard 16:00 NY flat exits at 16:00 bar open (not TP inside 16:00 bar)
     rows_1600 = _seed_day_rows((2024, 7, 8), prev_high=19170.0)

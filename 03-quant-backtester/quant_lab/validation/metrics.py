@@ -187,6 +187,7 @@ def compute_metrics(
     *,
     starting_balance: float = 100_000.0,
     selection_trials: int = 1,
+    sr_trials_std: float | None = None,
 ) -> dict[str, Any]:
     """Compute overall strategy metrics plus strictly separated grade/session/trade_num blocks."""
     if starting_balance <= 0.0:
@@ -226,7 +227,11 @@ def compute_metrics(
         ulcer_index = 0.0
         calmar = 0.0
 
-    dsr = deflated_sharpe_ratio(r, max(1, int(selection_trials)))
+    dsr = deflated_sharpe_ratio(
+        r,
+        max(1, int(selection_trials)),
+        sr_trials_std=sr_trials_std,
+    )
 
     by_grade = {
         grade: _compute_trade_subset_metrics(
