@@ -1,5 +1,7 @@
 """Tests for PortfolioSimulator, concurrent overlapping MAE clustering, and generalized sensitivity."""
 
+from datetime import datetime, timezone
+import math
 from pathlib import Path
 
 import numpy as np
@@ -7,10 +9,15 @@ import pytest
 
 from quant_lab.config import CostConfig, PortfolioConfig, PropConfig, QtQ1xConfig
 from quant_lab.engine.portfolio import DroppedTrade, PortfolioResult, PortfolioSimulator
-from quant_lab.engine.sessions import date_to_utc_ms, qt_day_date_str
-from quant_lab.strategies.base import TradeRecord
+from quant_lab.engine.sessions import date_to_utc_ms, get_us_eastern_offset, qt_day_date_str
+from quant_lab.strategies.base import Bar, SignalEvent, TradeRecord
+from quant_lab.strategies.qt_q1x import QtQ1xStrategy
 from quant_lab.validation.data_splits import OOSLockError
-from quant_lab.validation.prop_simulator import PropSimulator
+from quant_lab.validation.prop_simulator import (
+    PropSimulator,
+    _build_day_pool,
+    _sample_cluster_jitter,
+)
 from quant_lab.validation.registry import ExperimentRegistry
 from quant_lab.validation.sensitivity import run_sensitivity_grid
 
@@ -382,3 +389,77 @@ def test_generalized_sensitivity_grid_accepts_v2_config_and_forbids_oos(tmp_path
             end=d2,
             param_axes={"box_bars": [2]},
         )
+
+
+def _ny_ts_ms_eastern(ny_date: str, hour: int, minute: int) -> int:
+    """Convert NY wall-clock date/time to UTC epoch ms."""
+    y, m, d = (int(part) for part in ny_date.split("-"))
+    naive_sec = int(datetime(y, m, d, hour, minute, tzinfo=timezone.utc).timestamp())
+    offset = get_us_eastern_offset(naive_sec + 5 * 3600)
+    return (naive_sec - offset * 3600) * 1000
+
+
+def test_concurrent_cluster_scales_cost_jitter_by_leg_count() -> None:
+    d1 = "2024-03-04"
+    trades = [
+        _make_trade("ov1", d1, 14, 15, realized_r=1.0, sl_points=20.0, mae_pts=10.0),
+        _make_trade("ov2", d1, 14, 15, realized_r=1.0, sl_points=20.0, mae_pts=10.0),
+        _make_trade("seq3", d1, 15, 16, realized_r=1.0, sl_points=20.0, mae_pts=10.0),
+    ]
+
+    pool_agg = _build_day_pool(trades, aggregate_overlapping_mae=True)
+    assert pool_agg.day_cluster_size.dtype == np.int32
+    assert pool_agg.day_cluster_size[0, 0] == 2
+    assert pool_agg.day_cluster_size[0, 1] == 1
+
+    pool_unagg = _build_day_pool(trades, aggregate_overlapping_mae=False)
+    assert pool_unagg.day_cluster_size.dtype == np.int32
+    assert np.all(pool_unagg.day_cluster_size[pool_unagg.day_active] == 1)
+    assert np.all(pool_unagg.day_cluster_size[~pool_unagg.day_active] == 0)
+
+    rng_multi = np.random.default_rng(77)
+    out = _sample_cluster_jitter(rng_multi, np.full(20_000, 2, dtype=np.int32), 0.05)
+    expected_std = math.sqrt(2.0) * (0.05 / math.sqrt(3.0))
+    assert abs(float(np.std(out)) - expected_std) <= 0.05 * expected_std
+    assert float(np.max(np.abs(out))) > 0.075
+
+    rng_fast = np.random.default_rng(123)
+    fast_out = _sample_cluster_jitter(rng_fast, np.ones(100, dtype=np.int32), 0.05)
+    expected_fast = np.random.default_rng(123).uniform(-0.05, 0.05, size=100)
+    np.testing.assert_array_equal(fast_out, expected_fast)
+
+
+def test_qt_q1x_target_rr_override_continuous() -> None:
+    for bad_rr in (0.0, -1.0, float("nan")):
+        with pytest.raises(ValueError):
+            QtQ1xStrategy(QtQ1xConfig(target_rr_override=bad_rr))
+
+    cfg = QtQ1xConfig(
+        box_bars=2,
+        min_box_atr=0.06,
+        max_box_atr=0.35,
+        sl_anchor="box_opposite",
+        sl_buffer_atr=0.005,
+        exit_mode="time_eod",
+        tdo_filter="none",
+        target_rr_override=1.6,
+    )
+    strat = QtQ1xStrategy(cfg)
+    bars = [
+        # Prior QT day (range 100.0 -> daily_atr14() = 100.0)
+        Bar(_ny_ts_ms_eastern("2024-07-05", 9, 30), 20_000.0, 20_050.0, 19_950.0, 20_000.0, 100.0),
+        Bar(_ny_ts_ms_eastern("2024-07-05", 10, 0), 20_000.0, 20_005.0, 19_995.0, 20_000.0, 100.0),
+        Bar(_ny_ts_ms_eastern("2024-07-05", 15, 45), 20_000.0, 20_005.0, 19_995.0, 20_000.0, 100.0),
+        # Current QT day: Q1 box [19995, 20010] -> range 15.0 (0.15 * atr)
+        Bar(_ny_ts_ms_eastern("2024-07-08", 0, 0), 20_000.0, 20_001.0, 19_999.0, 20_000.0, 100.0),
+        Bar(_ny_ts_ms_eastern("2024-07-08", 9, 30), 20_000.0, 20_010.0, 19_998.0, 20_005.0, 100.0),
+        Bar(_ny_ts_ms_eastern("2024-07-08", 9, 45), 20_005.0, 20_008.0, 19_995.0, 20_000.0, 100.0),
+        Bar(_ny_ts_ms_eastern("2024-07-08", 10, 0), 20_000.0, 20_018.0, 19_999.0, 20_015.0, 100.0),
+    ]
+    events = [ev for b in bars if (ev := strat.on_bar(b, 2.0)) is not None]
+    assert len(events) == 1
+    sig = events[0]
+    assert isinstance(sig, SignalEvent)
+    assert sig.target_rr == pytest.approx(1.6)
+    assert sig.target_kind == "RR_1.60"
+    assert sig.tp_price == pytest.approx(sig.expected_entry_price + 1.6 * sig.sl_points)

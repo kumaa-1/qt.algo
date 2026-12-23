@@ -119,6 +119,7 @@ class QtQ1xConfig:
     macro_blackout_mode: Literal["none", "window_flat", "session_block", "full_day"] = (
         "window_flat"
     )
+    target_rr_override: float | None = None
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,8 @@ Strictly causal, pure price-action intraday breakout strategy:
 
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 
 from quant_lab.config import CostConfig, QtQ1xConfig, StrategyConfig
@@ -62,6 +64,11 @@ class QtQ1xStrategy:
             )
         if cfg.max_trades_per_day < 1:
             raise ValueError(f"max_trades_per_day must be >= 1, got {cfg.max_trades_per_day!r}")
+        if cfg.target_rr_override is not None:
+            if not math.isfinite(cfg.target_rr_override) or cfg.target_rr_override <= 0.0:
+                raise ValueError(
+                    f"target_rr_override must be finite and > 0, got {cfg.target_rr_override!r}"
+                )
 
         entry_start_min = _BOX_OPEN_START_MIN + _BAR_MINUTES * cfg.box_bars
         if cfg.entry_end_min_ny <= entry_start_min:
@@ -163,6 +170,10 @@ class QtQ1xStrategy:
         expected_entry: float,
         sl_points: float,
     ) -> tuple[float | None, float, str]:
+        if self._cfg.target_rr_override is not None:
+            rr = float(self._cfg.target_rr_override)
+            tp = expected_entry + rr * sl_points if side == "Long" else expected_entry - rr * sl_points
+            return tp, rr, f"RR_{rr:.2f}"
         mode = self._cfg.exit_mode
         if mode == "rr_1_5":
             rr = 1.5

@@ -61,6 +61,13 @@ class _DayPool:
     day_pnl_r: np.ndarray
     day_mae_r: np.ndarray
     day_active: np.ndarray
+    day_cluster_size: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        if self.day_cluster_size is None:
+            object.__setattr__(
+                self, "day_cluster_size", self.day_active.astype(np.int32)
+            )
 
     @property
     def n_days(self) -> int:
@@ -164,6 +171,7 @@ def _build_day_pool(
             day_pnl_r=np.zeros((0, 0), dtype=np.float64),
             day_mae_r=np.zeros((0, 0), dtype=np.float64),
             day_active=np.zeros((0, 0), dtype=bool),
+            day_cluster_size=np.zeros((0, 0), dtype=np.int32),
         )
 
     active_day_ids = sorted(by_day.keys())
@@ -176,7 +184,7 @@ def _build_day_pool(
     total_days = max(len(active_day_ids), len(weekday_dates))
     all_mae_zero = all(float(t.mae_pts) <= 0.0 for t in trades)
 
-    day_slots: list[list[tuple[float, float]]] = []
+    day_slots: list[list[tuple[float, float, int]]] = []
     for day_id in active_day_ids:
         ordered = sorted(
             by_day[day_id],
@@ -184,10 +192,13 @@ def _build_day_pool(
         )
         if not aggregate_overlapping_mae:
             slots = [
-                _trade_pnl_and_mae_r(
-                    trade,
-                    all_mae_zero=all_mae_zero,
-                    conservative_missing_mae=conservative_missing_mae,
+                (
+                    *_trade_pnl_and_mae_r(
+                        trade,
+                        all_mae_zero=all_mae_zero,
+                        conservative_missing_mae=conservative_missing_mae,
+                    ),
+                    1,
                 )
                 for trade in ordered
             ]
@@ -197,6 +208,7 @@ def _build_day_pool(
             cur_end = 0
             cur_pnl_r = 0.0
             cur_mae_r = 0.0
+            cur_count = 0
             for trade in ordered:
                 pnl_r, mae_r = _trade_pnl_and_mae_r(
                     trade,
@@ -208,32 +220,61 @@ def _build_day_pool(
                     cur_end = trade.exit_ts_ms
                     cur_pnl_r = pnl_r
                     cur_mae_r = mae_r
+                    cur_count = 1
                 elif trade.entry_ts_ms < cur_end:
                     # Strict '<': simultaneous open interval merges; touching endpoints stay sequential.
                     cur_end = max(cur_end, trade.exit_ts_ms)
                     cur_pnl_r += pnl_r
                     cur_mae_r += mae_r
+                    cur_count += 1
                 else:
-                    slots.append((cur_pnl_r, cur_mae_r))
+                    slots.append((cur_pnl_r, cur_mae_r, cur_count))
                     cur_end = trade.exit_ts_ms
                     cur_pnl_r = pnl_r
                     cur_mae_r = mae_r
+                    cur_count = 1
             if has_cluster:
-                slots.append((cur_pnl_r, cur_mae_r))
+                slots.append((cur_pnl_r, cur_mae_r, cur_count))
         day_slots.append(slots)
 
     max_slots = max(len(slots) for slots in day_slots)
     day_pnl_r = np.zeros((total_days, max_slots), dtype=np.float64)
     day_mae_r = np.zeros((total_days, max_slots), dtype=np.float64)
     day_active = np.zeros((total_days, max_slots), dtype=bool)
+    day_cluster_size = np.zeros((total_days, max_slots), dtype=np.int32)
 
     for row_idx, slots in enumerate(day_slots):
-        for slot_idx, (pnl_r, mae_r) in enumerate(slots):
+        for slot_idx, (pnl_r, mae_r, cluster_size) in enumerate(slots):
             day_pnl_r[row_idx, slot_idx] = pnl_r
             day_mae_r[row_idx, slot_idx] = mae_r
             day_active[row_idx, slot_idx] = True
+            day_cluster_size[row_idx, slot_idx] = cluster_size
 
-    return _DayPool(day_pnl_r=day_pnl_r, day_mae_r=day_mae_r, day_active=day_active)
+    return _DayPool(
+        day_pnl_r=day_pnl_r,
+        day_mae_r=day_mae_r,
+        day_active=day_active,
+        day_cluster_size=day_cluster_size,
+    )
+
+
+def _sample_cluster_jitter(
+    rng: np.random.Generator,
+    cluster_sizes: np.ndarray,
+    cost_jitter_r: float,
+) -> np.ndarray:
+    """Sample independent uniform cost jitters summed over each slot's leg count."""
+    if cost_jitter_r <= 0.0 or cluster_sizes.size == 0:
+        return np.zeros(cluster_sizes.size, dtype=np.float64)
+    max_k = int(cluster_sizes.max())
+    if max_k <= 0:
+        return np.zeros(cluster_sizes.size, dtype=np.float64)
+    if max_k <= 1:
+        return rng.uniform(-cost_jitter_r, cost_jitter_r, size=cluster_sizes.size)
+    draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=(cluster_sizes.size, max_k))
+    cols = np.arange(max_k, dtype=np.int32)[None, :]
+    mask = cols < cluster_sizes[:, None]
+    return np.where(mask, draws, 0.0).sum(axis=1)
 
 
 class PropSimulator:
@@ -285,6 +326,11 @@ class PropSimulator:
         day_pnl_r = pool.day_pnl_r
         day_mae_r = pool.day_mae_r
         day_active = pool.day_active
+        day_cluster_size = (
+            pool.day_cluster_size
+            if pool.day_cluster_size is not None
+            else day_active.astype(np.int32)
+        )
         n_days = pool.n_days
         max_trades = pool.max_trades_per_day
 
@@ -311,7 +357,9 @@ class PropSimulator:
                 pnl_r = day_pnl_r[s_days, slot]
                 mae_r = day_mae_r[s_days, slot]
                 if cost_jitter_r > 0.0:
-                    pnl_r = pnl_r + rng.uniform(-cost_jitter_r, cost_jitter_r, size=sub.size)
+                    pnl_r = pnl_r + _sample_cluster_jitter(
+                        rng, day_cluster_size[s_days, slot], cost_jitter_r
+                    )
 
                 eq_s = eq_a[sub]
                 df_s = daily_floor[sub]
@@ -405,6 +453,11 @@ class PropSimulator:
         day_pnl_r = pool.day_pnl_r
         day_mae_r = pool.day_mae_r
         day_active = pool.day_active
+        day_cluster_size = (
+            pool.day_cluster_size
+            if pool.day_cluster_size is not None
+            else day_active.astype(np.int32)
+        )
         n_days = pool.n_days
         max_trades = pool.max_trades_per_day
 
@@ -430,7 +483,9 @@ class PropSimulator:
                 pnl_r = day_pnl_r[s_days, slot]
                 mae_r = day_mae_r[s_days, slot]
                 if cost_jitter_r > 0.0:
-                    pnl_r = pnl_r + rng.uniform(-cost_jitter_r, cost_jitter_r, size=sub.size)
+                    pnl_r = pnl_r + _sample_cluster_jitter(
+                        rng, day_cluster_size[s_days, slot], cost_jitter_r
+                    )
 
                 eq_s = eq_a[sub]
                 df_s = daily_floor[sub]
