@@ -202,7 +202,8 @@ class QtQ1xStrategy:
                 self._box_low = bar.low if self._box_low is None else min(self._box_low, bar.low)
             return None
 
-        if ny_min_of_day < self._entry_start_min:
+        # QT days roll over at 18:00 NY (1080); evening Asia bars precede the next day's Q1 box.
+        if ny_min_of_day >= 1080 or ny_min_of_day < self._entry_start_min:
             return None
 
         if ny_min_of_day >= self._cfg.entry_end_min_ny:

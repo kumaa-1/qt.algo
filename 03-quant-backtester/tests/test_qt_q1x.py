@@ -532,3 +532,45 @@ def test_qt_q1x_dst_alignment_and_zero_news_violations() -> None:
     assert isinstance(evs_fomc[0][1], SkippedEvent)
     assert evs_fomc[0][1].reason == "MACRO_BLACKOUT"
     assert strat_fomc.stats()["skipped_macro_blackout"] == 1
+
+
+def test_qt_q1x_survives_1800_ny_qt_day_rollover() -> None:
+    """Evening Asia bars (18:00-23:45 NY) start the new QT day and must not invalidate the box."""
+    rows = (
+        _prior_day_bars("2024-07-07", base=20_000.0, daily_range=100.0)
+        # QT day 2024-07-08 begins at 2024-07-07 18:00 NY (ny_min_of_day = 1080 >= entry_end_min_ny)
+        + _intraday_grid("2024-07-07", (18, 0), (23, 45), price=20_000.0)
+        + _intraday_grid(
+            "2024-07-08",
+            (9, 0),
+            (15, 45),
+            price=20_000.0,
+            overrides={
+                (9, 30): (20_000.0, 20_010.0, 19_998.0, 20_005.0),
+                (9, 45): (20_005.0, 20_008.0, 19_995.0, 20_000.0),
+                (10, 0): (20_000.0, 20_018.0, 19_999.0, 20_015.0),
+                (10, 15): (20_015.0, 20_060.0, 20_014.0, 20_055.0),
+            },
+        )
+        # QT day 2024-07-09 begins at 2024-07-08 18:00 NY
+        + _intraday_grid("2024-07-08", (18, 0), (23, 45), price=20_050.0)
+        + _intraday_grid(
+            "2024-07-09",
+            (9, 0),
+            (15, 45),
+            price=20_050.0,
+            overrides={
+                (9, 30): (20_050.0, 20_058.0, 20_046.0, 20_054.0),
+                (9, 45): (20_054.0, 20_056.0, 20_045.0, 20_050.0),
+                (10, 0): (20_050.0, 20_052.0, 20_038.0, 20_040.0),
+                (10, 15): (20_040.0, 20_041.0, 19_995.0, 20_000.0),
+            },
+        )
+    )
+    cfg = QtQ1xConfig(box_bars=2, exit_mode="rr_2_0", macro_blackout_mode="window_flat")
+    res = run_qt_q1x_backtest(_bars_df(rows), cfg, _zero_cost_cfg())
+    assert len(res.trades) == 2
+    assert _ny_hm_from_ms(res.trades[0].entry_ts_ms) == ("2024-07-08", 10, 15)
+    assert res.trades[0].side == "Long"
+    assert _ny_hm_from_ms(res.trades[1].entry_ts_ms) == ("2024-07-09", 10, 15)
+    assert res.trades[1].side == "Short"
