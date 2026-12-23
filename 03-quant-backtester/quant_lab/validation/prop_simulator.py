@@ -126,10 +126,33 @@ def compute_inactivity_stats(
     }
 
 
+def _trade_pnl_and_mae_r(
+    trade: TradeRecord,
+    *,
+    all_mae_zero: bool,
+    conservative_missing_mae: bool,
+) -> tuple[float, float]:
+    grade_mult = 0.5 if trade.grade == "B" else 1.0
+    pnl_r = float(trade.realized_r) * grade_mult
+    if float(trade.mae_pts) > 0.0 and trade.sl_points > 0.0:
+        mae_r = (float(trade.mae_pts) / float(trade.sl_points)) * grade_mult
+    elif conservative_missing_mae and all_mae_zero:
+        # External trade feeds (e.g. StrategyTune get_session_trades) omit intrabar MAE;
+        # apply a conservative MAE floor so daily DD breaches are never masked.
+        if trade.exit_reason == "SL" or trade.realized_r < 0.0:
+            mae_r = max(1.0, abs(float(trade.realized_r))) * grade_mult
+        else:
+            mae_r = 0.5 * grade_mult
+    else:
+        mae_r = 0.0
+    return pnl_r, mae_r
+
+
 def _build_day_pool(
     trades: list[TradeRecord],
     *,
     conservative_missing_mae: bool = True,
+    aggregate_overlapping_mae: bool = False,
 ) -> _DayPool:
     """Group ordered intra-day trade sequences and pad empirical flat NY weekdays."""
     by_day: dict[int, list[TradeRecord]] = defaultdict(list)
@@ -151,33 +174,61 @@ def _build_day_pool(
     weekday_dates.update(active_day_dates)
 
     total_days = max(len(active_day_ids), len(weekday_dates))
-    max_trades = max(len(day_trades) for day_trades in by_day.values())
-
-    day_pnl_r = np.zeros((total_days, max_trades), dtype=np.float64)
-    day_mae_r = np.zeros((total_days, max_trades), dtype=np.float64)
-    day_active = np.zeros((total_days, max_trades), dtype=bool)
-
     all_mae_zero = all(float(t.mae_pts) <= 0.0 for t in trades)
 
-    for row_idx, day_id in enumerate(active_day_ids):
+    day_slots: list[list[tuple[float, float]]] = []
+    for day_id in active_day_ids:
         ordered = sorted(
             by_day[day_id],
             key=lambda t: (t.entry_ts_ms, t.exit_ts_ms, t.trade_id),
         )
-        for slot_idx, trade in enumerate(ordered):
-            grade_mult = 0.5 if trade.grade == "B" else 1.0
-            pnl_r = float(trade.realized_r) * grade_mult
-            if float(trade.mae_pts) > 0.0 and trade.sl_points > 0.0:
-                mae_r = (float(trade.mae_pts) / float(trade.sl_points)) * grade_mult
-            elif conservative_missing_mae and all_mae_zero:
-                # External trade feeds (e.g. StrategyTune get_session_trades) omit intrabar MAE;
-                # apply a conservative MAE floor so daily DD breaches are never masked.
-                if trade.exit_reason == "SL" or trade.realized_r < 0.0:
-                    mae_r = max(1.0, abs(float(trade.realized_r))) * grade_mult
+        if not aggregate_overlapping_mae:
+            slots = [
+                _trade_pnl_and_mae_r(
+                    trade,
+                    all_mae_zero=all_mae_zero,
+                    conservative_missing_mae=conservative_missing_mae,
+                )
+                for trade in ordered
+            ]
+        else:
+            slots = []
+            has_cluster = False
+            cur_end = 0
+            cur_pnl_r = 0.0
+            cur_mae_r = 0.0
+            for trade in ordered:
+                pnl_r, mae_r = _trade_pnl_and_mae_r(
+                    trade,
+                    all_mae_zero=all_mae_zero,
+                    conservative_missing_mae=conservative_missing_mae,
+                )
+                if not has_cluster:
+                    has_cluster = True
+                    cur_end = trade.exit_ts_ms
+                    cur_pnl_r = pnl_r
+                    cur_mae_r = mae_r
+                elif trade.entry_ts_ms < cur_end:
+                    # Strict '<': simultaneous open interval merges; touching endpoints stay sequential.
+                    cur_end = max(cur_end, trade.exit_ts_ms)
+                    cur_pnl_r += pnl_r
+                    cur_mae_r += mae_r
                 else:
-                    mae_r = 0.5 * grade_mult
-            else:
-                mae_r = 0.0
+                    slots.append((cur_pnl_r, cur_mae_r))
+                    cur_end = trade.exit_ts_ms
+                    cur_pnl_r = pnl_r
+                    cur_mae_r = mae_r
+            if has_cluster:
+                slots.append((cur_pnl_r, cur_mae_r))
+        day_slots.append(slots)
+
+    max_slots = max(len(slots) for slots in day_slots)
+    day_pnl_r = np.zeros((total_days, max_slots), dtype=np.float64)
+    day_mae_r = np.zeros((total_days, max_slots), dtype=np.float64)
+    day_active = np.zeros((total_days, max_slots), dtype=bool)
+
+    for row_idx, slots in enumerate(day_slots):
+        for slot_idx, (pnl_r, mae_r) in enumerate(slots):
             day_pnl_r[row_idx, slot_idx] = pnl_r
             day_mae_r[row_idx, slot_idx] = mae_r
             day_active[row_idx, slot_idx] = True
@@ -416,6 +467,7 @@ class PropSimulator:
         cost_jitter_r: float = 0.05,
         max_challenge_days: int = 500,
         conservative_missing_mae: bool = True,
+        aggregate_overlapping_mae: bool = False,
     ) -> list[PropSimSummary]:
         """Run deterministic block-day bootstrap Monte Carlo sweeps across fixed-% risk tiers."""
         if cost_jitter_r < 0.0:
@@ -423,7 +475,11 @@ class PropSimulator:
         if max_challenge_days < 1:
             raise ValueError(f"max_challenge_days must be >= 1, got {max_challenge_days}")
 
-        pool = _build_day_pool(trades, conservative_missing_mae=conservative_missing_mae)
+        pool = _build_day_pool(
+            trades,
+            conservative_missing_mae=conservative_missing_mae,
+            aggregate_overlapping_mae=aggregate_overlapping_mae,
+        )
         summaries: list[PropSimSummary] = []
 
         for raw_risk in risk_pcts:
