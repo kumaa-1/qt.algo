@@ -1,0 +1,158 @@
+{
+  "name": "QT-Q1X Strategy",
+  "shortName": "QT-Q1X",
+  "historyBars": 1200,
+  "inputGroups": {
+    "box": {
+      "name": "Q1 Box and Entry Filters"
+    },
+    "risk": {
+      "name": "Dimensionless Risk and SL Bounds"
+    },
+    "exits": {
+      "name": "Exits and Trade Management"
+    },
+    "safety": {
+      "name": "Session and Macro Safety"
+    }
+  },
+  "inputs": {
+    "boxBars": {
+      "type": "int",
+      "default": 2,
+      "min": 1,
+      "max": 2,
+      "name": "Q1 Box Bars from 0930 NY (1 or 2)",
+      "group": "box"
+    },
+    "minBoxAtr": {
+      "type": "float",
+      "default": 0.06,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.005,
+      "name": "Min Box Range (Daily ATR 14 fraction)",
+      "group": "box"
+    },
+    "maxBoxAtr": {
+      "type": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 2.0,
+      "step": 0.01,
+      "name": "Max Box Range (Daily ATR 14 fraction)",
+      "group": "box"
+    },
+    "tdoFilter": {
+      "type": "enum",
+      "default": "with_tdo",
+      "options": ["none", "with_tdo"],
+      "name": "TDO Alignment Filter",
+      "group": "box"
+    },
+    "slAnchor": {
+      "type": "enum",
+      "default": "box_opposite",
+      "options": ["box_opposite", "box_mid"],
+      "name": "SL Anchor Placement",
+      "group": "risk"
+    },
+    "slBufferAtr": {
+      "type": "float",
+      "default": 0.005,
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.001,
+      "name": "SL Buffer (Daily ATR 14 fraction)",
+      "group": "risk"
+    },
+    "minSlAtr": {
+      "type": "float",
+      "default": 0.03,
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.005,
+      "name": "Min SL Distance (Daily ATR 14 fraction)",
+      "group": "risk"
+    },
+    "maxSlAtr": {
+      "type": "float",
+      "default": 0.30,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01,
+      "name": "Max SL Distance (Daily ATR 14 fraction)",
+      "group": "risk"
+    },
+    "baseRiskPct": {
+      "type": "float",
+      "default": 0.50,
+      "min": 0.05,
+      "max": 5.0,
+      "step": 0.05,
+      "name": "Base Risk Pct of Starting Balance",
+      "group": "risk"
+    },
+    "exitMode": {
+      "type": "enum",
+      "default": "rr_2_0",
+      "options": ["rr_1_5", "rr_2_0", "time_eod"],
+      "name": "Target Exit Mode",
+      "group": "exits"
+    },
+    "managementMode": {
+      "type": "enum",
+      "default": "set_and_forget",
+      "options": ["set_and_forget", "be_1r"],
+      "name": "In-Trade Management Mode",
+      "group": "exits"
+    },
+    "maxTradesPerDay": {
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 10,
+      "name": "Max Trades Per NY Day",
+      "group": "safety"
+    },
+    "entryEndMinNy": {
+      "type": "int",
+      "default": 720,
+      "min": 600,
+      "max": 930,
+      "name": "Entry End Minute NY (720 equals 1200 NY)",
+      "group": "safety"
+    },
+    "eodFlatMinNy": {
+      "type": "int",
+      "default": 945,
+      "min": 720,
+      "max": 960,
+      "name": "Normal EOD Flatten Minute NY (945 equals 1545 NY)",
+      "group": "safety"
+    },
+    "earlyCloseEod": {
+      "type": "bool",
+      "default": true,
+      "name": "Flatten at 1245 NY on CME Holiday Early-Close Days",
+      "group": "safety"
+    },
+    "macroBlackoutMode": {
+      "type": "enum",
+      "default": "window_flat",
+      "options": ["none", "window_flat"],
+      "name": "Macro News Blackout Mode",
+      "group": "safety"
+    },
+    "dailyLossBreakerPct": {
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.25,
+      "name": "Daily Realized Loss Breaker Pct (0 equals Off)",
+      "group": "safety"
+    }
+  },
+  "strategy": {}
+}
