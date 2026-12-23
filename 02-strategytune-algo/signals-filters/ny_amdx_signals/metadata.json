@@ -76,8 +76,8 @@
       "type": "float",
       "default": 2.0,
       "min": 0.0,
-      "max": 50.0,
-      "step": 0.5,
+      "max": 200.0,
+      "step": 0.0001,
       "name": "Min H1 FVG Width (pts)",
       "group": "htf"
     },
@@ -85,8 +85,8 @@
       "type": "float",
       "default": 1.0,
       "min": 0.0,
-      "max": 50.0,
-      "step": 0.5,
+      "max": 200.0,
+      "step": 0.0001,
       "name": "Min LTF FVG Width (pts)",
       "group": "htf"
     },
@@ -153,18 +153,18 @@
     "maxSlPoints": {
       "type": "float",
       "default": 50.0,
-      "min": 5.0,
-      "max": 500.0,
-      "step": 1.0,
+      "min": 0.0001,
+      "max": 2000.0,
+      "step": 0.0001,
       "name": "Max SL Points (fixed or hybrid ceiling)",
       "group": "risk"
     },
     "minSlPoints": {
       "type": "float",
       "default": 5.0,
-      "min": 0.5,
-      "max": 100.0,
-      "step": 0.5,
+      "min": 0.00001,
+      "max": 500.0,
+      "step": 0.00001,
       "name": "Min SL Points",
       "group": "risk"
     },
@@ -172,8 +172,8 @@
       "type": "float",
       "default": 1.0,
       "min": 0.0,
-      "max": 20.0,
-      "step": 0.1,
+      "max": 100.0,
+      "step": 0.00001,
       "name": "SL Wick Buffer (pts)",
       "group": "risk"
     },

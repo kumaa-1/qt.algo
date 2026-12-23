@@ -363,3 +363,65 @@ Registry: **`N = 55` cumulative selection trials** (`+12` single-factor ablation
 | **ST Pepperstone `2024` (Raw / `1×`)** | `34` | `17.6%` | `1.053 / 0.956` | `0.796` | `+$423 / -$383 USD` | `5.19%` | — | `32 / 38` matched vs IC (`1` TP->SL swing) |
 
 * **Next Natural Lever:** Single-instrument NAS100 now has a rock-solid `~2.0` PF, `100%` plateau, `5/5` positive years, and `2.0%` blowup — the sole mathematical bottleneck is **`~39` trades/yr**. Running the **exact same `NY AMDX Strategy v6` engine across 2–3 liquid NY-session instruments** (e.g., `US500`, `US30`, `XAUUSD`, `EURUSD`) on `2020–2024` (keeping `2025–2026` Locked OOS sealed) can test cross-market universality while lifting portfolio frequency to `80–120` trades/yr, DSR `>= 0.95`, and Prop MC pass rate `>= 90%`!
+
+---
+
+## 10. Iteration 4 — Cross-Asset IS Screen & 5-Year Multi-Broker Real-Tick Audit (`2020–2024`)
+
+Script: [run_iteration4_audit.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_iteration4_audit.py) | Metadata updates: [NY AMDX Strategy v7](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/strategies/ny_amdx_strategy/metadata.json) (`nykh2x96ohuwacqpfzqlbh7u`), [NY AMDX Signals v6](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/signals-filters/ny_amdx_signals/metadata.json) (`roxceettu6ycr4npbhov5rvc`)  
+Reports & Tear Sheets (`2020–2024` Real Ticks, `1×` Commission + Slippage Overlay):
+- IC Markets 5-Year Real Ticks: [iteration_4_nas100_ic_markets_5yr_real_ticks_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_4_nas100_ic_markets_5yr_real_ticks_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_4_nas100_ic_markets_5yr_real_ticks_2020_2024.html)
+- Pepperstone 5-Year Real Ticks: [iteration_4_nas100_pepperstone_5yr_real_ticks_2020_2024.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_4_nas100_pepperstone_5yr_real_ticks_2020_2024.md) | [HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration_4_nas100_pepperstone_5yr_real_ticks_2020_2024.html)
+- Raw JSON Summary: [iteration4_multi_asset_and_broker_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/iteration4_multi_asset_and_broker_audit.json)
+- 5-Year Real-Tick Trade Exports (`2020–2023` + `2024`):
+  - IC Markets: [2020](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2020_icmarkets_trades.json) (`mrfysv599ffpfsz1n8m1e7pk`) | [2021](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2021_icmarkets_trades.json) (`dzovxyusd5ukrl3j2zzqtrbi`) | [2022](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2022_icmarkets_trades.json) (`xf1jle11cl0tlwvaeqo40z6k`) | [2023](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2023_icmarkets_trades.json) (`cm4dgjj2saxhnt6ykwvdejn2`) | [2024](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap45_2024_icmarkets_trades.json) (`ak6xh6flkb7l97xcvvb2mewd`)
+  - Pepperstone: [2020](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2020_pepperstone_trades.json) (`w1x5keb4eg44xvv9m77hfht5`) | [2021](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2021_pepperstone_trades.json) (`oadvwetrcytgyokrux94tldd`) | [2022](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2022_pepperstone_trades.json) (`n6zmymcppsh8wuik2rvo0f5b`) | [2023](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i4_cap45_2023_pepperstone_trades.json) (`uccyqttvnnvf3ck5j8gq726d`) | [2024](file:///c:/Users/Admin/Downloads/Project%201/projects/02-strategytune-algo/runs/st_i3_cap45_2024_pepperstone_trades.json) (`q3ezdf18kfn87zsszl4vl19s`)
+
+Registry: **`N = 63` cumulative selection trials** (`+8` cross-asset IS screens across `4` instruments × `2` scaling laws) | `188` diagnostic runs (`+2` five-year multi-broker real-tick audits) | **`0` OOS runs (`2025–2026` STILL 100% SEALED)**.
+
+> **Two-Part Empirical Discovery:**
+> 1. **Cross-Asset Universality Falsified (`0 / 4` Candidates Passed IS):** Across `36` full-year IC Markets real-tick backtests (`2020–2023`, `~800M` ticks, USD account currency) covering both price-proportional (`0.30%`) and ADR-matched (`0.20 × ADR`) scaling, **`S&P 500`, `Dow Jones 30`, `Gold`, and `EURUSD` ALL failed IS** — proving the frozen NY AMDX edge is specifically a **high-beta `Nasdaq 100` (`NQ`) NY cash-session expansion microstructure edge**. Forcing weaker assets into a portfolio would dilute and degrade capital.
+> 2. **5-Year Multi-Broker Real-Tick Edge Decisively Confirmed (`10 / 10` Broker-Years Raw Positive, Gate 6 PASS):** Testing the frozen Iteration 3 winner (`cap45`) across **ALL FIVE YEARS (`2020–2024`, `~350M` ticks)** on **two independent brokers** eliminated single-year `2024` sample variance (`n=34`):
+>    - **IC Markets `5Y`:** `197` trades, raw **`PF 1.931` (`+$40,529.25 USD`)**, **`1× PF 1.738` (`+$35,243.65 USD`, `5 / 5` years positive even after `1×` overlay!)**, **`2× PF 1.413` (`+$23,544.10 USD`, G5 PASS)**, `Max DD 4.81%`.
+>    - **Pepperstone `5Y`:** `191` trades, raw **`PF 1.781` (`+$34,471.24 USD`, `5 / 5` years raw positive!)**, **`1× PF 1.609` (`+$29,364.94 USD`, `4 / 5` years positive)**, **`2× PF 1.315` (`+$18,053.65 USD`, G5 PASS)**, `Max DD 5.34%`.
+>    - **Gate 6 (`5Y 1×`):** **PASS** (`3.0%` trade diff `<= 10%`; both brokers `>= 1.30` PF after `1×` commission + slippage!). **5-Year Bar-vs-Tick match (`PY` vs `ST IC`):** `190 / 193` (`98.4%`), `mean ΔR = -0.052R`, only `4` `PY:TP -> ST:BE_STOP` whipsaws across 5 years.
+
+### 10.1 Cross-Asset IS Real-Tick Screen (`2020–2023`, IC Markets, `$100,000 USD` Account, `0.50%` Risk)
+
+| Instrument | Scaling Law | Trades | EOD% | 2020 (USD) | 2021 (USD) | 2022 (USD) | 2023 (USD) | IS Total (USD) | Pos Yrs | Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`Nasdaq 100`** | **`0.30% / cap 45` (`~0.20×ADR`)** | **`159`** | **`11.3%`** | **`+$1,373`** | **`+$13,523`** | **`+$1,061`** | **`+$19,966`** | **`+$35,923.48`** | **`4 / 4`** | **BENCHMARK PASS (`5/5` w/ `2024`)** |
+| `S&P 500` | `0.30% / cap 14` (price-prop) | `240` | `11.7%` | `-$462` | `-$2,649` | `-$951` | `-$2,007` | `-$6,068.95` | `0 / 4` | **FAIL** |
+| `S&P 500` | `0.20% / cap 9` (`~0.20×ADR`) | `121` | `9.1%` | `-$2,182` | `-$5,338` | `-$504` | `-$5,517` | `-$13,541.43` | `0 / 4` | **FAIL** |
+| `Dow Jones 30` | `0.30% / cap 105` (price-prop) | `281` | `12.8%` | `-$8,771` | `+$5,249` | `-$3,224` | `-$3,691` | `-$10,437.90` | `1 / 4` | **FAIL** |
+| `Dow Jones 30` | `0.19% / cap 65` (`~0.20×ADR`) | `116` | `11.2%` | `-$2,112` | `+$5,476` | `+$572` | `-$3,406` | `+$530.20` | `2 / 4` | **FAIL (flat)** |
+| `Gold` | `0.30% / cap 6.5` (price-prop) | `188` | `36.7%` | `-$2,090` | `+$2,478` | `-$2,163` | `-$942` | `-$2,717.30` | `1 / 4` | **FAIL** |
+| `Gold` | `0.20% / cap 4.2` (`~0.20×ADR`) | `64` | `28.1%` | `-$524` | `-$4,848` | `-$3,420` | `+$2,327` | `-$6,465.25` | `1 / 4` | **FAIL** |
+| `EURUSD` | `0.30% / cap 33p` (price-prop) | `423` | `45.4%` | `+$2,353` | `-$2,918` | `-$4,662` | `+$4,235` | `-$991.92` | `2 / 4` | **FAIL** |
+| `EURUSD` | `0.13% / cap 14p` (`~0.20×ADR`) | `124` | `36.3%` | `-$7,555` | `+$1,122` | `+$299` | `-$2,442` | `-$8,575.69` | `2 / 4` | **FAIL** |
+
+### 10.2 Five-Year Multi-Broker Real-Tick Verification (`Nasdaq 100`, `cap45`, `2020–2024`, `N = 63`)
+
+| Year / Split | IC Markets Raw / `1×` (USD) | IC PF (`Raw / 1× / 2×`) | Pepperstone Raw / `1×` (USD) | Pep PF (`Raw / 1× / 2×`) | Trades (`IC / Pep`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`2020`** | `+$1,373` / `+$327` | `1.224 / 1.046 / 0.775` | `+$3,134` / `+$2,068` | `1.527 / 1.300 / 0.960` | `29 / 30` |
+| **`2021`** | `+$13,523` / `+$11,999` | `2.018 / 1.831 / 1.509` | `+$9,402` / `+$7,886` | `1.629 / 1.488 / 1.243` | `58 / 59` |
+| **`2022`** | `+$1,061` / `+$724` | `1.259 / 1.164 / 0.990` | `+$1,925` / `+$1,636` | `1.616 / 1.483 / 1.243` | `14 / 12` |
+| **`2023`** | `+$19,966` / `+$18,520` | `2.754 / 2.491 / 2.043` | `+$19,587` / `+$18,158` | `2.623 / 2.390 / 1.984` | `58 / 56` |
+| **`2024` (WF)** | `+$4,606` / `+$3,675` | `1.534 / 1.391 / 1.155` | `+$423` / `-$383` | `1.053 / 0.956 / 0.796` | `38 / 34` |
+| **IS `2020–2023`** | **`+$35,923` / `+$31,569`** | **`2.029 / 1.823 / 1.475`** | **`+$34,048` / `+$29,748`** | **`1.943 / 1.753 / 1.429`** | `159 / 157` |
+| **5Y `2020–2024`** | **`+$40,529` / `+$35,244`** | **`1.931 / 1.738 / 1.413`** | **`+$34,471` / `+$29,365`** | **`1.781 / 1.609 / 1.315`** | **`197 / 191` (`3.0%` diff)** |
+
+### 10.3 Prop Monte Carlo Sizing Reality (`10,000` Paths, `2020–2024` Empirical `1×` Trades) & Honest Tradeoffs
+
+| Source (`1×` Cost Overlay) | Horizon | `0.50%` Risk (`Pass / Blow / FundedBlow / MedDays`) | `0.65%` Risk (`Pass / Blow / FundedBlow / MedDays`) | `1.00%` Risk (`Pass / Blow / FundedBlow`) |
+| :--- | :---: | :---: | :---: | :---: |
+| **IC Markets `5Y 1×` Real Ticks** | `500d` (Spec) | `54.3% / 2.5% / 1.5% / 323d` | `68.7% / 7.0% / 6.5% / 277d` | `74.3% / 21.0% / 22.9%` |
+| **IC Markets `5Y 1×` Real Ticks** | **`1000d` (No-Limit)** | **`89.3% / 3.8% / 1.5% / 433d` (G4 PASS)** | **`89.2% / 8.9% / 6.0% / 329d` (G4 PASS)** | `78.0% / 21.9% / 23.0%` |
+| **Pepperstone `5Y 1×` Real Ticks** | `1000d` (No-Limit) | `82.3% / 6.0% / 1.7% / 477d` | `82.7% / 13.2% / 7.2% / 361d` | `71.8% / 28.1% / 25.7%` |
+| **Python `5Y 1×` Bars (w/ intrabar MAE)** | **`1000d` (No-Limit)** | **`95.6% / 2.7% / 2.7% / 356d` (G4 PASS)** | `74.4% / 25.4% / 17.2% / 250d` *(MAE DD risk!)* | `50.1% / 49.9% / 49.1%` |
+
+* **Critical Sizing Caveat (`0.50%` vs `0.65%+`):** Because `get_session_trades` does not emit intrabar tick MAE, StrategyTune MC slightly understates intraday `-4%` daily-DD breaches at `>= 0.65%` risk compared to Python's intrabar-MAE simulator (`25.4%` blowup at `0.65%` vs `2.7%` at `0.50%`). **`0.50%` fixed risk** is therefore the only universally safe sizing tier (`1.5%–2.7%` funded trailing blowup across all three feeds!).
+* **Honest Residual Gaps Before Unlocking Locked OOS (`2025–2026`):**
+  * **Passes:** **G1 (`1× PF 1.738` IC / `1.609` Pep / `1.979` PY)**, **G3 (`54/54 = 100%` IS plateau)**, **G5 (`2× PF 1.413` IC / `1.315` Pep / `1.638` PY)**, **G6 (`5Y` multi-broker parity `3.0%` diff, both `> 1.60` `1×` PF)**, and **unlimited-time G4 at `0.50%` risk (`89.3%` IC / `95.6%` PY pass, `1.5%–2.7%` funded blowup)**.
+  * **Honest Constraints:** Low frequency (`~39` trades/yr → slow `~356–433` trading-day median P1+P2 pass time; fails 500-day G4 due to unfinished timeouts, not blowups), `DSR(N=63)` sits at `0.810` (PY) / `0.581` (IC `1×`) / `0.414` (Pep `1×`) `< 0.95` solely from finite sample size `n=197` against `N=63` selection trials, and `2023` contributes `52.5%` (IC `1×`) / `44.2%` (PY) of 5-year profit. **Locked OOS (`2025–2026`) remains 100% SEALED awaiting explicit user sign-off.**

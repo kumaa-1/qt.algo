@@ -1,0 +1,1241 @@
+{
+  "n_selection_trials": 63,
+  "registry_total_rows": 251,
+  "oos_runs": 0,
+  "python_5y_1x": {
+    "trades": 194,
+    "pf_1x": 1.9794,
+    "pf_2x": 1.6382,
+    "net_usd_1x": 46008.24,
+    "total_r_1x": 92.016,
+    "max_dd_pct": 4.95,
+    "dsr_n63": 0.8103
+  },
+  "cross_asset_is_screen": [
+    {
+      "tag": "i4_benchmark_nas100_icmarkets",
+      "ticker": "Nasdaq 100",
+      "scaling": "0.30% / cap 45 pts (~0.20x ADR)",
+      "sl_cap_pct": 0.003,
+      "max_sl_points": 45.0,
+      "trades": 159,
+      "wins": 46,
+      "eod_flats": 18,
+      "eod_pct": 11.3,
+      "positive_years": 4,
+      "net_pnl_usd": 35923.48,
+      "by_year_pnl_usd": {
+        "2020": 1373.3,
+        "2021": 13523.11,
+        "2022": 1060.92,
+        "2023": 19966.15
+      },
+      "record_ids": {
+        "2020": "mrfysv599ffpfsz1n8m1e7pk",
+        "2021": "dzovxyusd5ukrl3j2zzqtrbi",
+        "2022": "xf1jle11cl0tlwvaeqo40z6k",
+        "2023": "cm4dgjj2saxhnt6ykwvdejn2"
+      },
+      "verdict": "BENCHMARK PASS (4/4 IS + 2024 WF = 5/5 positive)"
+    },
+    {
+      "tag": "i4_asset_sp500_pct030",
+      "ticker": "S&P 500",
+      "scaling": "0.30% / cap 14 pts (price-proportional)",
+      "sl_cap_pct": 0.003,
+      "max_sl_points": 14.0,
+      "trades": 240,
+      "wins": 45,
+      "eod_flats": 28,
+      "eod_pct": 11.7,
+      "positive_years": 0,
+      "net_pnl_usd": -6068.95,
+      "by_year_pnl_usd": {
+        "2020": -461.61,
+        "2021": -2649.42,
+        "2022": -951.22,
+        "2023": -2006.7
+      },
+      "record_ids": {
+        "2020": "j5n9znqdwuvi8waib2j0g3cf",
+        "2021": "teqpmwqsaurq705hzfu1q5u5",
+        "2022": "avu85rwkluy8azlpnkv5seyd",
+        "2023": "qc0yz66ankh6uei4jqrliuji"
+      },
+      "verdict": "FAIL (0/4 positive years)"
+    },
+    {
+      "tag": "i4_asset_sp500_adr020",
+      "ticker": "S&P 500",
+      "scaling": "0.20% / cap 9 pts (~0.20x ADR)",
+      "sl_cap_pct": 0.002,
+      "max_sl_points": 9.0,
+      "trades": 121,
+      "wins": 17,
+      "eod_flats": 11,
+      "eod_pct": 9.1,
+      "positive_years": 0,
+      "net_pnl_usd": -13541.43,
+      "by_year_pnl_usd": {
+        "2020": -2181.82,
+        "2021": -5338.47,
+        "2022": -503.82,
+        "2023": -5517.32
+      },
+      "record_ids": {
+        "2020": "e24jps4rmfiqa105wlbm5e7t",
+        "2021": "s4p3b3eve5cqwrssscbrdpsp",
+        "2022": "rk0uh2qjtwf8u210rbz4lfll",
+        "2023": "uh0qn93uk4jhb3xu2opdwv0i"
+      },
+      "verdict": "FAIL (0/4 positive years)"
+    },
+    {
+      "tag": "i4_asset_dj30_pct030",
+      "ticker": "Dow Jones 30",
+      "scaling": "0.30% / cap 105 pts (price-proportional)",
+      "sl_cap_pct": 0.003,
+      "max_sl_points": 105.0,
+      "trades": 281,
+      "wins": 55,
+      "eod_flats": 36,
+      "eod_pct": 12.8,
+      "positive_years": 1,
+      "net_pnl_usd": -10437.9,
+      "by_year_pnl_usd": {
+        "2020": -8771.35,
+        "2021": 5248.83,
+        "2022": -3224.1,
+        "2023": -3691.28
+      },
+      "record_ids": {
+        "2020": "rapjd8ksbv02d22168nimpup",
+        "2021": "mkur1azf8e4od8sssa0pvo6m",
+        "2022": "d8ngbfakw3r5ep2c5lskyg1o",
+        "2023": "zhavt3bfyj48ig17vdhkm5sm"
+      },
+      "verdict": "FAIL (1/4 positive years)"
+    },
+    {
+      "tag": "i4_asset_dj30_adr020",
+      "ticker": "Dow Jones 30",
+      "scaling": "0.19% / cap 65 pts (~0.20x ADR)",
+      "sl_cap_pct": 0.0019,
+      "max_sl_points": 65.0,
+      "trades": 116,
+      "wins": 23,
+      "eod_flats": 13,
+      "eod_pct": 11.2,
+      "positive_years": 2,
+      "net_pnl_usd": 530.2,
+      "by_year_pnl_usd": {
+        "2020": -2111.8,
+        "2021": 5476.1,
+        "2022": 571.98,
+        "2023": -3406.08
+      },
+      "record_ids": {
+        "2020": "s15y5ywqg4d3vkbof09uwe06",
+        "2021": "rohox3bwzeivjwjmr6vz90go",
+        "2022": "h0wiqb2tjria0g7jznhpucci",
+        "2023": "inam256szqhbfwi69xya96ov"
+      },
+      "verdict": "FAIL (flat +$530 USD, 2/4 positive years)"
+    },
+    {
+      "tag": "i4_asset_gold_pct030",
+      "ticker": "Gold",
+      "scaling": "0.30% / cap 6.5 USD (price-proportional)",
+      "sl_cap_pct": 0.003,
+      "max_sl_points": 6.5,
+      "trades": 188,
+      "wins": 55,
+      "eod_flats": 69,
+      "eod_pct": 36.7,
+      "positive_years": 1,
+      "net_pnl_usd": -2717.3,
+      "by_year_pnl_usd": {
+        "2020": -2090.4,
+        "2021": 2477.67,
+        "2022": -2163.01,
+        "2023": -941.56
+      },
+      "record_ids": {
+        "2020": "v7ny1qkptohetbiddp65z55a",
+        "2021": "azpklmm2u5gdxrhug6w8eyri",
+        "2022": "ftkr98kdvr2jqx57hzqda4gg",
+        "2023": "ejzs1gpsrooo3cexvc9c6wmc"
+      },
+      "verdict": "FAIL (1/4 positive years, 36.7% EOD flats)"
+    },
+    {
+      "tag": "i4_asset_gold_adr020",
+      "ticker": "Gold",
+      "scaling": "0.20% / cap 4.2 USD (~0.20x ADR)",
+      "sl_cap_pct": 0.002,
+      "max_sl_points": 4.2,
+      "trades": 64,
+      "wins": 14,
+      "eod_flats": 18,
+      "eod_pct": 28.1,
+      "positive_years": 1,
+      "net_pnl_usd": -6465.25,
+      "by_year_pnl_usd": {
+        "2020": -523.82,
+        "2021": -4848.48,
+        "2022": -3419.53,
+        "2023": 2326.58
+      },
+      "record_ids": {
+        "2020": "cakm0on3fvvy3bfxqvw2d3r3",
+        "2021": "xgg2dkpu8aq9wadfxdnt82ol",
+        "2022": "r17s5ssuqwlp3cxw2l080emj",
+        "2023": "l1akkp6yd2vl7h2qz72oeu4o"
+      },
+      "verdict": "FAIL (1/4 positive years, -$6,465 USD)"
+    },
+    {
+      "tag": "i4_asset_eurusd_pct030",
+      "ticker": "EURUSD",
+      "scaling": "0.30% / cap 33 pips (price-proportional)",
+      "sl_cap_pct": 0.003,
+      "max_sl_points": 0.0033,
+      "trades": 423,
+      "wins": 154,
+      "eod_flats": 192,
+      "eod_pct": 45.4,
+      "positive_years": 2,
+      "net_pnl_usd": -991.92,
+      "by_year_pnl_usd": {
+        "2020": 2353.0,
+        "2021": -2918.2,
+        "2022": -4661.98,
+        "2023": 4235.26
+      },
+      "record_ids": {
+        "2020": "ajx3ahfhxnkld3kb2aacoemr",
+        "2021": "xo06bbfeh62f1r84i7nd1ojf",
+        "2022": "rbc3b53ahi0f4toze99iaj7v",
+        "2023": "ivoqbpztvavf6a24ne1l2k8p"
+      },
+      "verdict": "FAIL (2/4 positive years, 45.4% EOD flats)"
+    },
+    {
+      "tag": "i4_asset_eurusd_adr020",
+      "ticker": "EURUSD",
+      "scaling": "0.13% / cap 14 pips (~0.20x ADR)",
+      "sl_cap_pct": 0.0013,
+      "max_sl_points": 0.0014,
+      "trades": 124,
+      "wins": 35,
+      "eod_flats": 45,
+      "eod_pct": 36.3,
+      "positive_years": 2,
+      "net_pnl_usd": -8575.69,
+      "by_year_pnl_usd": {
+        "2020": -7554.73,
+        "2021": 1122.03,
+        "2022": 299.16,
+        "2023": -2442.15
+      },
+      "record_ids": {
+        "2020": "ltzgpk5dwjwb3o98rdn22sfr",
+        "2021": "xaxzrtofuhyhcbyvq6qk5f8t",
+        "2022": "afp0g23i0gg7xaojc6mzhd92",
+        "2023": "dv30lk09ne9wvk6aa5bmqxzl"
+      },
+      "verdict": "FAIL (2/4 positive years, -$8,576 USD)"
+    }
+  ],
+  "nas100_5yr_multi_broker": {
+    "icmarkets": {
+      "is": {
+        "trades": 159,
+        "wr_raw": 0.2893,
+        "wr_1x": 0.283,
+        "pf_raw": 2.0294,
+        "pf_1x": 1.8234,
+        "pf_2x": 1.4751,
+        "net_usd_raw": 35923.48,
+        "net_usd_1x": 31568.63,
+        "net_usd_2x": 21828.46,
+        "total_r_raw": 72.041,
+        "total_r_1x": 63.309,
+        "exp_r_1x": 0.3982,
+        "sharpe_raw": 1.377,
+        "sharpe_1x": 1.211,
+        "max_dd_raw_pct": 4.368,
+        "max_dd_1x_pct": 4.812,
+        "dsr_raw": 0.7088,
+        "dsr_1x": 0.5484
+      },
+      "wf": {
+        "trades": 38,
+        "wr_raw": 0.2368,
+        "wr_1x": 0.2105,
+        "pf_raw": 1.5344,
+        "pf_1x": 1.3909,
+        "pf_2x": 1.1554,
+        "net_usd_raw": 4605.77,
+        "net_usd_1x": 3675.02,
+        "net_usd_2x": 1715.64,
+        "total_r_raw": 9.252,
+        "total_r_1x": 7.386,
+        "exp_r_1x": 0.1944,
+        "sharpe_raw": 0.84,
+        "sharpe_1x": 0.67,
+        "max_dd_raw_pct": 2.9,
+        "max_dd_1x_pct": 3.111,
+        "dsr_raw": 0.0453,
+        "dsr_1x": 0.0332
+      },
+      "full_5y": {
+        "trades": 197,
+        "wr_raw": 0.2792,
+        "wr_1x": 0.269,
+        "pf_raw": 1.9314,
+        "pf_1x": 1.7382,
+        "pf_2x": 1.4132,
+        "net_usd_raw": 40529.25,
+        "net_usd_1x": 35243.65,
+        "net_usd_2x": 23544.1,
+        "total_r_raw": 81.293,
+        "total_r_1x": 70.695,
+        "exp_r_1x": 0.3589,
+        "sharpe_raw": 1.281,
+        "sharpe_1x": 1.115,
+        "max_dd_raw_pct": 4.368,
+        "max_dd_1x_pct": 4.812,
+        "dsr_raw": 0.7512,
+        "dsr_1x": 0.5812
+      },
+      "by_year": {
+        "2020": {
+          "trades": 29,
+          "wr_raw": 0.1724,
+          "wr_1x": 0.1724,
+          "pf_raw": 1.2241,
+          "pf_1x": 1.0462,
+          "pf_2x": 0.7748,
+          "net_usd_raw": 1373.3,
+          "net_usd_1x": 326.8,
+          "net_usd_2x": -2070.96,
+          "total_r_raw": 2.77,
+          "total_r_1x": 0.673,
+          "exp_r_1x": 0.0232,
+          "sharpe_raw": 0.339,
+          "sharpe_1x": 0.08,
+          "max_dd_raw_pct": 3.024,
+          "max_dd_1x_pct": 3.377,
+          "dsr_raw": 0.0161,
+          "dsr_1x": 0.0104
+        },
+        "2021": {
+          "trades": 58,
+          "wr_raw": 0.3103,
+          "wr_1x": 0.3103,
+          "pf_raw": 2.0177,
+          "pf_1x": 1.8307,
+          "pf_2x": 1.509,
+          "net_usd_raw": 13523.11,
+          "net_usd_1x": 11998.61,
+          "net_usd_2x": 8624.08,
+          "total_r_raw": 27.116,
+          "total_r_1x": 24.058,
+          "exp_r_1x": 0.4148,
+          "sharpe_raw": 1.692,
+          "sharpe_1x": 1.503,
+          "max_dd_raw_pct": 4.425,
+          "max_dd_1x_pct": 4.827,
+          "dsr_raw": 0.2105,
+          "dsr_1x": 0.1561
+        },
+        "2022": {
+          "trades": 14,
+          "wr_raw": 0.1429,
+          "wr_1x": 0.1429,
+          "pf_raw": 1.259,
+          "pf_1x": 1.1642,
+          "pf_2x": 0.9902,
+          "net_usd_raw": 1060.92,
+          "net_usd_1x": 723.62,
+          "net_usd_2x": -50.03,
+          "total_r_raw": 2.128,
+          "total_r_1x": 1.451,
+          "exp_r_1x": 0.1036,
+          "sharpe_raw": 0.265,
+          "sharpe_1x": 0.18,
+          "max_dd_raw_pct": 2.972,
+          "max_dd_1x_pct": 3.139,
+          "dsr_raw": 0.0117,
+          "dsr_1x": 0.0109
+        },
+        "2023": {
+          "trades": 58,
+          "wr_raw": 0.3621,
+          "wr_1x": 0.3448,
+          "pf_raw": 2.7536,
+          "pf_1x": 2.4911,
+          "pf_2x": 2.0432,
+          "net_usd_raw": 19966.15,
+          "net_usd_1x": 18519.6,
+          "net_usd_2x": 15325.36,
+          "total_r_raw": 40.027,
+          "total_r_1x": 37.126,
+          "exp_r_1x": 0.6401,
+          "sharpe_raw": 2.335,
+          "sharpe_1x": 2.175,
+          "max_dd_raw_pct": 2.838,
+          "max_dd_1x_pct": 3.092,
+          "dsr_raw": 0.5022,
+          "dsr_1x": 0.4162
+        },
+        "2024": {
+          "trades": 38,
+          "wr_raw": 0.2368,
+          "wr_1x": 0.2105,
+          "pf_raw": 1.5344,
+          "pf_1x": 1.3909,
+          "pf_2x": 1.1554,
+          "net_usd_raw": 4605.77,
+          "net_usd_1x": 3675.02,
+          "net_usd_2x": 1715.64,
+          "total_r_raw": 9.252,
+          "total_r_1x": 7.386,
+          "exp_r_1x": 0.1944,
+          "sharpe_raw": 0.84,
+          "sharpe_1x": 0.67,
+          "max_dd_raw_pct": 2.9,
+          "max_dd_1x_pct": 3.111,
+          "dsr_raw": 0.0453,
+          "dsr_1x": 0.0332
+        }
+      },
+      "gates_5y_1x": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.74",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.74, A+ E[R]=0.359 (n=197), IS+WF trades=197"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "DIAGNOSTIC",
+          "actual": "0.581",
+          "threshold": "DSR >= 0.95",
+          "detail": "Diagnostic only on IS/StrategyTune"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "100.0%",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 73.4% / Blowup 10.6% / Funded 10.7%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.75%, 60d=1.5%, med_days=246"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "PASS",
+          "actual": "1.41",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.41"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=3.0% (197 vs 191), IC 1x PF=1.738 (raw 1.931), Pep 1x PF=1.609 (raw 1.781)"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "ATTRIBUTION",
+          "actual": "52.5%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "Attribution only on single-year WF / StrategyTune"
+        }
+      }
+    },
+    "pepperstone": {
+      "is": {
+        "trades": 157,
+        "wr_raw": 0.2803,
+        "wr_1x": 0.2803,
+        "pf_raw": 1.9431,
+        "pf_1x": 1.7533,
+        "pf_2x": 1.4294,
+        "net_usd_raw": 34047.95,
+        "net_usd_1x": 29748.4,
+        "net_usd_2x": 20153.79,
+        "total_r_raw": 68.214,
+        "total_r_1x": 59.594,
+        "exp_r_1x": 0.3796,
+        "sharpe_raw": 1.318,
+        "sharpe_1x": 1.153,
+        "max_dd_raw_pct": 4.872,
+        "max_dd_1x_pct": 5.343,
+        "dsr_raw": 0.6529,
+        "dsr_1x": 0.4913
+      },
+      "wf": {
+        "trades": 34,
+        "wr_raw": 0.1765,
+        "wr_1x": 0.1471,
+        "pf_raw": 1.0526,
+        "pf_1x": 0.9563,
+        "pf_2x": 0.796,
+        "net_usd_raw": 423.29,
+        "net_usd_1x": -383.46,
+        "net_usd_2x": -2100.14,
+        "total_r_raw": 0.857,
+        "total_r_1x": -0.761,
+        "exp_r_1x": -0.0224,
+        "sharpe_raw": 0.091,
+        "sharpe_1x": -0.082,
+        "max_dd_raw_pct": 4.498,
+        "max_dd_1x_pct": 4.848,
+        "dsr_raw": 0.0105,
+        "dsr_1x": 0.0079
+      },
+      "full_5y": {
+        "trades": 191,
+        "wr_raw": 0.2618,
+        "wr_1x": 0.2565,
+        "pf_raw": 1.7809,
+        "pf_1x": 1.6085,
+        "pf_2x": 1.3154,
+        "net_usd_raw": 34471.24,
+        "net_usd_1x": 29364.94,
+        "net_usd_2x": 18053.65,
+        "total_r_raw": 69.071,
+        "total_r_1x": 58.833,
+        "exp_r_1x": 0.308,
+        "sharpe_raw": 1.123,
+        "sharpe_1x": 0.957,
+        "max_dd_raw_pct": 4.872,
+        "max_dd_1x_pct": 5.343,
+        "dsr_raw": 0.5901,
+        "dsr_1x": 0.4136
+      },
+      "by_year": {
+        "2020": {
+          "trades": 30,
+          "wr_raw": 0.2,
+          "wr_1x": 0.2,
+          "pf_raw": 1.5267,
+          "pf_1x": 1.3,
+          "pf_2x": 0.9603,
+          "net_usd_raw": 3133.92,
+          "net_usd_1x": 2067.52,
+          "net_usd_2x": -357.38,
+          "total_r_raw": 6.287,
+          "total_r_1x": 4.151,
+          "exp_r_1x": 0.1384,
+          "sharpe_raw": 0.716,
+          "sharpe_1x": 0.469,
+          "max_dd_raw_pct": 3.538,
+          "max_dd_1x_pct": 3.92,
+          "dsr_raw": 0.0328,
+          "dsr_1x": 0.0214
+        },
+        "2021": {
+          "trades": 59,
+          "wr_raw": 0.2712,
+          "wr_1x": 0.2712,
+          "pf_raw": 1.6285,
+          "pf_1x": 1.4884,
+          "pf_2x": 1.2429,
+          "net_usd_raw": 9402.0,
+          "net_usd_1x": 7886.45,
+          "net_usd_2x": 4543.36,
+          "total_r_raw": 18.827,
+          "total_r_1x": 15.787,
+          "exp_r_1x": 0.2676,
+          "sharpe_raw": 1.203,
+          "sharpe_1x": 1.01,
+          "max_dd_raw_pct": 5.021,
+          "max_dd_1x_pct": 5.451,
+          "dsr_raw": 0.0874,
+          "dsr_1x": 0.062
+        },
+        "2022": {
+          "trades": 12,
+          "wr_raw": 0.1667,
+          "wr_1x": 0.1667,
+          "pf_raw": 1.6158,
+          "pf_1x": 1.4829,
+          "pf_2x": 1.2431,
+          "net_usd_raw": 1925.16,
+          "net_usd_1x": 1636.31,
+          "net_usd_2x": 969.56,
+          "total_r_raw": 3.84,
+          "total_r_1x": 3.26,
+          "exp_r_1x": 0.2717,
+          "sharpe_raw": 0.495,
+          "sharpe_1x": 0.42,
+          "max_dd_raw_pct": 1.973,
+          "max_dd_1x_pct": 2.091,
+          "dsr_raw": 0.0144,
+          "dsr_1x": 0.0136
+        },
+        "2023": {
+          "trades": 56,
+          "wr_raw": 0.3571,
+          "wr_1x": 0.3571,
+          "pf_raw": 2.6235,
+          "pf_1x": 2.3904,
+          "pf_2x": 1.9841,
+          "net_usd_raw": 19586.87,
+          "net_usd_1x": 18158.12,
+          "net_usd_2x": 14998.24,
+          "total_r_raw": 39.26,
+          "total_r_1x": 36.396,
+          "exp_r_1x": 0.6499,
+          "sharpe_raw": 2.326,
+          "sharpe_1x": 2.166,
+          "max_dd_raw_pct": 2.935,
+          "max_dd_1x_pct": 3.2,
+          "dsr_raw": 0.4973,
+          "dsr_1x": 0.4149
+        },
+        "2024": {
+          "trades": 34,
+          "wr_raw": 0.1765,
+          "wr_1x": 0.1471,
+          "pf_raw": 1.0526,
+          "pf_1x": 0.9563,
+          "pf_2x": 0.796,
+          "net_usd_raw": 423.29,
+          "net_usd_1x": -383.46,
+          "net_usd_2x": -2100.14,
+          "total_r_raw": 0.857,
+          "total_r_1x": -0.761,
+          "exp_r_1x": -0.0224,
+          "sharpe_raw": 0.091,
+          "sharpe_1x": -0.082,
+          "max_dd_raw_pct": 4.498,
+          "max_dd_1x_pct": 4.848,
+          "dsr_raw": 0.0105,
+          "dsr_1x": 0.0079
+        }
+      },
+      "gates_5y_1x": {
+        "G1": {
+          "name": "Expectancy & PF",
+          "status": "PASS",
+          "actual": "1.61",
+          "threshold": "PF >= 1.30, A+ E[R] > 0, IS+WF >= 100",
+          "detail": "PF=1.61, A+ E[R]=0.308 (n=191), IS+WF trades=191"
+        },
+        "G2": {
+          "name": "Deflated Sharpe",
+          "status": "DIAGNOSTIC",
+          "actual": "0.414",
+          "threshold": "DSR >= 0.95",
+          "detail": "Diagnostic only on IS/StrategyTune"
+        },
+        "G3": {
+          "name": "Parameter Plateau",
+          "status": "N/A",
+          "actual": "100.0%",
+          "threshold": ">= 75% cells PF >= 1.20",
+          "detail": "Evaluated on IS only"
+        },
+        "G4": {
+          "name": "Prop Monte Carlo",
+          "status": "FAIL",
+          "actual": "Pass 64.3% / Blowup 14.8% / Funded 12.8%",
+          "threshold": "Pass >= 85%, Blowup <= 15%, Funded < 15%",
+          "detail": "Best risk=0.75%, 60d=0.9%, med_days=260"
+        },
+        "G5": {
+          "name": "Cost Stress (2x)",
+          "status": "PASS",
+          "actual": "1.32",
+          "threshold": "2x Stress PF >= 1.15",
+          "detail": "stress2x_pf=1.32"
+        },
+        "G6": {
+          "name": "Broker Parity",
+          "status": "PASS",
+          "actual": "Match",
+          "threshold": "+/-10% trades, both PF >= 1.30",
+          "detail": "5Y trade_diff=3.0% (197 vs 191), IC 1x PF=1.738 (raw 1.931), Pep 1x PF=1.609 (raw 1.781)"
+        },
+        "G7": {
+          "name": "Regime Stability",
+          "status": "ATTRIBUTION",
+          "actual": "61.9%",
+          "threshold": "Multi-year max year <= 60% net R",
+          "detail": "Attribution only on single-year WF / StrategyTune"
+        }
+      }
+    },
+    "broker_parity_5y": {
+      "trade_diff_pct": 3.05,
+      "trade_count_diff_pct": 3.05,
+      "ic_trades": 197,
+      "pep_trades": 191,
+      "ic_pf_raw": 1.9314,
+      "pep_pf_raw": 1.7809,
+      "ic_pf": 1.7382,
+      "pep_pf": 1.6085,
+      "passes_g6": true,
+      "detail": "5Y trade_diff=3.0% (197 vs 191), IC 1x PF=1.738 (raw 1.931), Pep 1x PF=1.609 (raw 1.781)"
+    },
+    "bar_vs_ic_5y": {
+      "py_trades": 193,
+      "st_trades": 197,
+      "matched": 190,
+      "mean_delta_r_st_minus_py": -0.05181914037702196,
+      "outcome_pairs": {
+        "PY:BE_STOP->ST:BE_STOP": 43,
+        "PY:BE_STOP->ST:FULL_SL": 1,
+        "PY:EOD->ST:EOD": 22,
+        "PY:FULL_SL->ST:BE_STOP": 5,
+        "PY:FULL_SL->ST:FULL_SL": 78,
+        "PY:FULL_SL->ST:TP": 1,
+        "PY:TP->ST:BE_STOP": 4,
+        "PY:TP->ST:TP": 36
+      }
+    },
+    "ic_vs_pep_5y": {
+      "py_trades": 197,
+      "st_trades": 191,
+      "matched": 175,
+      "mean_delta_r_st_minus_py": 0.0243366134739021,
+      "outcome_pairs": {
+        "PY:BE_STOP->ST:BE_STOP": 47,
+        "PY:BE_STOP->ST:FULL_SL": 1,
+        "PY:BE_STOP->ST:TP": 3,
+        "PY:EOD->ST:BE_STOP": 1,
+        "PY:EOD->ST:EOD": 18,
+        "PY:EOD->ST:FULL_SL": 1,
+        "PY:EOD->ST:TP": 1,
+        "PY:FULL_SL->ST:BE_STOP": 1,
+        "PY:FULL_SL->ST:FULL_SL": 70,
+        "PY:TP->ST:FULL_SL": 1,
+        "PY:TP->ST:TP": 31
+      }
+    }
+  },
+  "prop_mc_sweeps": {
+    "icmarkets_5y_1x": {
+      "500d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.4512,
+          "p2_pass": 0.1766,
+          "combined_pass": 0.0797,
+          "blowup": 0.0002,
+          "pass_60d": 0.0,
+          "median_days": 426.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.52,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.8165,
+          "p2_pass": 0.6654,
+          "combined_pass": 0.5433,
+          "blowup": 0.0246,
+          "pass_60d": 0.0004,
+          "median_days": 323.0,
+          "funded_blow": 0.0152,
+          "funded_med_ret_pct": 3.16,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.8692,
+          "p2_pass": 0.7904,
+          "combined_pass": 0.687,
+          "blowup": 0.0695,
+          "pass_60d": 0.0063,
+          "median_days": 277.0,
+          "funded_blow": 0.0651,
+          "funded_med_ret_pct": 4.03,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.8872,
+          "p2_pass": 0.8277,
+          "combined_pass": 0.7343,
+          "blowup": 0.1059,
+          "pass_60d": 0.015,
+          "median_days": 246.0,
+          "funded_blow": 0.1066,
+          "funded_med_ret_pct": 4.54,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.8591,
+          "p2_pass": 0.8645,
+          "combined_pass": 0.7427,
+          "blowup": 0.2102,
+          "pass_60d": 0.0469,
+          "median_days": 183.0,
+          "funded_blow": 0.2286,
+          "funded_med_ret_pct": 5.65,
+          "passes_g4": false
+        }
+      ],
+      "1000d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.8706,
+          "p2_pass": 0.6415,
+          "combined_pass": 0.5585,
+          "blowup": 0.0007,
+          "pass_60d": 0.0,
+          "median_days": 721.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.59,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.9622,
+          "p2_pass": 0.928,
+          "combined_pass": 0.8929,
+          "blowup": 0.0375,
+          "pass_60d": 0.0004,
+          "median_days": 433.0,
+          "funded_blow": 0.0153,
+          "funded_med_ret_pct": 3.06,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.9464,
+          "p2_pass": 0.9424,
+          "combined_pass": 0.8919,
+          "blowup": 0.0886,
+          "pass_60d": 0.0063,
+          "median_days": 329.0,
+          "funded_blow": 0.0601,
+          "funded_med_ret_pct": 4.12,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.9299,
+          "p2_pass": 0.935,
+          "combined_pass": 0.8695,
+          "blowup": 0.122,
+          "pass_60d": 0.015,
+          "median_days": 277.0,
+          "funded_blow": 0.1089,
+          "funded_med_ret_pct": 4.62,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.8713,
+          "p2_pass": 0.8954,
+          "combined_pass": 0.7802,
+          "blowup": 0.2195,
+          "pass_60d": 0.0469,
+          "median_days": 191.0,
+          "funded_blow": 0.2303,
+          "funded_med_ret_pct": 5.62,
+          "passes_g4": false
+        }
+      ]
+    },
+    "icmarkets_5y_raw": {
+      "500d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.5295,
+          "p2_pass": 0.2327,
+          "combined_pass": 0.1232,
+          "blowup": 0.0,
+          "pass_60d": 0.0,
+          "median_days": 426.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.82,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.8696,
+          "p2_pass": 0.7271,
+          "combined_pass": 0.6323,
+          "blowup": 0.0122,
+          "pass_60d": 0.0011,
+          "median_days": 317.0,
+          "funded_blow": 0.0099,
+          "funded_med_ret_pct": 3.61,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.9156,
+          "p2_pass": 0.836,
+          "combined_pass": 0.7654,
+          "blowup": 0.0405,
+          "pass_60d": 0.0088,
+          "median_days": 266.0,
+          "funded_blow": 0.0408,
+          "funded_med_ret_pct": 4.71,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.9256,
+          "p2_pass": 0.8702,
+          "combined_pass": 0.8055,
+          "blowup": 0.0683,
+          "pass_60d": 0.0145,
+          "median_days": 238.0,
+          "funded_blow": 0.0816,
+          "funded_med_ret_pct": 5.5,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.9026,
+          "p2_pass": 0.8951,
+          "combined_pass": 0.8079,
+          "blowup": 0.1518,
+          "pass_60d": 0.0515,
+          "median_days": 178.0,
+          "funded_blow": 0.1833,
+          "funded_med_ret_pct": 6.98,
+          "passes_g4": false
+        }
+      ],
+      "1000d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.9302,
+          "p2_pass": 0.7326,
+          "combined_pass": 0.6815,
+          "blowup": 0.0001,
+          "pass_60d": 0.0,
+          "median_days": 703.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.81,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.9827,
+          "p2_pass": 0.962,
+          "combined_pass": 0.9454,
+          "blowup": 0.0186,
+          "pass_60d": 0.0011,
+          "median_days": 400.0,
+          "funded_blow": 0.0093,
+          "funded_med_ret_pct": 3.63,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.9711,
+          "p2_pass": 0.965,
+          "combined_pass": 0.9371,
+          "blowup": 0.0517,
+          "pass_60d": 0.0088,
+          "median_days": 305.0,
+          "funded_blow": 0.0367,
+          "funded_med_ret_pct": 4.81,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.9587,
+          "p2_pass": 0.9575,
+          "combined_pass": 0.918,
+          "blowup": 0.0779,
+          "pass_60d": 0.0145,
+          "median_days": 261.0,
+          "funded_blow": 0.0763,
+          "funded_med_ret_pct": 5.44,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.9129,
+          "p2_pass": 0.9229,
+          "combined_pass": 0.8425,
+          "blowup": 0.1571,
+          "pass_60d": 0.0515,
+          "median_days": 184.0,
+          "funded_blow": 0.1916,
+          "funded_med_ret_pct": 6.94,
+          "passes_g4": false
+        }
+      ]
+    },
+    "pepperstone_5y_1x": {
+      "500d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.3436,
+          "p2_pass": 0.1458,
+          "combined_pass": 0.0501,
+          "blowup": 0.0001,
+          "pass_60d": 0.0,
+          "median_days": 429.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.28,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.741,
+          "p2_pass": 0.5918,
+          "combined_pass": 0.4385,
+          "blowup": 0.0346,
+          "pass_60d": 0.0011,
+          "median_days": 335.0,
+          "funded_blow": 0.0167,
+          "funded_med_ret_pct": 2.74,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.8135,
+          "p2_pass": 0.7212,
+          "combined_pass": 0.5867,
+          "blowup": 0.0949,
+          "pass_60d": 0.0045,
+          "median_days": 288.0,
+          "funded_blow": 0.0679,
+          "funded_med_ret_pct": 3.3,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.8299,
+          "p2_pass": 0.7749,
+          "combined_pass": 0.6431,
+          "blowup": 0.1485,
+          "pass_60d": 0.0093,
+          "median_days": 260.0,
+          "funded_blow": 0.1284,
+          "funded_med_ret_pct": 3.7,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.8174,
+          "p2_pass": 0.8158,
+          "combined_pass": 0.6668,
+          "blowup": 0.2666,
+          "pass_60d": 0.0393,
+          "median_days": 194.0,
+          "funded_blow": 0.2562,
+          "funded_med_ret_pct": 4.56,
+          "passes_g4": false
+        }
+      ],
+      "1000d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.7794,
+          "p2_pass": 0.5386,
+          "combined_pass": 0.4198,
+          "blowup": 0.0015,
+          "pass_60d": 0.0,
+          "median_days": 747.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 1.29,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.9326,
+          "p2_pass": 0.8826,
+          "combined_pass": 0.8231,
+          "blowup": 0.0603,
+          "pass_60d": 0.0011,
+          "median_days": 477.0,
+          "funded_blow": 0.0166,
+          "funded_med_ret_pct": 2.49,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.9189,
+          "p2_pass": 0.9001,
+          "combined_pass": 0.8271,
+          "blowup": 0.1316,
+          "pass_60d": 0.0045,
+          "median_days": 361.0,
+          "funded_blow": 0.0722,
+          "funded_med_ret_pct": 3.48,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.8955,
+          "p2_pass": 0.8967,
+          "combined_pass": 0.803,
+          "blowup": 0.1821,
+          "pass_60d": 0.0093,
+          "median_days": 307.0,
+          "funded_blow": 0.1257,
+          "funded_med_ret_pct": 3.77,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.8361,
+          "p2_pass": 0.8586,
+          "combined_pass": 0.7179,
+          "blowup": 0.2811,
+          "pass_60d": 0.0393,
+          "median_days": 207.0,
+          "funded_blow": 0.2572,
+          "funded_med_ret_pct": 4.75,
+          "passes_g4": false
+        }
+      ]
+    },
+    "python_5y_1x": {
+      "500d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.6215,
+          "p2_pass": 0.2954,
+          "combined_pass": 0.1836,
+          "blowup": 0.0001,
+          "pass_60d": 0.0,
+          "median_days": 415.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 2.07,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.9072,
+          "p2_pass": 0.7804,
+          "combined_pass": 0.708,
+          "blowup": 0.0199,
+          "pass_60d": 0.0026,
+          "median_days": 297.0,
+          "funded_blow": 0.0283,
+          "funded_med_ret_pct": 4.16,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.8222,
+          "p2_pass": 0.8189,
+          "combined_pass": 0.6733,
+          "blowup": 0.2393,
+          "pass_60d": 0.0107,
+          "median_days": 235.0,
+          "funded_blow": 0.1738,
+          "funded_med_ret_pct": 4.74,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.7464,
+          "p2_pass": 0.7953,
+          "combined_pass": 0.5936,
+          "blowup": 0.374,
+          "pass_60d": 0.0221,
+          "median_days": 192.0,
+          "funded_blow": 0.2824,
+          "funded_med_ret_pct": 4.81,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.6679,
+          "p2_pass": 0.744,
+          "combined_pass": 0.4969,
+          "blowup": 0.4975,
+          "pass_60d": 0.0663,
+          "median_days": 130.0,
+          "funded_blow": 0.4945,
+          "funded_med_ret_pct": 3.8,
+          "passes_g4": false
+        }
+      ],
+      "1000d": [
+        {
+          "risk_pct": 0.25,
+          "p1_pass": 0.9563,
+          "p2_pass": 0.8184,
+          "combined_pass": 0.7826,
+          "blowup": 0.0008,
+          "pass_60d": 0.0,
+          "median_days": 650.0,
+          "funded_blow": 0.0,
+          "funded_med_ret_pct": 2.06,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.5,
+          "p1_pass": 0.9827,
+          "p2_pass": 0.973,
+          "combined_pass": 0.9562,
+          "blowup": 0.0267,
+          "pass_60d": 0.0026,
+          "median_days": 356.0,
+          "funded_blow": 0.0269,
+          "funded_med_ret_pct": 4.04,
+          "passes_g4": true
+        },
+        {
+          "risk_pct": 0.65,
+          "p1_pass": 0.8453,
+          "p2_pass": 0.8797,
+          "combined_pass": 0.7436,
+          "blowup": 0.2538,
+          "pass_60d": 0.0107,
+          "median_days": 250.0,
+          "funded_blow": 0.172,
+          "funded_med_ret_pct": 4.81,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 0.75,
+          "p1_pass": 0.7544,
+          "p2_pass": 0.8196,
+          "combined_pass": 0.6183,
+          "blowup": 0.3816,
+          "pass_60d": 0.0221,
+          "median_days": 198.0,
+          "funded_blow": 0.2891,
+          "funded_med_ret_pct": 4.72,
+          "passes_g4": false
+        },
+        {
+          "risk_pct": 1.0,
+          "p1_pass": 0.669,
+          "p2_pass": 0.7483,
+          "combined_pass": 0.5006,
+          "blowup": 0.4994,
+          "pass_60d": 0.0663,
+          "median_days": 131.0,
+          "funded_blow": 0.4913,
+          "funded_med_ret_pct": 3.82,
+          "passes_g4": false
+        }
+      ]
+    }
+  },
+  "tearsheets": {
+    "icmarkets_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_4_nas100_ic_markets_5yr_real_ticks_2020_2024.html",
+    "icmarkets_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_4_nas100_ic_markets_5yr_real_ticks_2020_2024.md",
+    "pepperstone_html": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_4_nas100_pepperstone_5yr_real_ticks_2020_2024.html",
+    "pepperstone_md": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\iteration_4_nas100_pepperstone_5yr_real_ticks_2020_2024.md"
+  }
+}
