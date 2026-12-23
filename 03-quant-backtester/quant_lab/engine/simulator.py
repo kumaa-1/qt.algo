@@ -1,6 +1,7 @@
 """Strictly causal event-driven bar simulator with pessimistic SL-first resolution."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,7 +10,11 @@ import pandas as pd
 from quant_lab.config import CostConfig, StrategyConfig
 from quant_lab.engine.cost_model import CostModel, ExitKind
 from quant_lab.engine.data_loader import normalize_bars_df
-from quant_lab.engine.macro_calendar import should_macro_flatten
+from quant_lab.engine.macro_calendar import (
+    VALID_MACRO_BLACKOUT_MODES,
+    MacroBlackoutMode,
+    should_macro_flatten,
+)
 from quant_lab.engine.sessions import (
     civil_from_days,
     get_us_eastern_offset,
@@ -23,12 +28,18 @@ from quant_lab.strategies.base import (
     SignalEvent,
     SignalSessionBlock,
     SkippedEvent,
+    StrategyProtocol,
     TradeRecord,
 )
 from quant_lab.strategies.ny_amdx import NyAmdxStrategy
 
 
-def _bar_clock(ts_ms: int, *, early_close_eod: bool = True) -> tuple[int, int, int, str, bool]:
+def _bar_clock(
+    ts_ms: int,
+    *,
+    early_close_eod: bool = True,
+    normal_flat_min: int = 960,
+) -> tuple[int, int, int, str, bool]:
     """Return (qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat) matching sessions.py."""
     ts_sec = ts_ms // 1000
     offset = get_us_eastern_offset(ts_sec)
@@ -41,7 +52,12 @@ def _bar_clock(ts_ms: int, *, early_close_eod: bool = True) -> tuple[int, int, i
     ny_date = f"{y:04d}-{m:02d}-{d:02d}"
     qt_day_id = (ny_sec + 21600) // 86400
     ny_min_of_day = ny_hour * 60 + ny_minute
-    is_eod_flat = is_eod_flat_time(ny_date, ny_min_of_day, early_close_eod=early_close_eod)
+    is_eod_flat = is_eod_flat_time(
+        ny_date,
+        ny_min_of_day,
+        early_close_eod=early_close_eod,
+        normal_flat_min=normal_flat_min,
+    )
     return qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat
 
 
@@ -57,7 +73,7 @@ class _OpenPosition:
     entry_price: float
     initial_sl: float
     current_sl: float
-    tp_price: float
+    tp_price: float | None
     sl_points: float
     target_rr: float
     risk_usd: float
@@ -95,6 +111,13 @@ class BacktestSimulator:
         strategy_cfg: StrategyConfig,
         cost_cfg: CostConfig,
         starting_balance: float = 100_000.0,
+        strategy_factory: Callable[[], StrategyProtocol] | None = None,
+        eod_flat_min_ny: int = 960,
+        macro_blackout_mode: MacroBlackoutMode | None = None,
+        management_mode: str | None = None,
+        base_risk_pct: float | None = None,
+        daily_loss_breaker_pct: float | None = None,
+        early_close_eod: bool | None = None,
     ) -> None:
         if starting_balance <= 0.0:
             raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
@@ -102,6 +125,31 @@ class BacktestSimulator:
         self.cost_cfg = cost_cfg
         self.starting_balance = float(starting_balance)
         self.cost_model = CostModel(cost_cfg)
+        self.strategy_factory = strategy_factory
+        self.eod_flat_min_ny = int(eod_flat_min_ny)
+        self.macro_blackout_mode: MacroBlackoutMode = (
+            macro_blackout_mode
+            if macro_blackout_mode is not None
+            else strategy_cfg.macro_blackout_mode
+        )
+        if self.macro_blackout_mode not in VALID_MACRO_BLACKOUT_MODES:
+            raise ValueError(f"Unsupported macro_blackout_mode: {self.macro_blackout_mode!r}")
+        self.management_mode = (
+            management_mode if management_mode is not None else strategy_cfg.management_mode
+        )
+        if self.management_mode not in {"set_and_forget", "be_1r", "be_1_5r", "partial_2r_be"}:
+            raise ValueError(f"Unsupported management_mode: {self.management_mode!r}")
+        self.base_risk_pct = (
+            float(base_risk_pct) if base_risk_pct is not None else strategy_cfg.base_risk_pct
+        )
+        self.daily_loss_breaker_pct = (
+            float(daily_loss_breaker_pct)
+            if daily_loss_breaker_pct is not None
+            else strategy_cfg.daily_loss_breaker_pct
+        )
+        self.early_close_eod = (
+            bool(early_close_eod) if early_close_eod is not None else strategy_cfg.early_close_eod
+        )
 
     def _close_leg(
         self,
@@ -216,15 +264,21 @@ class BacktestSimulator:
 
     def run(self, bars: pd.DataFrame) -> BacktestResult:
         """Run a strictly causal simulation over OHLCV bars."""
-        strategy = NyAmdxStrategy(self.strategy_cfg)
+        strategy: StrategyProtocol = (
+            self.strategy_factory()
+            if self.strategy_factory is not None
+            else NyAmdxStrategy(self.strategy_cfg)
+        )
+        strategy_stats_fn = getattr(strategy, "stats", None)
         normalized = normalize_bars_df(bars)
         trades: list[TradeRecord] = []
         skipped: list[SkippedEvent] = []
 
         if normalized.empty:
             daily_returns, equity_curve = self._build_daily_series(None, None, {})
+            strategy_stats = strategy_stats_fn() if callable(strategy_stats_fn) else {}
             stats: dict[str, int | float] = {
-                **strategy.stats(),
+                **strategy_stats,
                 "total_trades": 0,
                 "wins": 0,
                 "losses": 0,
@@ -243,13 +297,13 @@ class BacktestSimulator:
             )
 
         breaker_threshold = (
-            -(self.strategy_cfg.daily_loss_breaker_pct / 100.0) * self.starting_balance
-            if self.strategy_cfg.daily_loss_breaker_pct > 0.0
+            -(self.daily_loss_breaker_pct / 100.0) * self.starting_balance
+            if self.daily_loss_breaker_pct > 0.0
             else None
         )
         comm_rt = self.cost_model.commission_rt_pts()
         sl_exit_slip = self.cost_model.exit_slippage_pts("SL")
-        mgmt_mode = self.strategy_cfg.management_mode
+        mgmt_mode = self.management_mode
 
         day_realized_pnl: dict[int, float] = defaultdict(float)
         halted_days: set[int] = set()
@@ -283,11 +337,13 @@ class BacktestSimulator:
         for ts_ms, open_, high, low, close, volume in rows:
             bar = Bar(ts_ms=ts_ms, open=open_, high=high, low=low, close=close, volume=volume)
             qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(
-                ts_ms, early_close_eod=self.strategy_cfg.early_close_eod
+                ts_ms,
+                early_close_eod=self.early_close_eod,
+                normal_flat_min=self.eod_flat_min_ny,
             )
             ny_min_of_day = ny_hour * 60 + ny_minute
             macro_flat = should_macro_flatten(
-                self.strategy_cfg.macro_blackout_mode, ny_date, ny_min_of_day
+                self.macro_blackout_mode, ny_date, ny_min_of_day
             )
             spread = self.cost_model.spread_at(ny_hour, ny_minute)
 
@@ -323,17 +379,23 @@ class BacktestSimulator:
                         if pending_signal.side == "Long"
                         else pending_signal.sl_price - entry_price
                     )
-                    actual_tp_pts = (
-                        pending_signal.tp_price - entry_price
-                        if pending_signal.side == "Long"
-                        else entry_price - pending_signal.tp_price
-                    )
-                    if actual_sl_pts <= 0.0 or actual_tp_pts <= 0.0:
+                    if pending_signal.tp_price is not None:
+                        actual_tp_pts = (
+                            pending_signal.tp_price - entry_price
+                            if pending_signal.side == "Long"
+                            else entry_price - pending_signal.tp_price
+                        )
+                        tp_gap_invalid = actual_tp_pts <= 0.0
+                        target_rr = actual_tp_pts / actual_sl_pts if actual_sl_pts > 0.0 else 0.0
+                    else:
+                        tp_gap_invalid = False
+                        target_rr = 0.0
+                    if actual_sl_pts <= 0.0 or tp_gap_invalid:
                         pending_signal = None
                     else:
                         risk_usd = (
                             self.starting_balance
-                            * (self.strategy_cfg.base_risk_pct / 100.0)
+                            * (self.base_risk_pct / 100.0)
                             * pending_signal.risk_mult
                         )
                         units = risk_usd / actual_sl_pts
@@ -351,7 +413,7 @@ class BacktestSimulator:
                             current_sl=pending_signal.sl_price,
                             tp_price=pending_signal.tp_price,
                             sl_points=actual_sl_pts,
-                            target_rr=actual_tp_pts / actual_sl_pts,
+                            target_rr=target_rr,
                             risk_usd=risk_usd,
                             initial_units=units,
                             remaining_units=units,
@@ -379,12 +441,16 @@ class BacktestSimulator:
                         adverse = max(0.0, open_pos.entry_price - bar.low)
                         favorable = max(0.0, bar.high - open_pos.entry_price)
                         sl_hit = bar.low <= open_pos.current_sl
-                        tp_hit = bar.high >= open_pos.tp_price
+                        tp_hit = (
+                            open_pos.tp_price is not None and bar.high >= open_pos.tp_price
+                        )
                     else:
                         adverse = max(0.0, bar.high - open_pos.entry_price)
                         favorable = max(0.0, open_pos.entry_price - bar.low)
                         sl_hit = bar.high >= open_pos.current_sl
-                        tp_hit = bar.low <= open_pos.tp_price
+                        tp_hit = (
+                            open_pos.tp_price is not None and bar.low <= open_pos.tp_price
+                        )
 
                     if sl_hit:
                         if open_pos.side == "Long":
@@ -404,7 +470,7 @@ class BacktestSimulator:
                         )
                         record_close(self._finalize_trade(open_pos, bar.ts_ms, "SL"))
                         open_pos = None
-                    elif tp_hit:
+                    elif tp_hit and open_pos.tp_price is not None:
                         if adverse > open_pos.mae_pts:
                             open_pos.mae_pts = adverse
                         if favorable > open_pos.mfe_pts:
@@ -473,8 +539,9 @@ class BacktestSimulator:
         net_pnl = float(sum(t.pnl_usd for t in trades))
         final_equity = float(equity_curve.iloc[-1]) if not equity_curve.empty else self.starting_balance
 
+        strategy_stats = strategy_stats_fn() if callable(strategy_stats_fn) else {}
         stats = {
-            **strategy.stats(),
+            **strategy_stats,
             "total_trades": total_trades,
             "wins": wins,
             "losses": losses,

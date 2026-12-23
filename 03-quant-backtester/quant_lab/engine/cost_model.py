@@ -27,6 +27,8 @@ class CostModel:
 
     def _base_spread_at(self, ny_hour: int, ny_minute: int) -> float:
         ny_min = ny_hour * 60 + ny_minute
+        if 0 <= ny_min < 360 and self.cfg.spread_london is not None:  # 00:00 <= NY < 06:00
+            return self.cfg.spread_london
         if 565 <= ny_min < 585:  # 09:25 <= NY < 09:45
             return self.cfg.spread_ny_open
         if 450 <= ny_min < 720:  # 07:30 <= NY < 12:00

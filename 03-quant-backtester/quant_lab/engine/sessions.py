@@ -210,9 +210,10 @@ def is_eod_flat_time(
     ny_min_of_day: int,
     *,
     early_close_eod: bool = True,
+    normal_flat_min: int = 960,
 ) -> bool:
     """Return True when live/sim positions must flatten ahead of market close."""
-    if 960 <= ny_min_of_day < 1080:
+    if normal_flat_min <= ny_min_of_day < 1080:
         return True
     if early_close_eod and ny_date in US_EARLY_CLOSE_DATES and 765 <= ny_min_of_day < 1080:
         return True

@@ -65,6 +65,99 @@ class CostConfig:
     commission_rt_pts: float = 0.5
     slippage_per_side_pts: float = 0.5
     stress_multiplier: float = 1.0
+    spread_london: float | None = None
+
+
+def cost_config_for_symbol(
+    symbol: Literal["NAS100", "SP500"],
+    *,
+    stress_multiplier: float = 1.0,
+) -> CostConfig:
+    """Return canonical transaction-cost presets for supported equity index CFDs."""
+    if symbol == "NAS100":
+        return CostConfig(
+            spread_ny_am=1.5,
+            spread_ny_open=2.5,
+            spread_ny_pm=1.2,
+            commission_rt_pts=0.5,
+            slippage_per_side_pts=0.5,
+            stress_multiplier=stress_multiplier,
+            spread_london=1.5,
+        )
+    if symbol == "SP500":
+        return CostConfig(
+            spread_ny_am=0.5,
+            spread_ny_open=0.8,
+            spread_ny_pm=0.4,
+            commission_rt_pts=0.15,
+            slippage_per_side_pts=0.15,
+            stress_multiplier=stress_multiplier,
+            spread_london=0.5,
+        )
+    raise ValueError(f"Unsupported symbol: {symbol!r}")
+
+
+@dataclass(frozen=True)
+class QtQ1xConfig:
+    """Configuration for the QT-Q1X opening-range breakout sleeve."""
+
+    box_bars: int = 2
+    min_box_atr: float = 0.06
+    max_box_atr: float = 0.35
+    tdo_filter: str = "none"
+    sl_anchor: str = "box_opposite"
+    sl_buffer_atr: float = 0.005
+    min_sl_atr: float = 0.03
+    max_sl_atr: float = 0.30
+    exit_mode: str = "rr_2_0"
+    management_mode: str = "set_and_forget"
+    base_risk_pct: float = 0.25
+    max_trades_per_day: int = 1
+    entry_end_min_ny: int = 720
+    eod_flat_min_ny: int = 945
+    early_close_eod: bool = True
+    macro_blackout_mode: Literal["none", "window_flat", "session_block", "full_day"] = (
+        "window_flat"
+    )
+
+
+@dataclass(frozen=True)
+class QtTdoMrConfig:
+    """Configuration for the QT-TDO-MR mean-reversion reclaim sleeve."""
+
+    reclaim_window: int = 1
+    tdo_filter: str = "none"
+    target_mode: str = "rr_1_5"
+    session_scope: str = "ny_only"
+    sl_buffer_atr: float = 0.005
+    min_sl_atr: float = 0.03
+    max_sl_atr: float = 0.22
+    min_rr: float = 1.5
+    max_tp_rr: float = 2.5
+    management_mode: str = "set_and_forget"
+    base_risk_pct: float = 0.25
+    max_trades_per_day: int = 2
+    eod_flat_min_ny: int = 945
+    early_close_eod: bool = True
+    macro_blackout_mode: Literal["none", "window_flat", "session_block", "full_day"] = (
+        "window_flat"
+    )
+
+
+@dataclass(frozen=True)
+class PortfolioConfig:
+    """Configuration for the multi-sleeve, multi-symbol QT-Dual v2 portfolio."""
+
+    starting_balance: float = 100_000.0
+    per_leg_risk_pct: float = 0.25
+    max_open_risk_pct: float = 1.0
+    portfolio_daily_breaker_pct: float = 2.0
+    tie_break_order: tuple[str, ...] = (
+        "QT_Q1X:NAS100",
+        "QT_Q1X:SP500",
+        "QT_TDO_MR:NAS100",
+        "QT_TDO_MR:SP500",
+    )
 
 
 @dataclass(frozen=True)

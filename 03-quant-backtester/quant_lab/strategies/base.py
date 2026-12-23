@@ -6,8 +6,8 @@ from typing import Literal, Protocol
 Side = Literal["Long", "Short"]
 SetupGrade = Literal["A+", "B"]
 TradeGrade = Literal["A+", "B", "MANUAL"]
-SignalSessionBlock = Literal["NY_AM", "NY_PM"]
-TradeSessionBlock = Literal["NY_AM", "NY_PM", "OTHER"]
+SignalSessionBlock = Literal["LONDON", "NY_AM", "NY_PM"]
+TradeSessionBlock = Literal["LONDON", "NY_AM", "NY_PM", "OTHER"]
 SkipReason = Literal[
     "SL_TOO_WIDE",
     "SL_TOO_TIGHT",
@@ -17,6 +17,9 @@ SkipReason = Literal[
     "DAILY_BREAKER",
     "B_DISABLED",
     "MACRO_BLACKOUT",
+    "BOX_OUT_OF_RANGE",
+    "TDO_MISALIGNED",
+    "BREAKOUT_CONSUMED",
 ]
 ExitReason = Literal["TP", "SL", "EOD_FLAT", "MACRO_FLAT", "MANUAL", "OTHER"]
 
@@ -46,7 +49,7 @@ class SignalEvent:
     quarter_90m: int
     expected_entry_price: float
     sl_price: float
-    tp_price: float
+    tp_price: float | None
     sl_points: float
     target_rr: float
     htf_reaction_kind: str
@@ -82,7 +85,7 @@ class TradeRecord:
     entry_price: float
     exit_price: float
     sl_price: float
-    tp_price: float
+    tp_price: float | None
     sl_points: float
     target_rr: float
     risk_usd: float

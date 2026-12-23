@@ -12,7 +12,11 @@ Causal discipline:
   followed by the Chair press conference at 14:30 ET.
 """
 
-from typing import Literal
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Literal
+
+from quant_lab.engine.sessions import civil_from_days, get_us_eastern_offset
+from quant_lab.strategies.base import TradeRecord
 
 MacroBlackoutMode = Literal["none", "window_flat", "session_block", "full_day"]
 
@@ -338,3 +342,67 @@ def should_macro_flatten(mode: MacroBlackoutMode, ny_date: str, ny_min_of_day: i
             return True
         return False
     raise ValueError(f"Unsupported macro_blackout_mode: {mode!r}")
+
+
+def _ny_date_from_ms(ts_ms: int) -> date:
+    ts_sec = ts_ms // 1000
+    offset = get_us_eastern_offset(ts_sec)
+    ny_days = (ts_sec + offset * 3600) // 86400
+    y, m, d = civil_from_days(ny_days)
+    return date(y, m, d)
+
+
+def _release_utc_ms(ny_date_str: str, hour_et: int, minute_et: int) -> int:
+    d = date.fromisoformat(ny_date_str)
+    naive_sec = int(
+        datetime(d.year, d.month, d.day, hour_et, minute_et, tzinfo=timezone.utc).timestamp()
+    )
+    offset = get_us_eastern_offset(naive_sec + 5 * 3600)
+    return (naive_sec - offset * 3600) * 1000
+
+
+def count_news_window_violations(
+    trades: list[TradeRecord],
+    *,
+    window_min: int = 5,
+) -> list[dict[str, Any]]:
+    """Audit trades for entries, exits, or open holds within +-window_min of CPI/NFP/FOMC releases."""
+    if window_min < 0:
+        raise ValueError(f"window_min must be >= 0, got {window_min}")
+
+    window_ms = window_min * 60_000
+    violations: list[dict[str, Any]] = []
+
+    for trade in trades:
+        start_d = _ny_date_from_ms(min(trade.entry_ts_ms, trade.exit_ts_ms))
+        end_d = _ny_date_from_ms(max(trade.entry_ts_ms, trade.exit_ts_ms))
+        cur_d = start_d
+        while cur_d <= end_d:
+            d_str = cur_d.isoformat()
+            releases: list[tuple[str, int, int]] = []
+            if d_str in CPI_DATES:
+                releases.append(("CPI", 8, 30))
+            if d_str in NFP_DATES:
+                releases.append(("NFP", 8, 30))
+            if d_str in FOMC_DATES:
+                releases.append(("FOMC", 14, 0))
+
+            for rel_type, hour_et, minute_et in releases:
+                rel_ms = _release_utc_ms(d_str, hour_et, minute_et)
+                if (
+                    trade.entry_ts_ms <= rel_ms + window_ms
+                    and trade.exit_ts_ms >= rel_ms - window_ms
+                ):
+                    violations.append(
+                        {
+                            "trade_id": trade.trade_id,
+                            "release_type": rel_type,
+                            "ny_date": d_str,
+                            "release_ts_ms": rel_ms,
+                            "entry_ts_ms": trade.entry_ts_ms,
+                            "exit_ts_ms": trade.exit_ts_ms,
+                        }
+                    )
+            cur_d += timedelta(days=1)
+
+    return violations
