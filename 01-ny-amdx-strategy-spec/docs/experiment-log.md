@@ -471,3 +471,55 @@ Registry: **`N = 70` cumulative selection trials** (`+5` scale-invariant NAS100 
 | **Fragility (`1×` Excl Top 10 / Excl `2023`)** | `+$8,319` (`PF 1.203`) / `+$22,407` (`PF 1.671`) | `+$2,155` (`PF 1.051`) / `+$15,744` (`PF 1.461`) | Still survives ex-2023 strongly (`PF 1.46–1.67`), unlike `cap45` |
 
 * **Honest Bottom Line:** Replacing `cap45` with **`i5_d1atr_015`** fixed **every single structural/code defect** (zero static-point decay at `NQ 25k+`, `10×` stronger `2022` bear-market profit, G7 PASS on both brokers, higher `1×` & `2×` PF on both brokers, `1.2%` broker diff), **BUT** the pre-registered `S&P 500` cross-index test **FAILED (`-$4.9k` / `-$19.8k`)**, empirical **`DSR(N=70)` remains `0.175–0.303`**, and `~34` trades/yr still causes **`63%–64%` 30-day inactivity breach odds** on strict prop firms. **Locked OOS (`2025–2026`) remains 100% SEALED awaiting user decision.**
+
+---
+
+## 12. Iteration 6 — `QT-Dual v2` Stage 1 Python IS Pre-Screen & Rule 0 Falsification (`2020–2023`, `NQ + ES`)
+
+Design Spec: [2026-12-23-qt-dual-v2-design.md](file:///c:/Users/Admin/Downloads/Project%201/projects/01-ny-amdx-strategy-spec/docs/superpowers/specs/2026-12-23-qt-dual-v2-design.md) | Plan: [2026-12-23-qt-dual-v2.md](file:///c:/Users/Admin/Downloads/Project%201/projects/01-ny-amdx-strategy-spec/docs/superpowers/plans/2026-12-23-qt-dual-v2.md)  
+Runner: [run_qt_dual_v2.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_qt_dual_v2.py) | Results JSON: [qt_dual_v2_stage1_py_is.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_dual_v2_stage1_py_is.json)  
+Dedicated v2 Registry: [experiment_registry_v2.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry_v2.jsonl) (`N_v2 = 17` selection trials: `8` Sleeve A + `9` Sleeve B, `empirical_trial_sr_std = 0.02814`, **`0` OOS runs**; `2024` WF untouched; v1 archive `experiment_registry.jsonl` 100% unmodified at `N = 70`, `OOS = 0`).
+
+### 12.1 Architecture & Data Built (Tasks 1–6, `84 / 84` Pytest Passing)
+* **Local `S&P 500` Staging:** Staged `117,587` lossless IC Markets `S&P 500` M15 bars (`2019-12-31..2024-12-31`, strictly `< 2025-01-01`, `0.0` median diff vs IC Markets parity fixture; empirical IC Markets `S&P 500` spread `p50 = 0.2`, `p90 = 0.5`).
+* **Two Pure Price-Action, 100% Scale-Invariant (`Daily ATR(14)`) Sleeves:**
+  * **Sleeve A (`QT-Q1X`):** NY Cash-Open Q1 box breakout (`09:30–10:00` or `09:30–09:45`), 1-shot directional breakout consumption, `time_eod` (`15:45 NY` / `13:45` FOMC / `12:45` early-close) or fixed RR (`1.5R`/`2.0R`), verified exact `5.0×` scale invariance and `18:00 NY` QT-day rollover fix (`c9343dd`).
+  * **Sleeve B (`QT-TDO-MR`):** Session-sweep 1-bar / 2-bar CISD reclaim with 1-shot level consumption and strict `tdo_or_rr` targeting (`1.5R–2.5R`, unconsumed opposing levels only, zero fixed fallback).
+* **Portfolio & Concurrent MAE Risk Engine:** Causal post-hoc `PortfolioSimulator` (`0.25%/leg`, `1.0%` max open risk cap, `2.0%` daily breaker, deterministic priority) + overlapping-interval MAE clustering in `PropSimulator` + `±5m` news-window audit (`0` violations across all `68` Stage 1 runs!).
+
+### 12.2 Pre-Registered Stage 1 Python IS Leaderboard (`2020–2023` Strictly `< 2024-01-01`, Equal-Risk `0.25%/leg`)
+
+#### Sleeve A — `QT-Q1X` (`8 / 9` Trials, Rule 0: **FAIL** across `NQ + ES`)
+
+| Config | NQ `1×` PF | NQ `2×` PF | NQ Tr | NQ PosY | ES `1×` PF | ES `2×` PF | ES Tr | ES PosY | Comb SR | Comb `1×` PF | Comb R | Inact% | DSR (`emp`) | Rule 0 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `q1x_00_anchor` (`box2`, `opp`, `2R`) | `0.788` | `0.717` | `210` | `1/4` | `1.205` | `1.044` | `370` | `3/4` | `+0.234` | `1.053` | `+13.43R` | `0.1%` | `0.116` | **FAIL** |
+| `q1x_01_box1` (`box_bars=1`) | `0.915` | `0.850` | `372` | `1/4` | `1.135` | `1.028` | `558` | `3/4` | `+0.273` | `1.048` | `+22.18R` | `0.0%` | `0.133` | **FAIL** |
+| **`q1x_02_with_tdo` (`with_tdo`)** | `0.810` | `0.744` | `156` | `1/4` | **`1.404`** | **`1.196`** | **`283`** | **`4/4`** | **`+0.666`** | **`1.183`** | **`+33.55R`** | **`1.0%`** | `0.377` | **FAIL (ES PASS / NQ FAIL)** |
+| `q1x_03_box_mid` (`sl_anchor=mid`) | `0.962` | `0.866` | `488` | `2/4` | `1.011` | `0.932` | `638` | `3/4` | `-0.062` | `0.990` | `-6.23R` | `0.0%` | `0.037` | **FAIL** |
+| `q1x_04_rr15` (`1.5R`) | `0.855` | `0.787` | `210` | `1/4` | `1.151` | `1.017` | `370` | `3/4` | `+0.207` | `1.044` | `+11.04R` | `0.1%` | `0.107` | **FAIL** |
+| `q1x_05_time_eod` (`time_eod`) | `0.724` | `0.650` | `210` | `1/4` | `1.173` | `1.023` | `370` | `3/4` | `+0.043` | `1.010` | `+2.60R` | `0.1%` | `0.057` | **FAIL** |
+| `q1x_06_be1r` (`be_1r`) | `0.837` | `0.763` | `210` | `1/4` | `1.235` | `1.056` | `370` | `3/4` | `+0.382` | `1.090` | `+21.20R` | `0.1%` | `0.185` | **FAIL** |
+| `q1x_07_synth1` (`box1+tdo+be1r`) | `0.974` | `0.904` | `283` | `2/4` | `1.144` | `1.015` | `425` | `4/4` | `+0.370` | `1.077` | `+24.62R` | `0.0%` | `0.179` | **FAIL** |
+
+#### Sleeve B — `QT-TDO-MR` (`9 / 9` Trials, Rule 0: **FAIL** across `NQ + ES`)
+
+| Config | NQ `1×` PF | NQ `2×` PF | NQ Tr | NQ PosY | ES `1×` PF | ES `2×` PF | ES Tr | ES PosY | Comb SR | Comb `1×` PF | Comb R | Inact% | DSR (`emp`) | Rule 0 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `tdomr_00_anchor` (`1b`, `1.5R`, `ny`) | `0.877` | `0.757` | `148` | `1/4` | `0.871` | `0.759` | `139` | `2/4` | `-0.550` | `0.874` | `-22.46R` | `7.1%` | `0.003` | **FAIL** |
+| **`tdomr_01_reclaim2` (`2-bar CISD`)** | **`1.025`** | `0.909` | `250` | `2/4` | `0.978` | `0.879` | `225` | `2/4` | **`+0.013`** | **`1.003`** | **`+0.71R`** | `0.1%` | `0.051` | **FAIL** |
+| `tdomr_02_disc_prem` (`disc/prem`) | `0.853` | `0.708` | `90` | `1/4` | `0.914` | `0.768` | `91` | `2/4` | `-0.397` | `0.884` | `-13.21R` | `38.6%` | `0.007` | **FAIL** |
+| `tdomr_03_rr20` (`2.0R`) | `0.882` | `0.734` | `148` | `1/4` | `0.864` | `0.732` | `139` | `2/4` | `-0.530` | `0.873` | `-24.33R` | `7.1%` | `0.004` | **FAIL** |
+| `tdomr_04_tdo_or_rr` (`tdo_or_rr`) | `0.828` | `0.796` | `114` | `1/4` | `1.025` | `0.892` | `111` | `2/4` | `-0.277` | `0.922` | `-11.95R` | `18.3%` | `0.014` | **FAIL** |
+| `tdomr_05_london_ny` (`london+ny`) | `0.939` | `0.793` | `208` | `1/4` | `0.878` | `0.765` | `214` | `1/4` | `-0.466` | `0.908` | `-23.99R` | `0.9%` | `0.005` | **FAIL** |
+| `tdomr_06_be1r` (`be_1r`) | `0.805` | `0.689` | `148` | `1/4` | `0.874` | `0.777` | `139` | `2/4` | `-0.668` | `0.838` | `-25.46R` | `7.1%` | `0.002` | **FAIL** |
+| `tdomr_07_synth1` | `0.913` | `0.800` | `241` | `3/4` | `0.929` | `0.808` | `242` | `1/4` | `-0.392` | `0.921` | `-25.97R` | `0.3%` | `0.008` | **FAIL** |
+| `tdomr_08_synth2` | `0.808` | `0.653` | `264` | `0/4` | `0.843` | `0.685` | `262` | `1/4` | `-0.957` | `0.826` | `-63.41R` | `0.1%` | `0.000` | **FAIL** |
+
+### 12.3 Decision Gate Verdict & Key Scientific Discovery
+* **Pre-Registered Rule 0 Decision Gate Honored:** **STOPPED before Task 7 (StrategyTune TS porting) and Task 8 (`2024` WF).** Neither sleeve cleared standalone cross-index `NQ + ES` IS simultaneously (`passing_sleeves = []`), saving StrategyTune cloud compute, keeping `2024` WF clean, and keeping **`2025–2026` Locked OOS 100% SEALED (`OOS = 0`)**.
+* **Clean Falsification of Sleeve B (`QT-TDO-MR`):** Unfiltered M15 session-sweep CISD mean reversion has zero net edge after real CFD costs on both `NQ` and `ES` (`best Comb 1× PF 1.003`, `2× PF 0.895`).
+* **Mirror-Image Structural Discovery on `ES` vs `NQ`:**
+  * **`QT-Q1X` (`q1x_02_with_tdo`)** cleared **ALL 5 Rule 0 criteria standalone on `S&P 500`** (`1× PF 1.404`, `2× PF 1.196`, `283` trades = `71/yr`, **`4 / 4` positive years `2020–2023`**: `+$1,633 / +$1,566 / +$4,075 / +$4,340`, `0` news violations, `<= 1%` inactivity) while failing on `Nasdaq 100` (`1× PF 0.810`, `156` trades — where `444` boxes skipped out-of-range vs `285` on `ES` because `NQ`'s cash-open 30m range consumes a structurally larger fraction of its `Daily ATR(14)`).
+  * Conversely, hardened **`v1 NY AMDX` (`i5_d1atr_015`)** was strong standalone on **`Nasdaq 100`** (`5Y` IC Markets `1× PF 1.841`, `2× PF 1.501`, `5/5` pos yrs) while failing on `S&P 500`.
+  * Awaiting explicit user decision on whether to (a) test `q1x_02_with_tdo` on `S&P 500` in StrategyTune (and/or investigate an **asset-specialized uncorrelated dual-sleeve** `ES QT-Q1X + NQ NY-AMDX` vs a **fresh cross-index mechanism**), or (b) pivot to a new structural family (e.g., H1/D1 swing trend, volatility-regime breakout, or cross-session London→NY momentum).
