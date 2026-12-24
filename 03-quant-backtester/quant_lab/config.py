@@ -99,35 +99,35 @@ def cost_config_for_symbol(
         )
     if symbol == "EURUSD":
         return CostConfig(
-            spread_ny_am=0.00008,
-            spread_ny_open=0.00012,
-            spread_ny_pm=0.00008,
+            spread_ny_am=0.00002,
+            spread_ny_open=0.00003,
+            spread_ny_pm=0.00002,
             commission_rt_pts=0.00007,
             slippage_per_side_pts=0.00003,
             stress_multiplier=stress_multiplier,
-            spread_london=0.00008,
+            spread_london=0.00002,
             swap_bps_per_night=0.8,
         )
     if symbol == "GBPUSD":
         return CostConfig(
-            spread_ny_am=0.00010,
-            spread_ny_open=0.00015,
-            spread_ny_pm=0.00010,
+            spread_ny_am=0.00004,
+            spread_ny_open=0.00005,
+            spread_ny_pm=0.00004,
             commission_rt_pts=0.00007,
             slippage_per_side_pts=0.00004,
             stress_multiplier=stress_multiplier,
-            spread_london=0.00010,
+            spread_london=0.00004,
             swap_bps_per_night=0.8,
         )
     if symbol == "USDJPY":
         return CostConfig(
-            spread_ny_am=0.010,
-            spread_ny_open=0.015,
-            spread_ny_pm=0.010,
+            spread_ny_am=0.003,
+            spread_ny_open=0.004,
+            spread_ny_pm=0.003,
             commission_rt_pts=0.007,
             slippage_per_side_pts=0.004,
             stress_multiplier=stress_multiplier,
-            spread_london=0.010,
+            spread_london=0.003,
             swap_bps_per_night=0.8,
         )
     raise ValueError(f"Unsupported symbol: {symbol!r}")
