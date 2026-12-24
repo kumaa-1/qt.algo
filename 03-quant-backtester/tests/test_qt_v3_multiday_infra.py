@@ -554,3 +554,41 @@ def test_prop_simulator_heterogeneous_risk_and_multiday_overlap_mae() -> None:
     assert pool_legacy.day_pnl_r[0, 0] == pytest.approx(2.0)
     assert pool_legacy.day_pnl_r[0, 1] == pytest.approx(1.0)
     assert pool_legacy.day_leg_weights is None
+
+
+def test_prop_simulator_span_multiday_excludes_weekend_qt_days() -> None:
+    # Fri 2024-07-12 09:00 EDT -> Mon 2024-07-15 09:00 EDT (2 trading days: Fri & Mon; Sat/Sun excluded!)
+    fri_mon = _make_trade(
+        "FM1",
+        _edt_ms(2024, 7, 12, 9, 0),
+        _edt_ms(2024, 7, 15, 9, 0),
+        realized_r=2.0,
+        risk_usd=500.0,  # 0.50%
+        sl_points=0.0020,
+        mae_pts=0.0040,  # 2.0R -> 1.0% total MAE -> 0.50%/day over 2 trading days (NOT 0.25%/day over 4!)
+    )
+    pool = _build_day_pool(
+        [fri_mon],
+        starting_balance=100_000.0,
+        use_trade_risk_usd=True,
+        span_multiday_overlaps=True,
+    )
+    assert pool.n_days == 2
+    assert pool.day_pnl_r[0, 0] == pytest.approx(0.0)
+    assert pool.day_mae_r[0, 0] == pytest.approx(0.50)
+    assert pool.day_cluster_size[0, 0] == 0
+    assert pool.day_leg_weights is not None
+    np.testing.assert_array_equal(pool.day_leg_weights[0, 0, :], np.array([0.0]))
+    # Zero phantom jitter on Friday holding-only day even with large cost_jitter_r
+    j_fri = _sample_cluster_jitter(
+        np.random.default_rng(13),
+        pool.day_cluster_size[0:1, 0],
+        1.0,
+        leg_weights=pool.day_leg_weights[0:1, 0, :],
+    )
+    np.testing.assert_array_equal(j_fri, np.array([0.0]))
+    # Monday closing day carries full PnL, full MAE, cluster_size=1, and exact leg weight 0.50
+    assert pool.day_pnl_r[1, 0] == pytest.approx(1.0)
+    assert pool.day_mae_r[1, 0] == pytest.approx(1.0)
+    assert pool.day_cluster_size[1, 0] == 1
+    np.testing.assert_allclose(pool.day_leg_weights[1, 0, :], np.array([0.50]))

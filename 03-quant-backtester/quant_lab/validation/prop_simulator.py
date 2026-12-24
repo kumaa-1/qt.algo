@@ -134,28 +134,6 @@ def compute_inactivity_stats(
     }
 
 
-def _trade_pnl_and_mae_r(
-    trade: TradeRecord,
-    *,
-    all_mae_zero: bool,
-    conservative_missing_mae: bool,
-) -> tuple[float, float]:
-    grade_mult = 0.5 if trade.grade == "B" else 1.0
-    pnl_r = float(trade.realized_r) * grade_mult
-    if float(trade.mae_pts) > 0.0 and trade.sl_points > 0.0:
-        mae_r = (float(trade.mae_pts) / float(trade.sl_points)) * grade_mult
-    elif conservative_missing_mae and all_mae_zero:
-        # External trade feeds (e.g. StrategyTune get_session_trades) omit intrabar MAE;
-        # apply a conservative MAE floor so daily DD breaches are never masked.
-        if trade.exit_reason == "SL" or trade.realized_r < 0.0:
-            mae_r = max(1.0, abs(float(trade.realized_r))) * grade_mult
-        else:
-            mae_r = 0.5 * grade_mult
-    else:
-        mae_r = 0.0
-    return pnl_r, mae_r
-
-
 def _trade_pnl_mae_and_weight(
     trade: TradeRecord,
     *,
@@ -209,14 +187,19 @@ def _build_day_pool(
 
     if span_multiday_overlaps:
         # Entry tuple: (idx, trade, entry_day, exit_day, days_held, pnl_r, mae_r, weight)
-        enriched: list[tuple[int, TradeRecord, int, int, int, float, float, float]] = []
         closing_by_day: dict[int, list[tuple[int, TradeRecord, int, int, int, float, float, float]]] = defaultdict(list)
         active_by_day: dict[int, list[tuple[int, TradeRecord, int, int, int, float, float, float]]] = defaultdict(list)
 
         for idx, trade in enumerate(trades):
             entry_day = int(trade.qt_day_id)
             exit_day = max(entry_day, qt_day_id_from_ts_ms(trade.exit_ts_ms))
-            days_held = max(1, exit_day - entry_day + 1)
+            # Exclude market-closed Saturday/Sunday QT days while always keeping entry/exit days.
+            spanned_days = [
+                d
+                for d in range(entry_day, exit_day + 1)
+                if (d + 3) % 7 < 5 or d == entry_day or d == exit_day
+            ]
+            days_held = max(1, len(spanned_days))
             pnl_r, mae_r, weight = _trade_pnl_mae_and_weight(
                 trade,
                 all_mae_zero=all_mae_zero,
@@ -225,9 +208,8 @@ def _build_day_pool(
                 use_trade_risk_usd=use_trade_risk_usd,
             )
             rec = (idx, trade, entry_day, exit_day, days_held, pnl_r, mae_r, weight)
-            enriched.append(rec)
             closing_by_day[exit_day].append(rec)
-            for d in range(entry_day, exit_day + 1):
+            for d in spanned_days:
                 active_by_day[d].append(rec)
 
         active_day_ids = sorted(active_by_day.keys())
