@@ -56,6 +56,19 @@ def qt_day_date_str(qt_day_id: int) -> str:
     return f"{y:04d}-{m:02d}-{d:02d}"
 
 
+def qt_day_id_from_ts_ms(ts_ms: int) -> int:
+    """Return canonical NY quarterly trading day id (18:00 NY roll) from UTC epoch ms."""
+    ts_sec = ts_ms // 1000
+    offset = get_us_eastern_offset(ts_sec)
+    ny_sec = ts_sec + offset * 3600
+    return (ny_sec + 21600) // 86400
+
+
+def qt_week_id_from_qt_day(qt_day_id: int) -> int:
+    """Group Mon-Fri QT trading days (Sun 18:00 NY .. Fri 17:59 NY) into one QT week."""
+    return (qt_day_id + 3) // 7
+
+
 def date_to_utc_ms(date_str: str, *, end_of_day: bool = False) -> int:
     """Convert ISO YYYY-MM-DD date to UTC epoch ms (exclusive next-day 00:00 UTC if end_of_day=True)."""
     d = date.fromisoformat(date_str)

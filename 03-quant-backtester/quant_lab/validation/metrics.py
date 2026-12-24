@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kurtosis, norm, skew
 
-from quant_lab.engine.sessions import qt_day_date_str
+from quant_lab.engine.sessions import qt_day_date_str, qt_day_id_from_ts_ms
 from quant_lab.strategies.base import TradeRecord
 
 _EULER_MASCHERONI = 0.5772156649
@@ -69,6 +69,7 @@ def build_daily_returns_from_trades(
     starting_balance: float,
     start_date: str | None = None,
     end_date: str | None = None,
+    book_on_exit_day: bool = False,
 ) -> pd.Series:
     """Build a weekday NY-trading-day return series padded with 0.0 on flat weekdays."""
     if starting_balance <= 0.0:
@@ -79,7 +80,12 @@ def build_daily_returns_from_trades(
 
     pnl_by_date: dict[str, float] = defaultdict(float)
     for trade in trades:
-        d_str = qt_day_date_str(trade.qt_day_id)
+        day_id = (
+            qt_day_id_from_ts_ms(trade.exit_ts_ms)
+            if book_on_exit_day
+            else trade.qt_day_id
+        )
+        d_str = qt_day_date_str(day_id)
         if start_date is not None and d_str < start_date:
             continue
         if end_date is not None and d_str > end_date:

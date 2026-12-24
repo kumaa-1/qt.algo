@@ -3,6 +3,7 @@
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+import math
 
 import numpy as np
 import pandas as pd
@@ -20,6 +21,7 @@ from quant_lab.engine.sessions import (
     get_us_eastern_offset,
     is_eod_flat_time,
     qt_day_date_str,
+    qt_day_id_from_ts_ms,
 )
 from quant_lab.strategies.base import (
     Bar,
@@ -32,6 +34,18 @@ from quant_lab.strategies.base import (
     TradeRecord,
 )
 from quant_lab.strategies.ny_amdx import NyAmdxStrategy
+from quant_lab.validation.metrics import build_daily_returns_from_trades
+
+
+def _is_weekend_flat_time(ts_ms: int) -> bool:
+    """Return True from Friday 15:00 NY through Saturday 23:59 NY."""
+    ts_sec = ts_ms // 1000
+    offset = get_us_eastern_offset(ts_sec)
+    ny_sec = ts_sec + offset * 3600
+    ny_days = ny_sec // 86400
+    ny_dow = (ny_days + 3) % 7  # Monday=0 .. Friday=4 .. Sunday=6
+    ny_min_of_day = (ny_sec % 86400) // 60
+    return (ny_dow == 4 and ny_min_of_day >= 900) or ny_dow == 5
 
 
 def _bar_clock(
@@ -118,6 +132,8 @@ class BacktestSimulator:
         base_risk_pct: float | None = None,
         daily_loss_breaker_pct: float | None = None,
         early_close_eod: bool | None = None,
+        allow_overnight: bool = False,
+        weekend_flat: bool = False,
     ) -> None:
         if starting_balance <= 0.0:
             raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
@@ -150,6 +166,14 @@ class BacktestSimulator:
         self.early_close_eod = (
             bool(early_close_eod) if early_close_eod is not None else strategy_cfg.early_close_eod
         )
+        self.allow_overnight = bool(allow_overnight)
+        self.weekend_flat = bool(weekend_flat)
+
+    def _swap_pts_for_close(self, pos: _OpenPosition, exit_ts_ms: int) -> float:
+        if not self.allow_overnight or self.cost_cfg.swap_bps_per_night <= 0.0:
+            return 0.0
+        nights_held = max(0, qt_day_id_from_ts_ms(exit_ts_ms) - int(pos.qt_day_id))
+        return self.cost_model.swap_pts(pos.entry_price, nights_held)
 
     def _close_leg(
         self,
@@ -158,13 +182,14 @@ class BacktestSimulator:
         exit_price: float,
         exit_cost_pts: float,
         comm_rt_pts: float,
+        swap_pts: float = 0.0,
     ) -> None:
         raw_pts = (
             exit_price - pos.entry_price if pos.side == "Long" else pos.entry_price - exit_price
         )
-        pos.realized_pnl_usd += (raw_pts - comm_rt_pts) * units
+        pos.realized_pnl_usd += (raw_pts - comm_rt_pts - swap_pts) * units
         pos.weighted_exit_price_sum += exit_price * units
-        pos.weighted_exit_cost_pts_sum += (exit_cost_pts + comm_rt_pts) * units
+        pos.weighted_exit_cost_pts_sum += (exit_cost_pts + comm_rt_pts + swap_pts) * units
         pos.remaining_units -= units
 
     def _finalize_trade(
@@ -222,7 +247,15 @@ class BacktestSimulator:
             if pos.side == "Long"
             else ref_price + half_spread + exit_slip
         )
-        self._close_leg(pos, pos.remaining_units, exit_price, half_spread + exit_slip, comm_rt)
+        swap_pts = self._swap_pts_for_close(pos, exit_ts_ms)
+        self._close_leg(
+            pos,
+            pos.remaining_units,
+            exit_price,
+            half_spread + exit_slip,
+            comm_rt,
+            swap_pts=swap_pts,
+        )
         return self._finalize_trade(pos, exit_ts_ms, exit_reason)
 
     def _build_daily_series(
@@ -270,6 +303,7 @@ class BacktestSimulator:
             else NyAmdxStrategy(self.strategy_cfg)
         )
         strategy_stats_fn = getattr(strategy, "stats", None)
+        trailing_stop_fn = getattr(strategy, "update_trailing_stop", None)
         normalized = normalize_bars_df(bars)
         trades: list[TradeRecord] = []
         skipped: list[SkippedEvent] = []
@@ -318,12 +352,17 @@ class BacktestSimulator:
 
         def record_close(closed: TradeRecord) -> None:
             trades.append(closed)
-            day_realized_pnl[closed.qt_day_id] += closed.pnl_usd
+            book_day = (
+                qt_day_id_from_ts_ms(closed.exit_ts_ms)
+                if self.allow_overnight
+                else closed.qt_day_id
+            )
+            day_realized_pnl[book_day] += closed.pnl_usd
             if (
                 breaker_threshold is not None
-                and day_realized_pnl[closed.qt_day_id] <= breaker_threshold
+                and day_realized_pnl[book_day] <= breaker_threshold
             ):
-                halted_days.add(closed.qt_day_id)
+                halted_days.add(book_day)
 
         rows = zip(
             normalized["ts_ms"].tolist(),
@@ -351,9 +390,20 @@ class BacktestSimulator:
                 first_qt_day_id = qt_day_id
             last_qt_day_id = qt_day_id
 
+            force_flat = (
+                (self.weekend_flat and _is_weekend_flat_time(bar.ts_ms))
+                if self.allow_overnight
+                else is_eod_flat
+            )
+
             # Causal rollover flatten: if an unexpected non-holiday feed gap crossed a day boundary,
             # flatten at the CURRENT bar open (never retroactively at prev_bar.close).
-            if prev_bar is not None and prev_qt_day_id is not None and qt_day_id != prev_qt_day_id:
+            if (
+                not self.allow_overnight
+                and prev_bar is not None
+                and prev_qt_day_id is not None
+                and qt_day_id != prev_qt_day_id
+            ):
                 if open_pos is not None and open_pos.qt_day_id != qt_day_id:
                     record_close(
                         self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms)
@@ -362,9 +412,9 @@ class BacktestSimulator:
                 if pending_signal is not None and pending_signal.qt_day_id != qt_day_id:
                     pending_signal = None
 
-            # Execute scheduled next-bar market entry (unless already inside EOD flat or macro flat)
+            # Execute scheduled next-bar market entry (unless already inside EOD/weekend flat or macro flat)
             if pending_signal is not None:
-                if is_eod_flat or macro_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
+                if force_flat or macro_flat or open_pos is not None or pending_signal.sl_points <= 0.0:
                     pending_signal = None
                 else:
                     half_spread = spread * 0.5
@@ -407,7 +457,7 @@ class BacktestSimulator:
                             session_block=pending_signal.session_block,
                             trade_num_in_day=pending_signal.trade_num_in_day,
                             entry_ts_ms=bar.ts_ms,
-                            qt_day_id=pending_signal.qt_day_id,
+                            qt_day_id=qt_day_id if self.allow_overnight else pending_signal.qt_day_id,
                             entry_price=entry_price,
                             initial_sl=pending_signal.sl_price,
                             current_sl=pending_signal.sl_price,
@@ -424,9 +474,9 @@ class BacktestSimulator:
                         )
                         pending_signal = None
 
-            # Hard 16:00 NY / 12:45 early-close flat, pre-news macro flat, or pessimistic SL-first resolution
+            # Hard 16:00 NY / 12:45 early-close / weekend flat, pre-news macro flat, or pessimistic SL-first resolution
             if open_pos is not None:
-                if is_eod_flat:
+                if force_flat:
                     record_close(self._flatten_at_market(open_pos, bar.open, spread, bar.ts_ms))
                     open_pos = None
                 elif macro_flat:
@@ -465,8 +515,14 @@ class BacktestSimulator:
                             open_pos.mae_pts = clamped_adverse
                         if favorable > open_pos.mfe_pts:
                             open_pos.mfe_pts = favorable
+                        swap_pts = self._swap_pts_for_close(open_pos, bar.ts_ms)
                         self._close_leg(
-                            open_pos, open_pos.remaining_units, exit_price, sl_exit_slip, comm_rt
+                            open_pos,
+                            open_pos.remaining_units,
+                            exit_price,
+                            sl_exit_slip,
+                            comm_rt,
+                            swap_pts=swap_pts,
                         )
                         record_close(self._finalize_trade(open_pos, bar.ts_ms, "SL"))
                         open_pos = None
@@ -475,8 +531,14 @@ class BacktestSimulator:
                             open_pos.mae_pts = adverse
                         if favorable > open_pos.mfe_pts:
                             open_pos.mfe_pts = favorable
+                        swap_pts = self._swap_pts_for_close(open_pos, bar.ts_ms)
                         self._close_leg(
-                            open_pos, open_pos.remaining_units, open_pos.tp_price, 0.0, comm_rt
+                            open_pos,
+                            open_pos.remaining_units,
+                            open_pos.tp_price,
+                            0.0,
+                            comm_rt,
+                            swap_pts=swap_pts,
                         )
                         record_close(self._finalize_trade(open_pos, bar.ts_ms, "TP"))
                         open_pos = None
@@ -501,7 +563,15 @@ class BacktestSimulator:
                                     if open_pos.side == "Long"
                                     else open_pos.entry_price - 2.0 * open_pos.sl_points
                                 )
-                                self._close_leg(open_pos, partial_units, partial_price, 0.0, comm_rt)
+                                swap_pts = self._swap_pts_for_close(open_pos, bar.ts_ms)
+                                self._close_leg(
+                                    open_pos,
+                                    partial_units,
+                                    partial_price,
+                                    0.0,
+                                    comm_rt,
+                                    swap_pts=swap_pts,
+                                )
                                 open_pos.current_sl = open_pos.entry_price
                                 open_pos.partial_taken = True
                                 open_pos.moved_to_be = True
@@ -518,6 +588,23 @@ class BacktestSimulator:
             elif isinstance(event, SkippedEvent):
                 skipped.append(event)
 
+            # Causal next-bar trailing-stop hook on surviving overnight positions
+            if self.allow_overnight and open_pos is not None and callable(trailing_stop_fn):
+                new_sl = trailing_stop_fn(
+                    bar,
+                    open_pos.side,
+                    open_pos.entry_price,
+                    open_pos.current_sl,
+                    open_pos.initial_sl,
+                )
+                if new_sl is not None and math.isfinite(new_sl):
+                    if open_pos.side == "Long":
+                        if new_sl > open_pos.current_sl and new_sl < bar.close:
+                            open_pos.current_sl = float(new_sl)
+                    else:
+                        if new_sl < open_pos.current_sl and new_sl > bar.close:
+                            open_pos.current_sl = float(new_sl)
+
             prev_bar = bar
             prev_qt_day_id = qt_day_id
             prev_spread = spread
@@ -529,9 +616,21 @@ class BacktestSimulator:
             )
             open_pos = None
 
-        daily_returns, equity_curve = self._build_daily_series(
-            first_qt_day_id, last_qt_day_id, day_realized_pnl
-        )
+        if self.allow_overnight:
+            start_str = qt_day_date_str(first_qt_day_id) if first_qt_day_id is not None else None
+            end_str = qt_day_date_str(last_qt_day_id) if last_qt_day_id is not None else None
+            daily_returns = build_daily_returns_from_trades(
+                trades,
+                self.starting_balance,
+                start_date=start_str,
+                end_date=end_str,
+                book_on_exit_day=True,
+            )
+            equity_curve = self.starting_balance * (1.0 + daily_returns.cumsum())
+        else:
+            daily_returns, equity_curve = self._build_daily_series(
+                first_qt_day_id, last_qt_day_id, day_realized_pnl
+            )
         total_trades = len(trades)
         wins = sum(1 for t in trades if t.pnl_usd > 0.0)
         losses = sum(1 for t in trades if t.pnl_usd < 0.0)

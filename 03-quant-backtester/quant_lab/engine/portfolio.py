@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from quant_lab.config import PortfolioConfig
+from quant_lab.engine.sessions import qt_day_id_from_ts_ms
 from quant_lab.strategies.base import TradeRecord
 from quant_lab.validation.metrics import build_daily_returns_from_trades, compute_metrics
 
@@ -62,6 +63,12 @@ class PortfolioSimulator:
             raise ValueError(
                 f"portfolio_daily_breaker_pct must be > 0, got {cfg.portfolio_daily_breaker_pct}"
             )
+        if cfg.leg_risk_pct_map is not None:
+            for leg_name, risk_val in cfg.leg_risk_pct_map.items():
+                if not math.isfinite(risk_val) or risk_val <= 0.0:
+                    raise ValueError(
+                        f"leg_risk_pct_map[{leg_name!r}] must be finite and > 0, got {risk_val}"
+                    )
         self.cfg = cfg
         self._tie_rank = {leg: idx for idx, leg in enumerate(cfg.tie_break_order)}
 
@@ -75,10 +82,11 @@ class PortfolioSimulator:
         """Merge leg trade lists causally with deterministic priority and R-preserving rescaling."""
         cfg = self.cfg
         starting_balance = float(cfg.starting_balance)
-        leg_risk_pct = float(cfg.per_leg_risk_pct)
+        default_leg_risk_pct = float(cfg.per_leg_risk_pct)
         max_open_risk_pct = float(cfg.max_open_risk_pct)
         breaker_usd = starting_balance * (float(cfg.portfolio_daily_breaker_pct) / 100.0)
         default_rank = len(cfg.tie_break_order)
+        book_on_exit_day = bool(cfg.book_on_exit_day)
 
         leg_keys = list(leg_trades.keys())
         candidates = [
@@ -114,8 +122,19 @@ class PortfolioSimulator:
             active_open = still_open
             open_risk_pct = sum(item[2] for item in active_open)
 
-            # 2. Portfolio daily loss breaker on realized PnL for this qt_day_id.
-            if realized_day_pnl_usd[int(trade.qt_day_id)] <= -breaker_usd + 1e-9:
+            leg_risk_pct = (
+                float(cfg.leg_risk_pct_map[leg])
+                if cfg.leg_risk_pct_map is not None and leg in cfg.leg_risk_pct_map
+                else default_leg_risk_pct
+            )
+            cand_day_id = (
+                qt_day_id_from_ts_ms(trade.entry_ts_ms)
+                if book_on_exit_day
+                else int(trade.qt_day_id)
+            )
+
+            # 2. Portfolio daily loss breaker on realized PnL for this day.
+            if realized_day_pnl_usd[cand_day_id] <= -breaker_usd + 1e-9:
                 dropped_trades.append(DroppedTrade(leg=leg, trade=trade, reason="DAILY_BREAKER"))
                 dropped_counts[leg] += 1
                 continue
@@ -135,9 +154,12 @@ class PortfolioSimulator:
                 risk_usd=risk_usd,
                 pnl_usd=pnl_usd,
             )
-            active_open.append(
-                (rescaled.exit_ts_ms, int(rescaled.qt_day_id), leg_risk_pct, pnl_usd)
+            exit_day_id = (
+                qt_day_id_from_ts_ms(rescaled.exit_ts_ms)
+                if book_on_exit_day
+                else int(rescaled.qt_day_id)
             )
+            active_open.append((rescaled.exit_ts_ms, exit_day_id, leg_risk_pct, pnl_usd))
             admitted.append(rescaled)
             per_leg_trades[leg].append(rescaled)
 
@@ -146,6 +168,7 @@ class PortfolioSimulator:
             starting_balance,
             start_date=start_date,
             end_date=end_date,
+            book_on_exit_day=book_on_exit_day,
         )
 
         corr_start = (
@@ -167,6 +190,7 @@ class PortfolioSimulator:
                 starting_balance,
                 start_date=corr_start,
                 end_date=corr_end,
+                book_on_exit_day=book_on_exit_day,
             )
             leg_daily[leg] = series
             if len(daily_returns) > 0:

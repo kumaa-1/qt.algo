@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from quant_lab.config import PropConfig
-from quant_lab.engine.sessions import qt_day_date_str
+from quant_lab.engine.sessions import qt_day_date_str, qt_day_id_from_ts_ms
 from quant_lab.strategies.base import TradeRecord
 
 
@@ -62,6 +62,7 @@ class _DayPool:
     day_mae_r: np.ndarray
     day_active: np.ndarray
     day_cluster_size: np.ndarray | None = None
+    day_leg_weights: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         if self.day_cluster_size is None:
@@ -155,24 +156,189 @@ def _trade_pnl_and_mae_r(
     return pnl_r, mae_r
 
 
+def _trade_pnl_mae_and_weight(
+    trade: TradeRecord,
+    *,
+    all_mae_zero: bool,
+    conservative_missing_mae: bool,
+    starting_balance: float,
+    use_trade_risk_usd: bool,
+) -> tuple[float, float, float]:
+    if use_trade_risk_usd:
+        mult = (float(trade.risk_usd) / float(starting_balance)) * 100.0
+    else:
+        mult = 0.5 if trade.grade == "B" else 1.0
+    pnl_r = float(trade.realized_r) * mult
+    if float(trade.mae_pts) > 0.0 and trade.sl_points > 0.0:
+        mae_r = (float(trade.mae_pts) / float(trade.sl_points)) * mult
+    elif conservative_missing_mae and all_mae_zero:
+        # External trade feeds (e.g. StrategyTune get_session_trades) omit intrabar MAE;
+        # apply a conservative MAE floor so daily DD breaches are never masked.
+        if trade.exit_reason == "SL" or trade.realized_r < 0.0:
+            mae_r = max(1.0, abs(float(trade.realized_r))) * mult
+        else:
+            mae_r = 0.5 * mult
+    else:
+        mae_r = 0.0
+    return pnl_r, mae_r, mult
+
+
 def _build_day_pool(
     trades: list[TradeRecord],
     *,
     conservative_missing_mae: bool = True,
     aggregate_overlapping_mae: bool = False,
+    starting_balance: float = 100_000.0,
+    use_trade_risk_usd: bool = False,
+    span_multiday_overlaps: bool = False,
 ) -> _DayPool:
-    """Group ordered intra-day trade sequences and pad empirical flat NY weekdays."""
-    by_day: dict[int, list[TradeRecord]] = defaultdict(list)
-    for trade in trades:
-        by_day[int(trade.qt_day_id)].append(trade)
+    """Group ordered intra-day/multi-day trade sequences and pad flat NY weekdays."""
+    if use_trade_risk_usd and starting_balance <= 0.0:
+        raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
 
-    if not by_day:
+    if not trades:
         return _DayPool(
             day_pnl_r=np.zeros((0, 0), dtype=np.float64),
             day_mae_r=np.zeros((0, 0), dtype=np.float64),
             day_active=np.zeros((0, 0), dtype=bool),
             day_cluster_size=np.zeros((0, 0), dtype=np.int32),
+            day_leg_weights=None,
         )
+
+    all_mae_zero = all(float(t.mae_pts) <= 0.0 for t in trades)
+
+    if span_multiday_overlaps:
+        # Entry tuple: (idx, trade, entry_day, exit_day, days_held, pnl_r, mae_r, weight)
+        enriched: list[tuple[int, TradeRecord, int, int, int, float, float, float]] = []
+        closing_by_day: dict[int, list[tuple[int, TradeRecord, int, int, int, float, float, float]]] = defaultdict(list)
+        active_by_day: dict[int, list[tuple[int, TradeRecord, int, int, int, float, float, float]]] = defaultdict(list)
+
+        for idx, trade in enumerate(trades):
+            entry_day = int(trade.qt_day_id)
+            exit_day = max(entry_day, qt_day_id_from_ts_ms(trade.exit_ts_ms))
+            days_held = max(1, exit_day - entry_day + 1)
+            pnl_r, mae_r, weight = _trade_pnl_mae_and_weight(
+                trade,
+                all_mae_zero=all_mae_zero,
+                conservative_missing_mae=conservative_missing_mae,
+                starting_balance=starting_balance,
+                use_trade_risk_usd=use_trade_risk_usd,
+            )
+            rec = (idx, trade, entry_day, exit_day, days_held, pnl_r, mae_r, weight)
+            enriched.append(rec)
+            closing_by_day[exit_day].append(rec)
+            for d in range(entry_day, exit_day + 1):
+                active_by_day[d].append(rec)
+
+        active_day_ids = sorted(active_by_day.keys())
+        active_day_dates = {qt_day_date_str(day_id) for day_id in active_day_ids}
+        start_str = qt_day_date_str(active_day_ids[0])
+        end_str = qt_day_date_str(active_day_ids[-1])
+        weekday_dates = set(pd.bdate_range(start_str, end_str).strftime("%Y-%m-%d").tolist())
+        weekday_dates.update(active_day_dates)
+        total_days = max(len(active_day_ids), len(weekday_dates))
+
+        day_slots_w: list[list[tuple[float, float, int, list[float]]]] = []
+        for day_id in active_day_ids:
+            closing_recs = closing_by_day.get(day_id)
+            if not closing_recs:
+                # Intermediate holding day: concurrent floating MAE only, zero PnL & zero jitter.
+                holding_mae = sum(rec[6] / float(rec[4]) for rec in active_by_day[day_id])
+                day_slots_w.append([(0.0, holding_mae, 0, [])])
+                continue
+
+            ordered_recs = sorted(
+                closing_recs,
+                key=lambda r: (r[1].entry_ts_ms, r[1].exit_ts_ms, r[1].trade_id),
+            )
+            day_active_recs = active_by_day[day_id]
+            clusters: list[tuple[int, int, float, float, int, set[int], list[float]]] = []
+            cur_start = 0
+            cur_end = 0
+            cur_pnl = 0.0
+            cur_mae = 0.0
+            cur_count = 0
+            cur_idxs: set[int] = set()
+            cur_weights: list[float] = []
+
+            for rec in ordered_recs:
+                r_idx, r_trade, _, _, _, r_pnl, r_mae, r_weight = rec
+                if not cur_idxs:
+                    cur_start = r_trade.entry_ts_ms
+                    cur_end = r_trade.exit_ts_ms
+                    cur_pnl = r_pnl
+                    cur_mae = r_mae
+                    cur_count = 1
+                    cur_idxs = {r_idx}
+                    cur_weights = [r_weight]
+                elif r_trade.entry_ts_ms < cur_end:
+                    cur_end = max(cur_end, r_trade.exit_ts_ms)
+                    cur_pnl += r_pnl
+                    cur_mae += r_mae
+                    cur_count += 1
+                    cur_idxs.add(r_idx)
+                    cur_weights.append(r_weight)
+                else:
+                    clusters.append(
+                        (cur_start, cur_end, cur_pnl, cur_mae, cur_count, cur_idxs, cur_weights)
+                    )
+                    cur_start = r_trade.entry_ts_ms
+                    cur_end = r_trade.exit_ts_ms
+                    cur_pnl = r_pnl
+                    cur_mae = r_mae
+                    cur_count = 1
+                    cur_idxs = {r_idx}
+                    cur_weights = [r_weight]
+            if cur_idxs:
+                clusters.append(
+                    (cur_start, cur_end, cur_pnl, cur_mae, cur_count, cur_idxs, cur_weights)
+                )
+
+            slots_w: list[tuple[float, float, int, list[float]]] = []
+            for c_start, c_end, c_pnl, c_mae, c_count, c_idxs, c_weights in clusters:
+                overlap_mae = sum(
+                    o_rec[6] / float(o_rec[4])
+                    for o_rec in day_active_recs
+                    if o_rec[0] not in c_idxs
+                    and o_rec[1].entry_ts_ms < c_end
+                    and o_rec[1].exit_ts_ms > c_start
+                )
+                slots_w.append((c_pnl, c_mae + overlap_mae, c_count, c_weights))
+            day_slots_w.append(slots_w)
+
+        max_slots = max(len(slots) for slots in day_slots_w)
+        day_pnl_r = np.zeros((total_days, max_slots), dtype=np.float64)
+        day_mae_r = np.zeros((total_days, max_slots), dtype=np.float64)
+        day_active = np.zeros((total_days, max_slots), dtype=bool)
+        day_cluster_size = np.zeros((total_days, max_slots), dtype=np.int32)
+        day_leg_weights: np.ndarray | None = None
+        if use_trade_risk_usd:
+            max_k = max(
+                (len(w) for slots in day_slots_w for _, _, _, w in slots),
+                default=0,
+            )
+            day_leg_weights = np.zeros((total_days, max_slots, max_k), dtype=np.float64)
+
+        for row_idx, slots_w in enumerate(day_slots_w):
+            for slot_idx, (pnl_r, mae_r, cluster_size, weights) in enumerate(slots_w):
+                day_pnl_r[row_idx, slot_idx] = pnl_r
+                day_mae_r[row_idx, slot_idx] = mae_r
+                day_active[row_idx, slot_idx] = True
+                day_cluster_size[row_idx, slot_idx] = cluster_size
+                if day_leg_weights is not None and weights:
+                    day_leg_weights[row_idx, slot_idx, : len(weights)] = weights
+
+        return _DayPool(
+            day_pnl_r=day_pnl_r,
+            day_mae_r=day_mae_r,
+            day_active=day_active,
+            day_cluster_size=day_cluster_size,
+            day_leg_weights=day_leg_weights,
+        )
+
+    by_day: dict[int, list[TradeRecord]] = defaultdict(list)
+    for trade in trades:
+        by_day[int(trade.qt_day_id)].append(trade)
 
     active_day_ids = sorted(by_day.keys())
     active_day_dates = {qt_day_date_str(day_id) for day_id in active_day_ids}
@@ -182,26 +348,24 @@ def _build_day_pool(
     weekday_dates.update(active_day_dates)
 
     total_days = max(len(active_day_ids), len(weekday_dates))
-    all_mae_zero = all(float(t.mae_pts) <= 0.0 for t in trades)
 
-    day_slots: list[list[tuple[float, float, int]]] = []
+    day_slots: list[list[tuple[float, float, int, list[float]]]] = []
     for day_id in active_day_ids:
         ordered = sorted(
             by_day[day_id],
             key=lambda t: (t.entry_ts_ms, t.exit_ts_ms, t.trade_id),
         )
         if not aggregate_overlapping_mae:
-            slots = [
-                (
-                    *_trade_pnl_and_mae_r(
-                        trade,
-                        all_mae_zero=all_mae_zero,
-                        conservative_missing_mae=conservative_missing_mae,
-                    ),
-                    1,
+            slots = []
+            for trade in ordered:
+                pnl_r, mae_r, weight = _trade_pnl_mae_and_weight(
+                    trade,
+                    all_mae_zero=all_mae_zero,
+                    conservative_missing_mae=conservative_missing_mae,
+                    starting_balance=starting_balance,
+                    use_trade_risk_usd=use_trade_risk_usd,
                 )
-                for trade in ordered
-            ]
+                slots.append((pnl_r, mae_r, 1, [weight]))
         else:
             slots = []
             has_cluster = False
@@ -209,11 +373,14 @@ def _build_day_pool(
             cur_pnl_r = 0.0
             cur_mae_r = 0.0
             cur_count = 0
+            cur_weights = []
             for trade in ordered:
-                pnl_r, mae_r = _trade_pnl_and_mae_r(
+                pnl_r, mae_r, weight = _trade_pnl_mae_and_weight(
                     trade,
                     all_mae_zero=all_mae_zero,
                     conservative_missing_mae=conservative_missing_mae,
+                    starting_balance=starting_balance,
+                    use_trade_risk_usd=use_trade_risk_usd,
                 )
                 if not has_cluster:
                     has_cluster = True
@@ -221,20 +388,23 @@ def _build_day_pool(
                     cur_pnl_r = pnl_r
                     cur_mae_r = mae_r
                     cur_count = 1
+                    cur_weights = [weight]
                 elif trade.entry_ts_ms < cur_end:
                     # Strict '<': simultaneous open interval merges; touching endpoints stay sequential.
                     cur_end = max(cur_end, trade.exit_ts_ms)
                     cur_pnl_r += pnl_r
                     cur_mae_r += mae_r
                     cur_count += 1
+                    cur_weights.append(weight)
                 else:
-                    slots.append((cur_pnl_r, cur_mae_r, cur_count))
+                    slots.append((cur_pnl_r, cur_mae_r, cur_count, cur_weights))
                     cur_end = trade.exit_ts_ms
                     cur_pnl_r = pnl_r
                     cur_mae_r = mae_r
                     cur_count = 1
+                    cur_weights = [weight]
             if has_cluster:
-                slots.append((cur_pnl_r, cur_mae_r, cur_count))
+                slots.append((cur_pnl_r, cur_mae_r, cur_count, cur_weights))
         day_slots.append(slots)
 
     max_slots = max(len(slots) for slots in day_slots)
@@ -242,19 +412,29 @@ def _build_day_pool(
     day_mae_r = np.zeros((total_days, max_slots), dtype=np.float64)
     day_active = np.zeros((total_days, max_slots), dtype=bool)
     day_cluster_size = np.zeros((total_days, max_slots), dtype=np.int32)
+    day_leg_weights = None
+    if use_trade_risk_usd:
+        max_k = max(
+            (len(w) for slots in day_slots for _, _, _, w in slots),
+            default=0,
+        )
+        day_leg_weights = np.zeros((total_days, max_slots, max_k), dtype=np.float64)
 
     for row_idx, slots in enumerate(day_slots):
-        for slot_idx, (pnl_r, mae_r, cluster_size) in enumerate(slots):
+        for slot_idx, (pnl_r, mae_r, cluster_size, weights) in enumerate(slots):
             day_pnl_r[row_idx, slot_idx] = pnl_r
             day_mae_r[row_idx, slot_idx] = mae_r
             day_active[row_idx, slot_idx] = True
             day_cluster_size[row_idx, slot_idx] = cluster_size
+            if day_leg_weights is not None and weights:
+                day_leg_weights[row_idx, slot_idx, : len(weights)] = weights
 
     return _DayPool(
         day_pnl_r=day_pnl_r,
         day_mae_r=day_mae_r,
         day_active=day_active,
         day_cluster_size=day_cluster_size,
+        day_leg_weights=day_leg_weights,
     )
 
 
@@ -262,15 +442,24 @@ def _sample_cluster_jitter(
     rng: np.random.Generator,
     cluster_sizes: np.ndarray,
     cost_jitter_r: float,
+    *,
+    leg_weights: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Sample independent uniform cost jitters summed over each slot's leg count."""
+    """Sample independent uniform cost jitters summed over each slot's leg weights or counts."""
     if cost_jitter_r <= 0.0 or cluster_sizes.size == 0:
         return np.zeros(cluster_sizes.size, dtype=np.float64)
+    if leg_weights is not None:
+        max_k = int(leg_weights.shape[1]) if leg_weights.ndim == 2 else 0
+        if max_k <= 0:
+            return np.zeros(cluster_sizes.size, dtype=np.float64)
+        draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=(cluster_sizes.size, max_k))
+        return (draws * leg_weights).sum(axis=1)
     max_k = int(cluster_sizes.max())
     if max_k <= 0:
         return np.zeros(cluster_sizes.size, dtype=np.float64)
     if max_k <= 1:
-        return rng.uniform(-cost_jitter_r, cost_jitter_r, size=cluster_sizes.size)
+        draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=cluster_sizes.size)
+        return np.where(cluster_sizes > 0, draws, 0.0)
     draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=(cluster_sizes.size, max_k))
     cols = np.arange(max_k, dtype=np.int32)[None, :]
     mask = cols < cluster_sizes[:, None]
@@ -331,6 +520,7 @@ class PropSimulator:
             if pool.day_cluster_size is not None
             else day_active.astype(np.int32)
         )
+        day_leg_weights = pool.day_leg_weights
         n_days = pool.n_days
         max_trades = pool.max_trades_per_day
 
@@ -357,8 +547,16 @@ class PropSimulator:
                 pnl_r = day_pnl_r[s_days, slot]
                 mae_r = day_mae_r[s_days, slot]
                 if cost_jitter_r > 0.0:
+                    leg_w_sub = (
+                        day_leg_weights[s_days, slot, :]
+                        if day_leg_weights is not None
+                        else None
+                    )
                     pnl_r = pnl_r + _sample_cluster_jitter(
-                        rng, day_cluster_size[s_days, slot], cost_jitter_r
+                        rng,
+                        day_cluster_size[s_days, slot],
+                        cost_jitter_r,
+                        leg_weights=leg_w_sub,
                     )
 
                 eq_s = eq_a[sub]
@@ -458,6 +656,7 @@ class PropSimulator:
             if pool.day_cluster_size is not None
             else day_active.astype(np.int32)
         )
+        day_leg_weights = pool.day_leg_weights
         n_days = pool.n_days
         max_trades = pool.max_trades_per_day
 
@@ -483,8 +682,16 @@ class PropSimulator:
                 pnl_r = day_pnl_r[s_days, slot]
                 mae_r = day_mae_r[s_days, slot]
                 if cost_jitter_r > 0.0:
+                    leg_w_sub = (
+                        day_leg_weights[s_days, slot, :]
+                        if day_leg_weights is not None
+                        else None
+                    )
                     pnl_r = pnl_r + _sample_cluster_jitter(
-                        rng, day_cluster_size[s_days, slot], cost_jitter_r
+                        rng,
+                        day_cluster_size[s_days, slot],
+                        cost_jitter_r,
+                        leg_weights=leg_w_sub,
                     )
 
                 eq_s = eq_a[sub]
@@ -523,6 +730,8 @@ class PropSimulator:
         max_challenge_days: int = 500,
         conservative_missing_mae: bool = True,
         aggregate_overlapping_mae: bool = False,
+        use_trade_risk_usd: bool = False,
+        span_multiday_overlaps: bool = False,
     ) -> list[PropSimSummary]:
         """Run deterministic block-day bootstrap Monte Carlo sweeps across fixed-% risk tiers."""
         if cost_jitter_r < 0.0:
@@ -534,6 +743,9 @@ class PropSimulator:
             trades,
             conservative_missing_mae=conservative_missing_mae,
             aggregate_overlapping_mae=aggregate_overlapping_mae,
+            starting_balance=self.cfg.starting_balance,
+            use_trade_risk_usd=use_trade_risk_usd,
+            span_multiday_overlaps=span_multiday_overlaps,
         )
         summaries: list[PropSimSummary] = []
 

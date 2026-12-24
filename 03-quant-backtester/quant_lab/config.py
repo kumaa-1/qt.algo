@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from quant_lab.engine.macro_calendar import MacroBlackoutMode
+
 
 @dataclass(frozen=True)
 class StrategyConfig:
@@ -66,14 +68,15 @@ class CostConfig:
     slippage_per_side_pts: float = 0.5
     stress_multiplier: float = 1.0
     spread_london: float | None = None
+    swap_bps_per_night: float = 0.0
 
 
 def cost_config_for_symbol(
-    symbol: Literal["NAS100", "SP500"],
+    symbol: Literal["NAS100", "SP500", "USDJPY", "EURUSD", "GBPUSD"],
     *,
     stress_multiplier: float = 1.0,
 ) -> CostConfig:
-    """Return canonical transaction-cost presets for supported equity index CFDs."""
+    """Return canonical transaction-cost presets for supported equity index and FX CFDs."""
     if symbol == "NAS100":
         return CostConfig(
             spread_ny_am=1.5,
@@ -93,6 +96,39 @@ def cost_config_for_symbol(
             slippage_per_side_pts=0.15,
             stress_multiplier=stress_multiplier,
             spread_london=0.5,
+        )
+    if symbol == "EURUSD":
+        return CostConfig(
+            spread_ny_am=0.00008,
+            spread_ny_open=0.00012,
+            spread_ny_pm=0.00008,
+            commission_rt_pts=0.00007,
+            slippage_per_side_pts=0.00003,
+            stress_multiplier=stress_multiplier,
+            spread_london=0.00008,
+            swap_bps_per_night=0.8,
+        )
+    if symbol == "GBPUSD":
+        return CostConfig(
+            spread_ny_am=0.00010,
+            spread_ny_open=0.00015,
+            spread_ny_pm=0.00010,
+            commission_rt_pts=0.00007,
+            slippage_per_side_pts=0.00004,
+            stress_multiplier=stress_multiplier,
+            spread_london=0.00010,
+            swap_bps_per_night=0.8,
+        )
+    if symbol == "USDJPY":
+        return CostConfig(
+            spread_ny_am=0.010,
+            spread_ny_open=0.015,
+            spread_ny_pm=0.010,
+            commission_rt_pts=0.007,
+            slippage_per_side_pts=0.004,
+            stress_multiplier=stress_multiplier,
+            spread_london=0.010,
+            swap_bps_per_night=0.8,
         )
     raise ValueError(f"Unsupported symbol: {symbol!r}")
 
@@ -146,6 +182,26 @@ class QtTdoMrConfig:
 
 
 @dataclass(frozen=True)
+class QtFxSwingConfig:
+    """Configuration for the multi-day QT-FX-Swing breakout/trend sleeve."""
+
+    lookback_days: int = 5
+    open_filter: Literal["none", "with_two", "with_tdo"] = "none"
+    sl_atr_mult: float = 0.75
+    exit_mode: Literal["trail_2d_hl", "trail_3d_hl", "trail_atr_1_5", "rr_3_0"] = "trail_2d_hl"
+    trail_buf_atr: float = 0.05
+    trail_atr_mult: float = 1.5
+    max_chase_atr: float = 0.50
+    target_rr_override: float | None = None
+    entry_session_filter: Literal["london_ny", "all_24h"] = "london_ny"
+    weekend_flat: bool = False
+    base_risk_pct: float = 0.25
+    max_trades_per_day: int = 1
+    macro_blackout_mode: MacroBlackoutMode = "none"
+    min_completed_day_bars: int = 4
+
+
+@dataclass(frozen=True)
 class PortfolioConfig:
     """Configuration for the multi-sleeve, multi-symbol QT-Dual v2 portfolio."""
 
@@ -159,6 +215,8 @@ class PortfolioConfig:
         "QT_TDO_MR:NAS100",
         "QT_TDO_MR:SP500",
     )
+    leg_risk_pct_map: dict[str, float] | None = None
+    book_on_exit_day: bool = False
 
 
 @dataclass(frozen=True)

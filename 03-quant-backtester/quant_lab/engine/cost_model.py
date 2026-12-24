@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Literal
 
 from quant_lab.config import CostConfig
-from quant_lab.engine.sessions import get_us_eastern_offset
+from quant_lab.engine.sessions import get_us_eastern_offset, qt_day_id_from_ts_ms
 from quant_lab.strategies.base import TradeRecord
 
 ExitKind = Literal["SL", "TP", "EOD_FLAT", "MACRO_FLAT"]
@@ -55,6 +55,17 @@ class CostModel:
         """Return round-trip commission equivalent in index points."""
         return self.cfg.commission_rt_pts * self.cfg.stress_multiplier
 
+    def swap_pts(self, entry_price: float, nights_held: int) -> float:
+        """Return conservative overnight financing cost in price units for held QT nights."""
+        if self.cfg.swap_bps_per_night <= 0.0 or nights_held <= 0 or entry_price <= 0.0:
+            return 0.0
+        return (
+            entry_price
+            * (self.cfg.swap_bps_per_night / 10_000.0)
+            * float(nights_held)
+            * self.cfg.stress_multiplier
+        )
+
     def apply_cost_overlay_to_trades(
         self,
         trades: list[TradeRecord],
@@ -85,6 +96,11 @@ class CostModel:
                 + self.exit_slippage_pts(exit_kind)
                 + self.commission_rt_pts()
             )
+            if self.cfg.swap_bps_per_night > 0.0:
+                nights_held = max(
+                    0, qt_day_id_from_ts_ms(trade.exit_ts_ms) - int(trade.qt_day_id)
+                )
+                extra_pts += self.swap_pts(trade.entry_price, nights_held)
             if include_spread and spread_factor > 0.0:
                 en_h, en_m = _ny_hour_minute(trade.entry_ts_ms)
                 ex_h, ex_m = _ny_hour_minute(trade.exit_ts_ms)
