@@ -1,0 +1,3476 @@
+{
+  "phase": "stage1-py",
+  "split": "IS",
+  "start_date": "2020-01-01",
+  "end_date": "2023-12-31",
+  "cutoff_exclusive": "2024-01-01",
+  "symbols": [
+    "USDJPY",
+    "EURUSD",
+    "GBPUSD"
+  ],
+  "data_bars": {
+    "USDJPY": {
+      "rows": 24916,
+      "min_utc": "2019-12-31T00:00:00+00:00",
+      "max_utc": "2023-12-29T21:00:00+00:00"
+    },
+    "EURUSD": {
+      "rows": 24916,
+      "min_utc": "2019-12-31T00:00:00+00:00",
+      "max_utc": "2023-12-29T21:00:00+00:00"
+    },
+    "GBPUSD": {
+      "rows": 24916,
+      "min_utc": "2019-12-31T00:00:00+00:00",
+      "max_utc": "2023-12-29T21:00:00+00:00"
+    }
+  },
+  "cost_configs_1x": {
+    "USDJPY": {
+      "spread_ny_am": 0.003,
+      "spread_ny_open": 0.004,
+      "spread_ny_pm": 0.003,
+      "commission_rt_pts": 0.007,
+      "slippage_per_side_pts": 0.004,
+      "stress_multiplier": 1.0,
+      "spread_london": 0.003,
+      "swap_bps_per_night": 0.8
+    },
+    "EURUSD": {
+      "spread_ny_am": 2e-05,
+      "spread_ny_open": 3e-05,
+      "spread_ny_pm": 2e-05,
+      "commission_rt_pts": 7e-05,
+      "slippage_per_side_pts": 3e-05,
+      "stress_multiplier": 1.0,
+      "spread_london": 2e-05,
+      "swap_bps_per_night": 0.8
+    },
+    "GBPUSD": {
+      "spread_ny_am": 4e-05,
+      "spread_ny_open": 5e-05,
+      "spread_ny_pm": 4e-05,
+      "commission_rt_pts": 7e-05,
+      "slippage_per_side_pts": 4e-05,
+      "stress_multiplier": 1.0,
+      "spread_london": 4e-05,
+      "swap_bps_per_night": 0.8
+    }
+  },
+  "cost_configs_2x": {
+    "USDJPY": {
+      "spread_ny_am": 0.003,
+      "spread_ny_open": 0.004,
+      "spread_ny_pm": 0.003,
+      "commission_rt_pts": 0.007,
+      "slippage_per_side_pts": 0.004,
+      "stress_multiplier": 2.0,
+      "spread_london": 0.003,
+      "swap_bps_per_night": 0.8
+    },
+    "EURUSD": {
+      "spread_ny_am": 2e-05,
+      "spread_ny_open": 3e-05,
+      "spread_ny_pm": 2e-05,
+      "commission_rt_pts": 7e-05,
+      "slippage_per_side_pts": 3e-05,
+      "stress_multiplier": 2.0,
+      "spread_london": 2e-05,
+      "swap_bps_per_night": 0.8
+    },
+    "GBPUSD": {
+      "spread_ny_am": 4e-05,
+      "spread_ny_open": 5e-05,
+      "spread_ny_pm": 4e-05,
+      "commission_rt_pts": 7e-05,
+      "slippage_per_side_pts": 4e-05,
+      "stress_multiplier": 2.0,
+      "spread_london": 4e-05,
+      "swap_bps_per_night": 0.8
+    }
+  },
+  "portfolio_config": {
+    "starting_balance": 100000.0,
+    "per_leg_risk_pct": 0.25,
+    "max_open_risk_pct": 1.0,
+    "portfolio_daily_breaker_pct": 2.0,
+    "tie_break_order": [
+      "FX_SWING:USDJPY",
+      "FX_SWING:EURUSD",
+      "FX_SWING:GBPUSD"
+    ],
+    "book_on_exit_day": true
+  },
+  "registry_path": "C:\\Users\\Admin\\Downloads\\Project 1\\projects\\03-quant-backtester\\reports\\experiment_registry_v3.jsonl",
+  "n_v3_selection_trials": 8,
+  "synth_generated": [],
+  "empirical_trial_sr_std": 0.014374557465255391,
+  "oos_run_count": 0,
+  "script_hash": "adccf0e18cab5055",
+  "rule0_thresholds": {
+    "min_basket_pf_1x": 1.25,
+    "min_basket_pf_2x": 1.15,
+    "min_pos_years": 3,
+    "min_total_trades": 150,
+    "min_pair_pf_1x_profitable": 1.1,
+    "min_profitable_pairs": 2,
+    "min_pair_pf_1x": 0.9
+  },
+  "configs": [
+    {
+      "tag": "fx_00_anchor",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_2d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 156,
+          "trades_2x": 157,
+          "win_rate": 0.27564102564102566,
+          "pf_1x": 1.1518896012891795,
+          "pf_2x": 0.9575489436044503,
+          "expectancy_r": 0.0898981548531969,
+          "total_r": 14.024112157098715,
+          "total_r_2x": -4.309905220460117,
+          "net_pnl_usd": 3506.0280392746768,
+          "net_pnl_usd_2x": -1077.4763051150323,
+          "sharpe_annual": 0.27345567444318025,
+          "max_dd_pct": 6.053636853381545,
+          "max_consec_losses": 14,
+          "pos_years": 2,
+          "max_year_r_share": 1.3982307614930116,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 43,
+              "win_rate": 0.23255813953488372,
+              "profit_factor": 0.624925488714854,
+              "total_r": -10.027482525957337,
+              "expectancy_r": -0.23319726804551946,
+              "net_pnl_usd": -2506.8706314893343
+            },
+            "2021": {
+              "count": 38,
+              "win_rate": 0.23684210526315788,
+              "profit_factor": 0.9838743566856847,
+              "total_r": -0.36206454431063195,
+              "expectancy_r": -0.009528014323964,
+              "net_pnl_usd": -90.51613607765714
+            },
+            "2022": {
+              "count": 35,
+              "win_rate": 0.34285714285714286,
+              "profit_factor": 1.9540428411549458,
+              "total_r": 19.608945020683525,
+              "expectancy_r": 0.5602555720195292,
+              "net_pnl_usd": 4902.236255170881
+            },
+            "2023": {
+              "count": 40,
+              "win_rate": 0.3,
+              "profit_factor": 1.2126914356268648,
+              "total_r": 4.804714206683149,
+              "expectancy_r": 0.12011785516707874,
+              "net_pnl_usd": 1201.1785516707873
+            }
+          },
+          "avg_nights_held": 5.243589743589744,
+          "max_nights_held": 31,
+          "total_nights_held": 818,
+          "total_swap_usd": 3274.0721793601315,
+          "total_swap_r": 13.096288717440524,
+          "total_swap_usd_2x": 6496.1159590185225,
+          "total_swap_r_2x": 25.98446383607409,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 155
+          },
+          "strategy_stats_1x": {
+            "signals": 156,
+            "long_signals": 84,
+            "short_signals": 72,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 9,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 59,
+            "total_trades": 156,
+            "wins": 43,
+            "losses": 113,
+            "breakevens": 0,
+            "win_rate": 0.27564102564102566,
+            "net_pnl": 3506.0280392746768,
+            "final_equity": 103506.02803927466,
+            "max_dd_pct": 6.053636853381545
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 178,
+          "trades_2x": 178,
+          "win_rate": 0.2640449438202247,
+          "pf_1x": 0.7439811402030753,
+          "pf_2x": 0.6207522824510204,
+          "expectancy_r": -0.16082676799253975,
+          "total_r": -28.627164702672076,
+          "total_r_2x": -45.502991212866505,
+          "net_pnl_usd": -7156.791175668019,
+          "net_pnl_usd_2x": -11375.747803216622,
+          "sharpe_annual": -0.6790923998244844,
+          "max_dd_pct": 11.013450429904799,
+          "max_consec_losses": 9,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 41,
+              "win_rate": 0.2682926829268293,
+              "profit_factor": 1.2782590244221244,
+              "total_r": 6.8505718107172475,
+              "expectancy_r": 0.16708711733456702,
+              "net_pnl_usd": 1712.6429526793127
+            },
+            "2021": {
+              "count": 51,
+              "win_rate": 0.19607843137254902,
+              "profit_factor": 0.4524347933774789,
+              "total_r": -19.79674920155411,
+              "expectancy_r": -0.38817155297164924,
+              "net_pnl_usd": -4949.187300388529
+            },
+            "2022": {
+              "count": 44,
+              "win_rate": 0.3409090909090909,
+              "profit_factor": 0.8275837791619655,
+              "total_r": -4.415929106912621,
+              "expectancy_r": -0.10036202515710503,
+              "net_pnl_usd": -1103.982276728155
+            },
+            "2023": {
+              "count": 42,
+              "win_rate": 0.2619047619047619,
+              "profit_factor": 0.5570352780131236,
+              "total_r": -11.265058204922589,
+              "expectancy_r": -0.2682156715457759,
+              "net_pnl_usd": -2816.2645512306485
+            }
+          },
+          "avg_nights_held": 4.455056179775281,
+          "max_nights_held": 21,
+          "total_nights_held": 793,
+          "total_swap_usd": 3204.93103510508,
+          "total_swap_r": 12.819724140420304,
+          "total_swap_usd_2x": 6372.906686200415,
+          "total_swap_r_2x": 25.49162674480167,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 177
+          },
+          "strategy_stats_1x": {
+            "signals": 178,
+            "long_signals": 91,
+            "short_signals": 87,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 38,
+            "total_trades": 178,
+            "wins": 47,
+            "losses": 131,
+            "breakevens": 0,
+            "win_rate": 0.2640449438202247,
+            "net_pnl": -7156.791175668019,
+            "final_equity": 92843.20882433197,
+            "max_dd_pct": 11.013450429904799
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 176,
+          "trades_2x": 176,
+          "win_rate": 0.26136363636363635,
+          "pf_1x": 0.6215085893647966,
+          "pf_2x": 0.5332197724185852,
+          "expectancy_r": -0.23935489095627477,
+          "total_r": -42.12646080830436,
+          "total_r_2x": -54.92847081583091,
+          "net_pnl_usd": -10531.615202076096,
+          "net_pnl_usd_2x": -13732.117703957741,
+          "sharpe_annual": -1.0671103887125672,
+          "max_dd_pct": 12.025667069756322,
+          "max_consec_losses": 21,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 43,
+              "win_rate": 0.13953488372093023,
+              "profit_factor": 0.7472456230189019,
+              "total_r": -7.277805843696902,
+              "expectancy_r": -0.16925129869062563,
+              "net_pnl_usd": -1819.4514609242253
+            },
+            "2021": {
+              "count": 43,
+              "win_rate": 0.37209302325581395,
+              "profit_factor": 0.3551594303903407,
+              "total_r": -17.10154489903266,
+              "expectancy_r": -0.3977103464891316,
+              "net_pnl_usd": -4275.386224758165
+            },
+            "2022": {
+              "count": 45,
+              "win_rate": 0.3333333333333333,
+              "profit_factor": 0.9411776241994682,
+              "total_r": -1.5824022071287642,
+              "expectancy_r": -0.03516449349175032,
+              "net_pnl_usd": -395.600551782191
+            },
+            "2023": {
+              "count": 45,
+              "win_rate": 0.2,
+              "profit_factor": 0.4442260435865105,
+              "total_r": -16.164707858446064,
+              "expectancy_r": -0.3592157301876903,
+              "net_pnl_usd": -4041.1769646115163
+            }
+          },
+          "avg_nights_held": 4.232954545454546,
+          "max_nights_held": 18,
+          "total_nights_held": 745,
+          "total_swap_usd": 2384.095601858745,
+          "total_swap_r": 9.536382407434976,
+          "total_swap_usd_2x": 4743.288302775157,
+          "total_swap_r_2x": 18.973153211100627,
+          "exit_reasons_1x": {
+            "SL": 176
+          },
+          "strategy_stats_1x": {
+            "signals": 176,
+            "long_signals": 89,
+            "short_signals": 87,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 17,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 39,
+            "total_trades": 176,
+            "wins": 46,
+            "losses": 130,
+            "breakevens": 0,
+            "win_rate": 0.26136363636363635,
+            "net_pnl": -10531.615202076096,
+            "final_equity": 89468.38479792389,
+            "max_dd_pct": 12.025667069756322
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 510,
+        "trades_2x": 511,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.26666666666666666,
+        "profit_factor": 0.8201623898662623,
+        "stress2x_pf": 0.6911959579883751,
+        "expectancy_r": -0.11123433990956412,
+        "total_r": -56.7295133538777,
+        "total_r_2x": -104.74136724915755,
+        "net_pnl_usd": -14182.378338469432,
+        "net_pnl_usd_2x": -26185.341812289385,
+        "return_pct": -14.182378338469432,
+        "sharpe_annual": -0.7328327607514018,
+        "sortino_annual": -1.4770410869730595,
+        "max_dd_pct": 22.850859664086016,
+        "calmar": -0.1495255401064233,
+        "ulcer_index": 14.445521405455457,
+        "max_consec_losses": 22,
+        "pos_years": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 127,
+            "win_rate": 0.2125984251968504,
+            "profit_factor": 0.8695574146643611,
+            "total_r": -10.454716558937001,
+            "expectancy_r": -0.0823206028262756,
+            "net_pnl_usd": -2613.6791397342463
+          },
+          "2021": {
+            "count": 132,
+            "win_rate": 0.26515151515151514,
+            "profit_factor": 0.562299071238739,
+            "total_r": -37.260358644897416,
+            "expectancy_r": -0.2822754442795259,
+            "net_pnl_usd": -9315.089661224354
+          },
+          "2022": {
+            "count": 124,
+            "win_rate": 0.3387096774193548,
+            "profit_factor": 1.18627600162879,
+            "total_r": 13.610613706642141,
+            "expectancy_r": 0.10976301376324307,
+            "net_pnl_usd": 3402.6534266605386
+          },
+          "2023": {
+            "count": 127,
+            "win_rate": 0.25196850393700787,
+            "profit_factor": 0.7065727050339417,
+            "total_r": -22.62505185668552,
+            "expectancy_r": -0.17815001461957103,
+            "net_pnl_usd": -5656.26296417138
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 14,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.372,
+          "p_inactivity_breach": 0.0022
+        },
+        "avg_nights_held": 4.6196078431372545,
+        "max_nights_held": 31,
+        "total_nights_held": 2356,
+        "total_swap_usd": 8863.098816323953,
+        "total_swap_r": 35.45239526529583,
+        "avg_swap_usd_per_trade": 17.378625130046967,
+        "total_swap_usd_2x": 17612.310947994072,
+        "total_swap_r_2x": 70.44924379197636,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": -0.008496112213172154,
+            "GBPUSD": 0.007687841195510539
+          },
+          "EURUSD": {
+            "USDJPY": -0.008496112213172152,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.0062636092564429735
+          },
+          "GBPUSD": {
+            "USDJPY": 0.007687841195510539,
+            "EURUSD": 0.0062636092564429735,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.007687841195510539,
+        "mean_pairwise_corr": 0.001818446079593787,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 2,
+          "SL": 508
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 156,
+            "dropped": 0,
+            "total_r": 14.024112157098715,
+            "net_pnl_usd": 3506.0280392746768,
+            "profit_factor": 1.1518896012891795
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 178,
+            "dropped": 0,
+            "total_r": -28.627164702672076,
+            "net_pnl_usd": -7156.791175668019,
+            "profit_factor": 0.7439811402030753
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 176,
+            "dropped": 0,
+            "total_r": -42.12646080830436,
+            "net_pnl_usd": -10531.615202076096,
+            "profit_factor": 0.6215085893647966
+          }
+        },
+        "dsr_v3_null": 0.0036481253608863454,
+        "dsr_v3_emp": 0.02424895067196794
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8201623898662623,
+          "basket_pf_2x": 0.6911959579883751,
+          "pos_years": 1,
+          "total_trades": 510,
+          "profitable_pairs_ge_1_10": 1,
+          "min_pair_pf_1x": 0.6215085893647966
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8202 < 1.25",
+          "basket_pf_2x=0.6912 < 1.15",
+          "pos_years=1 < 3",
+          "profitable_pairs_ge_1_10=1 < 2",
+          "min_pair_pf_1x=0.6215 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_01_lb3",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 3,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_2d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 203,
+          "trades_2x": 203,
+          "win_rate": 0.3054187192118227,
+          "pf_1x": 1.1330281737743593,
+          "pf_2x": 0.9536677491584997,
+          "expectancy_r": 0.07733759490965057,
+          "total_r": 15.699531766659067,
+          "total_r_2x": -5.886140012062847,
+          "net_pnl_usd": 3924.8829416647686,
+          "net_pnl_usd_2x": -1471.535003015714,
+          "sharpe_annual": 0.28243673325884067,
+          "max_dd_pct": 4.4649326784430405,
+          "max_consec_losses": 8,
+          "pos_years": 3,
+          "max_year_r_share": 1.07147222579985,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 49,
+              "win_rate": 0.3673469387755102,
+              "profit_factor": 1.02551833977996,
+              "total_r": 0.6622516553486604,
+              "expectancy_r": 0.013515339905074702,
+              "net_pnl_usd": 165.56291383716393
+            },
+            "2021": {
+              "count": 47,
+              "win_rate": 0.3191489361702128,
+              "profit_factor": 1.1642471180442093,
+              "total_r": 4.32614770628569,
+              "expectancy_r": 0.09204569587841895,
+              "net_pnl_usd": 1081.5369265714228
+            },
+            "2022": {
+              "count": 48,
+              "win_rate": 0.2708333333333333,
+              "profit_factor": 1.5778890064964244,
+              "total_r": 16.821612246037645,
+              "expectancy_r": 0.35045025512578426,
+              "net_pnl_usd": 4205.403061509409
+            },
+            "2023": {
+              "count": 59,
+              "win_rate": 0.2711864406779661,
+              "profit_factor": 0.8331227685883937,
+              "total_r": -6.110479841012924,
+              "expectancy_r": -0.10356745493242243,
+              "net_pnl_usd": -1527.6199602532301
+            }
+          },
+          "avg_nights_held": 5.0344827586206895,
+          "max_nights_held": 31,
+          "total_nights_held": 1022,
+          "total_swap_usd": 4057.3374255325725,
+          "total_swap_r": 16.22934970213029,
+          "total_swap_usd_2x": 8052.793417041051,
+          "total_swap_r_2x": 32.21117366816419,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 202
+          },
+          "strategy_stats_1x": {
+            "signals": 203,
+            "long_signals": 103,
+            "short_signals": 100,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 27,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 66,
+            "total_trades": 203,
+            "wins": 62,
+            "losses": 141,
+            "breakevens": 0,
+            "win_rate": 0.3054187192118227,
+            "net_pnl": 3924.8829416647686,
+            "final_equity": 103924.88294166478,
+            "max_dd_pct": 4.4649326784430405
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 220,
+          "trades_2x": 220,
+          "win_rate": 0.2727272727272727,
+          "pf_1x": 0.7911151321367287,
+          "pf_2x": 0.6613482335789166,
+          "expectancy_r": -0.13241094732738612,
+          "total_r": -29.13040841202495,
+          "total_r_2x": -50.7037513252499,
+          "net_pnl_usd": -7282.602103006238,
+          "net_pnl_usd_2x": -12675.937831312465,
+          "sharpe_annual": -0.5801254792124682,
+          "max_dd_pct": 13.454025292501203,
+          "max_consec_losses": 12,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 45,
+              "win_rate": 0.35555555555555557,
+              "profit_factor": 1.7105419530854011,
+              "total_r": 16.558704569767237,
+              "expectancy_r": 0.36797121266149413,
+              "net_pnl_usd": 4139.676142441806
+            },
+            "2021": {
+              "count": 58,
+              "win_rate": 0.2413793103448276,
+              "profit_factor": 0.6243242234886682,
+              "total_r": -14.484309051940592,
+              "expectancy_r": -0.24972946641276883,
+              "net_pnl_usd": -3621.077262985147
+            },
+            "2022": {
+              "count": 57,
+              "win_rate": 0.2982456140350877,
+              "profit_factor": 0.7666218055507995,
+              "total_r": -8.183570766885255,
+              "expectancy_r": -0.1435714169628992,
+              "net_pnl_usd": -2045.8926917213137
+            },
+            "2023": {
+              "count": 60,
+              "win_rate": 0.21666666666666667,
+              "profit_factor": 0.458723676581411,
+              "total_r": -23.021233162966343,
+              "expectancy_r": -0.3836872193827724,
+              "net_pnl_usd": -5755.308290741586
+            }
+          },
+          "avg_nights_held": 4.6045454545454545,
+          "max_nights_held": 23,
+          "total_nights_held": 1013,
+          "total_swap_usd": 4076.406472183875,
+          "total_swap_r": 16.305625888735488,
+          "total_swap_usd_2x": 8073.324705304012,
+          "total_swap_r_2x": 32.29329882121604,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 219
+          },
+          "strategy_stats_1x": {
+            "signals": 220,
+            "long_signals": 112,
+            "short_signals": 108,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 20,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 35,
+            "total_trades": 220,
+            "wins": 60,
+            "losses": 160,
+            "breakevens": 0,
+            "win_rate": 0.2727272727272727,
+            "net_pnl": -7282.602103006238,
+            "final_equity": 92717.39789699377,
+            "max_dd_pct": 13.454025292501203
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 226,
+          "trades_2x": 226,
+          "win_rate": 0.2610619469026549,
+          "pf_1x": 0.6523393612563727,
+          "pf_2x": 0.5610546387336753,
+          "expectancy_r": -0.22349692366238474,
+          "total_r": -50.51030474769895,
+          "total_r_2x": -67.45399277016998,
+          "net_pnl_usd": -12627.57618692475,
+          "net_pnl_usd_2x": -16863.498192542495,
+          "sharpe_annual": -1.0850517951285363,
+          "max_dd_pct": 15.191391177511957,
+          "max_consec_losses": 17,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 51,
+              "win_rate": 0.27450980392156865,
+              "profit_factor": 0.9971601631717817,
+              "total_r": -0.0839756522870998,
+              "expectancy_r": -0.0016465814173941137,
+              "net_pnl_usd": -20.99391307177484
+            },
+            "2021": {
+              "count": 59,
+              "win_rate": 0.2711864406779661,
+              "profit_factor": 0.31277972068808635,
+              "total_r": -27.467430515569387,
+              "expectancy_r": -0.46554966975541334,
+              "net_pnl_usd": -6866.857628892346
+            },
+            "2022": {
+              "count": 54,
+              "win_rate": 0.35185185185185186,
+              "profit_factor": 1.2004959564005304,
+              "total_r": 6.272318566811666,
+              "expectancy_r": 0.11615404753354938,
+              "net_pnl_usd": 1568.0796417029162
+            },
+            "2023": {
+              "count": 62,
+              "win_rate": 0.16129032258064516,
+              "profit_factor": 0.34256823710492695,
+              "total_r": -29.231217146654174,
+              "expectancy_r": -0.4714712443008738,
+              "net_pnl_usd": -7307.804286663539
+            }
+          },
+          "avg_nights_held": 4.398230088495575,
+          "max_nights_held": 21,
+          "total_nights_held": 994,
+          "total_swap_usd": 3174.9037857794897,
+          "total_swap_r": 12.69961514311797,
+          "total_swap_usd_2x": 6316.650162798725,
+          "total_swap_r_2x": 25.2666006511949,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 225
+          },
+          "strategy_stats_1x": {
+            "signals": 226,
+            "long_signals": 116,
+            "short_signals": 110,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 17,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 55,
+            "total_trades": 226,
+            "wins": 59,
+            "losses": 167,
+            "breakevens": 0,
+            "win_rate": 0.2610619469026549,
+            "net_pnl": -12627.57618692475,
+            "final_equity": 87372.42381307526,
+            "max_dd_pct": 15.191391177511957
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 649,
+        "trades_2x": 649,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.27889060092449924,
+        "profit_factor": 0.8412423131272451,
+        "stress2x_pf": 0.7118188695335886,
+        "expectancy_r": -0.09852262156096281,
+        "total_r": -63.94118139306486,
+        "total_r_2x": -124.04388410748277,
+        "net_pnl_usd": -15985.295348266227,
+        "net_pnl_usd_2x": -31010.971026870655,
+        "return_pct": -15.985295348266227,
+        "sharpe_annual": -0.7171837427183195,
+        "sortino_annual": -1.4218963535395894,
+        "max_dd_pct": 27.306714692898925,
+        "calmar": -0.14103278053249685,
+        "ulcer_index": 13.2181847333509,
+        "max_consec_losses": 24,
+        "pos_years": 2,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 145,
+            "win_rate": 0.3310344827586207,
+            "profit_factor": 1.2174001325158283,
+            "total_r": 17.136980572828797,
+            "expectancy_r": 0.11818607291606067,
+            "net_pnl_usd": 4284.245143207201
+          },
+          "2021": {
+            "count": 164,
+            "win_rate": 0.27439024390243905,
+            "profit_factor": 0.6411945618396129,
+            "total_r": -37.6255918612243,
+            "expectancy_r": -0.22942434061722133,
+            "net_pnl_usd": -9406.397965306074
+          },
+          "2022": {
+            "count": 159,
+            "win_rate": 0.3081761006289308,
+            "profit_factor": 1.1561973912504442,
+            "total_r": 14.910360045964058,
+            "expectancy_r": 0.0937758493456859,
+            "net_pnl_usd": 3727.5900114910132
+          },
+          "2023": {
+            "count": 181,
+            "win_rate": 0.2154696132596685,
+            "profit_factor": 0.527849054796924,
+            "total_r": -58.36293015063344,
+            "expectancy_r": -0.32244712790405217,
+            "net_pnl_usd": -14590.732537658363
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 12,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.465,
+          "p_inactivity_breach": 0.0
+        },
+        "avg_nights_held": 4.667180277349769,
+        "max_nights_held": 31,
+        "total_nights_held": 3029,
+        "total_swap_usd": 11308.647683495927,
+        "total_swap_r": 45.23459073398381,
+        "avg_swap_usd_per_trade": 17.424726785047653,
+        "total_swap_usd_2x": 22442.768285143786,
+        "total_swap_r_2x": 89.77107314057515,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.008366454037296973,
+            "GBPUSD": 0.010545806839725736
+          },
+          "EURUSD": {
+            "USDJPY": 0.008366454037296972,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.011299110423430559
+          },
+          "GBPUSD": {
+            "USDJPY": 0.010545806839725738,
+            "EURUSD": 0.01129911042343056,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.011299110423430559,
+        "mean_pairwise_corr": 0.010070457100151088,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 3,
+          "SL": 646
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 203,
+            "dropped": 0,
+            "total_r": 15.699531766659067,
+            "net_pnl_usd": 3924.8829416647686,
+            "profit_factor": 1.1330281737743593
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 220,
+            "dropped": 0,
+            "total_r": -29.13040841202495,
+            "net_pnl_usd": -7282.602103006238,
+            "profit_factor": 0.7911151321367287
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 226,
+            "dropped": 0,
+            "total_r": -50.51030474769895,
+            "net_pnl_usd": -12627.57618692475,
+            "profit_factor": 0.6523393612563727
+          }
+        },
+        "dsr_v3_null": 0.0036030107132869003,
+        "dsr_v3_emp": 0.024518178651462035
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8412423131272451,
+          "basket_pf_2x": 0.7118188695335886,
+          "pos_years": 2,
+          "total_trades": 649,
+          "profitable_pairs_ge_1_10": 1,
+          "min_pair_pf_1x": 0.6523393612563727
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8412 < 1.25",
+          "basket_pf_2x=0.7118 < 1.15",
+          "pos_years=2 < 3",
+          "profitable_pairs_ge_1_10=1 < 2",
+          "min_pair_pf_1x=0.6523 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_02_lb10",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 10,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_2d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 110,
+          "trades_2x": 110,
+          "win_rate": 0.2818181818181818,
+          "pf_1x": 1.045469832209786,
+          "pf_2x": 0.8892481554998485,
+          "expectancy_r": 0.028688036016020258,
+          "total_r": 3.1556839617622283,
+          "total_r_2x": -8.276705618212242,
+          "net_pnl_usd": 788.9209904405587,
+          "net_pnl_usd_2x": -2069.176404553059,
+          "sharpe_annual": 0.0783137294216439,
+          "max_dd_pct": 4.9721042006678084,
+          "max_consec_losses": 13,
+          "pos_years": 1,
+          "max_year_r_share": 6.02229903603722,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 26,
+              "win_rate": 0.2692307692307692,
+              "profit_factor": 0.540360780359065,
+              "total_r": -7.867047305770604,
+              "expectancy_r": -0.3025787425296386,
+              "net_pnl_usd": -1966.7618264426508
+            },
+            "2021": {
+              "count": 29,
+              "win_rate": 0.20689655172413793,
+              "profit_factor": 0.7258001805522029,
+              "total_r": -5.67594476356036,
+              "expectancy_r": -0.19572223322621932,
+              "net_pnl_usd": -1418.98619089009
+            },
+            "2022": {
+              "count": 23,
+              "win_rate": 0.34782608695652173,
+              "profit_factor": 2.4333185098573327,
+              "total_r": 19.00447248095879,
+              "expectancy_r": 0.8262814122155995,
+              "net_pnl_usd": 4751.118120239698
+            },
+            "2023": {
+              "count": 32,
+              "win_rate": 0.3125,
+              "profit_factor": 0.8741851601444806,
+              "total_r": -2.3057964498655954,
+              "expectancy_r": -0.07205613905829986,
+              "net_pnl_usd": -576.4491124663991
+            }
+          },
+          "avg_nights_held": 4.836363636363636,
+          "max_nights_held": 22,
+          "total_nights_held": 532,
+          "total_swap_usd": 2125.3445849226155,
+          "total_swap_r": 8.501378339690463,
+          "total_swap_usd_2x": 4218.517689952115,
+          "total_swap_r_2x": 16.87407075980846,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 109
+          },
+          "strategy_stats_1x": {
+            "signals": 110,
+            "long_signals": 68,
+            "short_signals": 42,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 2,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 50,
+            "total_trades": 110,
+            "wins": 31,
+            "losses": 79,
+            "breakevens": 0,
+            "win_rate": 0.2818181818181818,
+            "net_pnl": 788.9209904405587,
+            "final_equity": 100788.92099044057,
+            "max_dd_pct": 4.9721042006678084
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 123,
+          "trades_2x": 123,
+          "win_rate": 0.3252032520325203,
+          "pf_1x": 0.9287492627311992,
+          "pf_2x": 0.7745504326223774,
+          "expectancy_r": -0.042448032611192836,
+          "total_r": -5.221108011176719,
+          "total_r_2x": -17.78170749884843,
+          "net_pnl_usd": -1305.2770027941808,
+          "net_pnl_usd_2x": -4445.42687471211,
+          "sharpe_annual": -0.14076968855306654,
+          "max_dd_pct": 6.068907165277837,
+          "max_consec_losses": 11,
+          "pos_years": 2,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 27,
+              "win_rate": 0.2962962962962963,
+              "profit_factor": 1.6346589140722672,
+              "total_r": 11.235688739946372,
+              "expectancy_r": 0.41613661999801377,
+              "net_pnl_usd": 2808.922184986592
+            },
+            "2021": {
+              "count": 37,
+              "win_rate": 0.21621621621621623,
+              "profit_factor": 0.4429798762680522,
+              "total_r": -14.430088755831223,
+              "expectancy_r": -0.39000239880624926,
+              "net_pnl_usd": -3607.5221889578065
+            },
+            "2022": {
+              "count": 24,
+              "win_rate": 0.5416666666666666,
+              "profit_factor": 1.6495677191965648,
+              "total_r": 6.765525324519532,
+              "expectancy_r": 0.2818968885216472,
+              "net_pnl_usd": 1691.3813311298832
+            },
+            "2023": {
+              "count": 35,
+              "win_rate": 0.3142857142857143,
+              "profit_factor": 0.5433353328004608,
+              "total_r": -8.7922333198114,
+              "expectancy_r": -0.25120666628032573,
+              "net_pnl_usd": -2198.0583299528507
+            }
+          },
+          "avg_nights_held": 4.699186991869919,
+          "max_nights_held": 21,
+          "total_nights_held": 578,
+          "total_swap_usd": 2395.043428979325,
+          "total_swap_r": 9.580173715917295,
+          "total_swap_usd_2x": 4762.006255675375,
+          "total_swap_r_2x": 19.048025022701502,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 122
+          },
+          "strategy_stats_1x": {
+            "signals": 123,
+            "long_signals": 65,
+            "short_signals": 58,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 20,
+            "total_trades": 123,
+            "wins": 40,
+            "losses": 83,
+            "breakevens": 0,
+            "win_rate": 0.3252032520325203,
+            "net_pnl": -1305.2770027941808,
+            "final_equity": 98694.72299720581,
+            "max_dd_pct": 6.068907165277837
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 135,
+          "trades_2x": 135,
+          "win_rate": 0.23703703703703705,
+          "pf_1x": 0.6492995066526512,
+          "pf_2x": 0.5625268004470896,
+          "expectancy_r": -0.2286852434532987,
+          "total_r": -30.872507866195324,
+          "total_r_2x": -40.74454775473822,
+          "net_pnl_usd": -7718.126966548831,
+          "net_pnl_usd_2x": -10186.136938684549,
+          "sharpe_annual": -0.8876959873126992,
+          "max_dd_pct": 8.34045997784439,
+          "max_consec_losses": 17,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 33,
+              "win_rate": 0.12121212121212122,
+              "profit_factor": 0.5597194530483514,
+              "total_r": -10.774266500845906,
+              "expectancy_r": -0.32649292426805776,
+              "net_pnl_usd": -2693.566625211476
+            },
+            "2021": {
+              "count": 35,
+              "win_rate": 0.22857142857142856,
+              "profit_factor": 0.22178823380543808,
+              "total_r": -17.329200241693435,
+              "expectancy_r": -0.4951200069055267,
+              "net_pnl_usd": -4332.300060423358
+            },
+            "2022": {
+              "count": 30,
+              "win_rate": 0.43333333333333335,
+              "profit_factor": 1.7617377826770064,
+              "total_r": 11.363941827054912,
+              "expectancy_r": 0.3787980609018304,
+              "net_pnl_usd": 2840.9854567637285
+            },
+            "2023": {
+              "count": 37,
+              "win_rate": 0.1891891891891892,
+              "profit_factor": 0.46411562703437353,
+              "total_r": -14.132982950710897,
+              "expectancy_r": -0.38197251218137557,
+              "net_pnl_usd": -3533.245737677725
+            }
+          },
+          "avg_nights_held": 4.148148148148148,
+          "max_nights_held": 20,
+          "total_nights_held": 560,
+          "total_swap_usd": 1828.5224560903155,
+          "total_swap_r": 7.3140898243612575,
+          "total_swap_usd_2x": 3637.630979461856,
+          "total_swap_r_2x": 14.55052391784742,
+          "exit_reasons_1x": {
+            "SL": 135
+          },
+          "strategy_stats_1x": {
+            "signals": 135,
+            "long_signals": 68,
+            "short_signals": 67,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 15,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 21,
+            "total_trades": 135,
+            "wins": 32,
+            "losses": 103,
+            "breakevens": 0,
+            "win_rate": 0.23703703703703705,
+            "net_pnl": -7718.126966548831,
+            "final_equity": 92281.87303345118,
+            "max_dd_pct": 8.34045997784439
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 368,
+        "trades_2x": 368,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.2798913043478261,
+        "profit_factor": 0.8572327120136832,
+        "stress2x_pf": 0.7292580140022671,
+        "expectancy_r": -0.08950524977067875,
+        "total_r": -32.93793191560978,
+        "total_r_2x": -66.80296087179883,
+        "net_pnl_usd": -8234.482978902466,
+        "net_pnl_usd_2x": -16700.740217949704,
+        "return_pct": -8.234482978902466,
+        "sharpe_annual": -0.4988233666250816,
+        "sortino_annual": -0.9775161868603544,
+        "max_dd_pct": 16.45293179246949,
+        "calmar": -0.1205762839375753,
+        "ulcer_index": 9.72989977270849,
+        "max_consec_losses": 20,
+        "pos_years": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 86,
+            "win_rate": 0.22093023255813954,
+            "profit_factor": 0.8750960812441504,
+            "total_r": -7.40562506667014,
+            "expectancy_r": -0.08611191937988535,
+            "net_pnl_usd": -1851.4062666675363
+          },
+          "2021": {
+            "count": 101,
+            "win_rate": 0.21782178217821782,
+            "profit_factor": 0.45646683507092883,
+            "total_r": -37.43523376108502,
+            "expectancy_r": -0.370645878822624,
+            "net_pnl_usd": -9358.808440271256
+          },
+          "2022": {
+            "count": 77,
+            "win_rate": 0.44155844155844154,
+            "profit_factor": 1.9621951024949214,
+            "total_r": 37.13393963253325,
+            "expectancy_r": 0.4822589562666656,
+            "net_pnl_usd": 9283.484908133312
+          },
+          "2023": {
+            "count": 104,
+            "win_rate": 0.2692307692307692,
+            "profit_factor": 0.6054772299113828,
+            "total_r": -25.23101272038789,
+            "expectancy_r": -0.24260589154219125,
+            "net_pnl_usd": -6307.753180096978
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 25,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.2911,
+          "p_inactivity_breach": 0.0236
+        },
+        "avg_nights_held": 4.538043478260869,
+        "max_nights_held": 22,
+        "total_nights_held": 1670,
+        "total_swap_usd": 6348.910469992257,
+        "total_swap_r": 25.39564187996902,
+        "avg_swap_usd_per_trade": 17.25247410323983,
+        "total_swap_usd_2x": 12618.154925089337,
+        "total_swap_r_2x": 50.472619700357356,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.026090643880703007,
+            "GBPUSD": 0.014233743220930488
+          },
+          "EURUSD": {
+            "USDJPY": 0.026090643880703007,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.009463902460748132
+          },
+          "GBPUSD": {
+            "USDJPY": 0.014233743220930488,
+            "EURUSD": 0.00946390246074813,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.026090643880703007,
+        "mean_pairwise_corr": 0.016596096520793874,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 2,
+          "SL": 366
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 110,
+            "dropped": 0,
+            "total_r": 3.1556839617622283,
+            "net_pnl_usd": 788.9209904405587,
+            "profit_factor": 1.045469832209786
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 123,
+            "dropped": 0,
+            "total_r": -5.221108011176719,
+            "net_pnl_usd": -1305.2770027941808,
+            "profit_factor": 0.9287492627311992
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 135,
+            "dropped": 0,
+            "total_r": -30.872507866195324,
+            "net_pnl_usd": -7718.126966548831,
+            "profit_factor": 0.6492995066526512
+          }
+        },
+        "dsr_v3_null": 0.010200544848203397,
+        "dsr_v3_emp": 0.05625021536745614
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8572327120136832,
+          "basket_pf_2x": 0.7292580140022671,
+          "pos_years": 1,
+          "total_trades": 368,
+          "profitable_pairs_ge_1_10": 0,
+          "min_pair_pf_1x": 0.6492995066526512
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8572 < 1.25",
+          "basket_pf_2x=0.7293 < 1.15",
+          "pos_years=1 < 3",
+          "profitable_pairs_ge_1_10=0 < 2",
+          "min_pair_pf_1x=0.6493 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_03_with_two",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "with_two",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_2d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 156,
+          "trades_2x": 157,
+          "win_rate": 0.27564102564102566,
+          "pf_1x": 1.1518896012891795,
+          "pf_2x": 0.9575489436044503,
+          "expectancy_r": 0.0898981548531969,
+          "total_r": 14.024112157098715,
+          "total_r_2x": -4.309905220460117,
+          "net_pnl_usd": 3506.0280392746768,
+          "net_pnl_usd_2x": -1077.4763051150323,
+          "sharpe_annual": 0.27345567444318025,
+          "max_dd_pct": 6.053636853381545,
+          "max_consec_losses": 14,
+          "pos_years": 2,
+          "max_year_r_share": 1.3982307614930116,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 43,
+              "win_rate": 0.23255813953488372,
+              "profit_factor": 0.624925488714854,
+              "total_r": -10.027482525957337,
+              "expectancy_r": -0.23319726804551946,
+              "net_pnl_usd": -2506.8706314893343
+            },
+            "2021": {
+              "count": 38,
+              "win_rate": 0.23684210526315788,
+              "profit_factor": 0.9838743566856847,
+              "total_r": -0.36206454431063195,
+              "expectancy_r": -0.009528014323964,
+              "net_pnl_usd": -90.51613607765714
+            },
+            "2022": {
+              "count": 35,
+              "win_rate": 0.34285714285714286,
+              "profit_factor": 1.9540428411549458,
+              "total_r": 19.608945020683525,
+              "expectancy_r": 0.5602555720195292,
+              "net_pnl_usd": 4902.236255170881
+            },
+            "2023": {
+              "count": 40,
+              "win_rate": 0.3,
+              "profit_factor": 1.2126914356268648,
+              "total_r": 4.804714206683149,
+              "expectancy_r": 0.12011785516707874,
+              "net_pnl_usd": 1201.1785516707873
+            }
+          },
+          "avg_nights_held": 5.243589743589744,
+          "max_nights_held": 31,
+          "total_nights_held": 818,
+          "total_swap_usd": 3274.0721793601315,
+          "total_swap_r": 13.096288717440524,
+          "total_swap_usd_2x": 6496.1159590185225,
+          "total_swap_r_2x": 25.98446383607409,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 155
+          },
+          "strategy_stats_1x": {
+            "signals": 156,
+            "long_signals": 84,
+            "short_signals": 72,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 9,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 59,
+            "total_trades": 156,
+            "wins": 43,
+            "losses": 113,
+            "breakevens": 0,
+            "win_rate": 0.27564102564102566,
+            "net_pnl": 3506.0280392746768,
+            "final_equity": 103506.02803927466,
+            "max_dd_pct": 6.053636853381545
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 178,
+          "trades_2x": 178,
+          "win_rate": 0.2640449438202247,
+          "pf_1x": 0.7439811402030753,
+          "pf_2x": 0.6207522824510204,
+          "expectancy_r": -0.16082676799253975,
+          "total_r": -28.627164702672076,
+          "total_r_2x": -45.502991212866505,
+          "net_pnl_usd": -7156.791175668019,
+          "net_pnl_usd_2x": -11375.747803216622,
+          "sharpe_annual": -0.6790923998244844,
+          "max_dd_pct": 11.013450429904799,
+          "max_consec_losses": 9,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 41,
+              "win_rate": 0.2682926829268293,
+              "profit_factor": 1.2782590244221244,
+              "total_r": 6.8505718107172475,
+              "expectancy_r": 0.16708711733456702,
+              "net_pnl_usd": 1712.6429526793127
+            },
+            "2021": {
+              "count": 51,
+              "win_rate": 0.19607843137254902,
+              "profit_factor": 0.4524347933774789,
+              "total_r": -19.79674920155411,
+              "expectancy_r": -0.38817155297164924,
+              "net_pnl_usd": -4949.187300388529
+            },
+            "2022": {
+              "count": 44,
+              "win_rate": 0.3409090909090909,
+              "profit_factor": 0.8275837791619655,
+              "total_r": -4.415929106912621,
+              "expectancy_r": -0.10036202515710503,
+              "net_pnl_usd": -1103.982276728155
+            },
+            "2023": {
+              "count": 42,
+              "win_rate": 0.2619047619047619,
+              "profit_factor": 0.5570352780131236,
+              "total_r": -11.265058204922589,
+              "expectancy_r": -0.2682156715457759,
+              "net_pnl_usd": -2816.2645512306485
+            }
+          },
+          "avg_nights_held": 4.455056179775281,
+          "max_nights_held": 21,
+          "total_nights_held": 793,
+          "total_swap_usd": 3204.93103510508,
+          "total_swap_r": 12.819724140420304,
+          "total_swap_usd_2x": 6372.906686200415,
+          "total_swap_r_2x": 25.49162674480167,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 177
+          },
+          "strategy_stats_1x": {
+            "signals": 178,
+            "long_signals": 91,
+            "short_signals": 87,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 38,
+            "total_trades": 178,
+            "wins": 47,
+            "losses": 131,
+            "breakevens": 0,
+            "win_rate": 0.2640449438202247,
+            "net_pnl": -7156.791175668019,
+            "final_equity": 92843.20882433197,
+            "max_dd_pct": 11.013450429904799
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 176,
+          "trades_2x": 176,
+          "win_rate": 0.26136363636363635,
+          "pf_1x": 0.6215085893647966,
+          "pf_2x": 0.5332197724185852,
+          "expectancy_r": -0.23935489095627477,
+          "total_r": -42.12646080830436,
+          "total_r_2x": -54.92847081583091,
+          "net_pnl_usd": -10531.615202076096,
+          "net_pnl_usd_2x": -13732.117703957741,
+          "sharpe_annual": -1.0671103887125672,
+          "max_dd_pct": 12.025667069756322,
+          "max_consec_losses": 21,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 43,
+              "win_rate": 0.13953488372093023,
+              "profit_factor": 0.7472456230189019,
+              "total_r": -7.277805843696902,
+              "expectancy_r": -0.16925129869062563,
+              "net_pnl_usd": -1819.4514609242253
+            },
+            "2021": {
+              "count": 43,
+              "win_rate": 0.37209302325581395,
+              "profit_factor": 0.3551594303903407,
+              "total_r": -17.10154489903266,
+              "expectancy_r": -0.3977103464891316,
+              "net_pnl_usd": -4275.386224758165
+            },
+            "2022": {
+              "count": 45,
+              "win_rate": 0.3333333333333333,
+              "profit_factor": 0.9411776241994682,
+              "total_r": -1.5824022071287642,
+              "expectancy_r": -0.03516449349175032,
+              "net_pnl_usd": -395.600551782191
+            },
+            "2023": {
+              "count": 45,
+              "win_rate": 0.2,
+              "profit_factor": 0.4442260435865105,
+              "total_r": -16.164707858446064,
+              "expectancy_r": -0.3592157301876903,
+              "net_pnl_usd": -4041.1769646115163
+            }
+          },
+          "avg_nights_held": 4.232954545454546,
+          "max_nights_held": 18,
+          "total_nights_held": 745,
+          "total_swap_usd": 2384.095601858745,
+          "total_swap_r": 9.536382407434976,
+          "total_swap_usd_2x": 4743.288302775157,
+          "total_swap_r_2x": 18.973153211100627,
+          "exit_reasons_1x": {
+            "SL": 176
+          },
+          "strategy_stats_1x": {
+            "signals": 176,
+            "long_signals": 89,
+            "short_signals": 87,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 17,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 39,
+            "total_trades": 176,
+            "wins": 46,
+            "losses": 130,
+            "breakevens": 0,
+            "win_rate": 0.26136363636363635,
+            "net_pnl": -10531.615202076096,
+            "final_equity": 89468.38479792389,
+            "max_dd_pct": 12.025667069756322
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 510,
+        "trades_2x": 511,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.26666666666666666,
+        "profit_factor": 0.8201623898662623,
+        "stress2x_pf": 0.6911959579883751,
+        "expectancy_r": -0.11123433990956412,
+        "total_r": -56.7295133538777,
+        "total_r_2x": -104.74136724915755,
+        "net_pnl_usd": -14182.378338469432,
+        "net_pnl_usd_2x": -26185.341812289385,
+        "return_pct": -14.182378338469432,
+        "sharpe_annual": -0.7328327607514018,
+        "sortino_annual": -1.4770410869730595,
+        "max_dd_pct": 22.850859664086016,
+        "calmar": -0.1495255401064233,
+        "ulcer_index": 14.445521405455457,
+        "max_consec_losses": 22,
+        "pos_years": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 127,
+            "win_rate": 0.2125984251968504,
+            "profit_factor": 0.8695574146643611,
+            "total_r": -10.454716558937001,
+            "expectancy_r": -0.0823206028262756,
+            "net_pnl_usd": -2613.6791397342463
+          },
+          "2021": {
+            "count": 132,
+            "win_rate": 0.26515151515151514,
+            "profit_factor": 0.562299071238739,
+            "total_r": -37.260358644897416,
+            "expectancy_r": -0.2822754442795259,
+            "net_pnl_usd": -9315.089661224354
+          },
+          "2022": {
+            "count": 124,
+            "win_rate": 0.3387096774193548,
+            "profit_factor": 1.18627600162879,
+            "total_r": 13.610613706642141,
+            "expectancy_r": 0.10976301376324307,
+            "net_pnl_usd": 3402.6534266605386
+          },
+          "2023": {
+            "count": 127,
+            "win_rate": 0.25196850393700787,
+            "profit_factor": 0.7065727050339417,
+            "total_r": -22.62505185668552,
+            "expectancy_r": -0.17815001461957103,
+            "net_pnl_usd": -5656.26296417138
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 14,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.372,
+          "p_inactivity_breach": 0.0022
+        },
+        "avg_nights_held": 4.6196078431372545,
+        "max_nights_held": 31,
+        "total_nights_held": 2356,
+        "total_swap_usd": 8863.098816323953,
+        "total_swap_r": 35.45239526529583,
+        "avg_swap_usd_per_trade": 17.378625130046967,
+        "total_swap_usd_2x": 17612.310947994072,
+        "total_swap_r_2x": 70.44924379197636,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": -0.008496112213172154,
+            "GBPUSD": 0.007687841195510539
+          },
+          "EURUSD": {
+            "USDJPY": -0.008496112213172152,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.0062636092564429735
+          },
+          "GBPUSD": {
+            "USDJPY": 0.007687841195510539,
+            "EURUSD": 0.0062636092564429735,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.007687841195510539,
+        "mean_pairwise_corr": 0.001818446079593787,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 2,
+          "SL": 508
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 156,
+            "dropped": 0,
+            "total_r": 14.024112157098715,
+            "net_pnl_usd": 3506.0280392746768,
+            "profit_factor": 1.1518896012891795
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 178,
+            "dropped": 0,
+            "total_r": -28.627164702672076,
+            "net_pnl_usd": -7156.791175668019,
+            "profit_factor": 0.7439811402030753
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 176,
+            "dropped": 0,
+            "total_r": -42.12646080830436,
+            "net_pnl_usd": -10531.615202076096,
+            "profit_factor": 0.6215085893647966
+          }
+        },
+        "dsr_v3_null": 0.0036481253608863454,
+        "dsr_v3_emp": 0.02424895067196794
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8201623898662623,
+          "basket_pf_2x": 0.6911959579883751,
+          "pos_years": 1,
+          "total_trades": 510,
+          "profitable_pairs_ge_1_10": 1,
+          "min_pair_pf_1x": 0.6215085893647966
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8202 < 1.25",
+          "basket_pf_2x=0.6912 < 1.15",
+          "pos_years=1 < 3",
+          "profitable_pairs_ge_1_10=1 < 2",
+          "min_pair_pf_1x=0.6215 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_04_trail3d",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_3d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 148,
+          "trades_2x": 149,
+          "win_rate": 0.23648648648648649,
+          "pf_1x": 1.03269064998806,
+          "pf_2x": 0.8528333917877501,
+          "expectancy_r": 0.02242446585289219,
+          "total_r": 3.318820946228044,
+          "total_r_2x": -16.405284002353586,
+          "net_pnl_usd": 829.7052365570163,
+          "net_pnl_usd_2x": -4101.321000588395,
+          "sharpe_annual": 0.05348054957385628,
+          "max_dd_pct": 8.601083416360106,
+          "max_consec_losses": 13,
+          "pos_years": 2,
+          "max_year_r_share": 6.42951795986242,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 40,
+              "win_rate": 0.225,
+              "profit_factor": 0.5417126381587487,
+              "total_r": -11.916590653794957,
+              "expectancy_r": -0.2979147663448739,
+              "net_pnl_usd": -2979.147663448739
+            },
+            "2021": {
+              "count": 38,
+              "win_rate": 0.21052631578947367,
+              "profit_factor": 0.7046874735735826,
+              "total_r": -8.444135237716376,
+              "expectancy_r": -0.22221408520306252,
+              "net_pnl_usd": -2111.0338094290937
+            },
+            "2022": {
+              "count": 33,
+              "win_rate": 0.2727272727272727,
+              "profit_factor": 1.91378893733375,
+              "total_r": 21.33841887934083,
+              "expectancy_r": 0.646618753919419,
+              "net_pnl_usd": 5334.604719835207
+            },
+            "2023": {
+              "count": 37,
+              "win_rate": 0.24324324324324326,
+              "profit_factor": 1.0993093111066912,
+              "total_r": 2.3411279583985527,
+              "expectancy_r": 0.06327372860536629,
+              "net_pnl_usd": 585.2819895996389
+            }
+          },
+          "avg_nights_held": 6.27027027027027,
+          "max_nights_held": 48,
+          "total_nights_held": 928,
+          "total_swap_usd": 3716.3808675754226,
+          "total_swap_r": 14.865523470301687,
+          "total_swap_usd_2x": 7363.374160800301,
+          "total_swap_r_2x": 29.453496643201202,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 147
+          },
+          "strategy_stats_1x": {
+            "signals": 148,
+            "long_signals": 80,
+            "short_signals": 68,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 9,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 57,
+            "total_trades": 148,
+            "wins": 35,
+            "losses": 113,
+            "breakevens": 0,
+            "win_rate": 0.23648648648648649,
+            "net_pnl": 829.7052365570163,
+            "final_equity": 100829.70523655701,
+            "max_dd_pct": 8.601083416360106
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 157,
+          "trades_2x": 157,
+          "win_rate": 0.2802547770700637,
+          "pf_1x": 0.8451632839048787,
+          "pf_2x": 0.6932576325625892,
+          "expectancy_r": -0.1043506365966703,
+          "total_r": -16.383049945677236,
+          "total_r_2x": -34.68851876937435,
+          "net_pnl_usd": -4095.762486419309,
+          "net_pnl_usd_2x": -8672.129692343586,
+          "sharpe_annual": -0.3936449969835228,
+          "max_dd_pct": 8.284197475127128,
+          "max_consec_losses": 8,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 38,
+              "win_rate": 0.21052631578947367,
+              "profit_factor": 0.9937910310840186,
+              "total_r": -0.1674851211441699,
+              "expectancy_r": -0.0044075031880044715,
+              "net_pnl_usd": -41.87128028604138
+            },
+            "2021": {
+              "count": 43,
+              "win_rate": 0.27906976744186046,
+              "profit_factor": 0.7122197340011318,
+              "total_r": -8.501419152991252,
+              "expectancy_r": -0.19770742216258724,
+              "net_pnl_usd": -2125.354788247813
+            },
+            "2022": {
+              "count": 39,
+              "win_rate": 0.3333333333333333,
+              "profit_factor": 0.92949485539797,
+              "total_r": -1.7724312798478166,
+              "expectancy_r": -0.04544695589353376,
+              "net_pnl_usd": -443.1078199619541
+            },
+            "2023": {
+              "count": 37,
+              "win_rate": 0.2972972972972973,
+              "profit_factor": 0.7540015423934524,
+              "total_r": -5.9417143916940045,
+              "expectancy_r": -0.1605868754511893,
+              "net_pnl_usd": -1485.428597923502
+            }
+          },
+          "avg_nights_held": 5.859872611464968,
+          "max_nights_held": 27,
+          "total_nights_held": 920,
+          "total_swap_usd": 3707.1824735212726,
+          "total_swap_r": 14.828729894085088,
+          "total_swap_usd_2x": 7348.303700782786,
+          "total_swap_r_2x": 29.393214803131137,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 156
+          },
+          "strategy_stats_1x": {
+            "signals": 157,
+            "long_signals": 80,
+            "short_signals": 77,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 12,
+            "total_trades": 157,
+            "wins": 44,
+            "losses": 113,
+            "breakevens": 0,
+            "win_rate": 0.2802547770700637,
+            "net_pnl": -4095.762486419309,
+            "final_equity": 95904.2375135807,
+            "max_dd_pct": 8.284197475127128
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 152,
+          "trades_2x": 152,
+          "win_rate": 0.26973684210526316,
+          "pf_1x": 0.6878257099988117,
+          "pf_2x": 0.5724025911105939,
+          "expectancy_r": -0.20661987865572082,
+          "total_r": -31.406221555669564,
+          "total_r_2x": -45.56868526468433,
+          "net_pnl_usd": -7851.555388917388,
+          "net_pnl_usd_2x": -11392.171316171085,
+          "sharpe_annual": -0.8236365890238464,
+          "max_dd_pct": 9.193003237485682,
+          "max_consec_losses": 21,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 40,
+              "win_rate": 0.175,
+              "profit_factor": 0.7105492813057644,
+              "total_r": -8.574431967868762,
+              "expectancy_r": -0.21436079919671905,
+              "net_pnl_usd": -2143.60799196719
+            },
+            "2021": {
+              "count": 39,
+              "win_rate": 0.2564102564102564,
+              "profit_factor": 0.29935115417326524,
+              "total_r": -18.391789270394806,
+              "expectancy_r": -0.4715843402665335,
+              "net_pnl_usd": -4597.947317598701
+            },
+            "2022": {
+              "count": 38,
+              "win_rate": 0.34210526315789475,
+              "profit_factor": 0.9812297923719119,
+              "total_r": -0.4468564485008575,
+              "expectancy_r": -0.011759380223706775,
+              "net_pnl_usd": -111.71411212521451
+            },
+            "2023": {
+              "count": 35,
+              "win_rate": 0.3142857142857143,
+              "profit_factor": 0.8091715934095802,
+              "total_r": -3.993143868905126,
+              "expectancy_r": -0.11408982482586075,
+              "net_pnl_usd": -998.2859672262814
+            }
+          },
+          "avg_nights_held": 5.842105263157895,
+          "max_nights_held": 30,
+          "total_nights_held": 888,
+          "total_swap_usd": 2842.9134618850967,
+          "total_swap_r": 11.371653847540395,
+          "total_swap_usd_2x": 5656.217927069468,
+          "total_swap_r_2x": 22.624871708277862,
+          "exit_reasons_1x": {
+            "SL": 152
+          },
+          "strategy_stats_1x": {
+            "signals": 152,
+            "long_signals": 77,
+            "short_signals": 75,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 10,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 35,
+            "total_trades": 152,
+            "wins": 41,
+            "losses": 111,
+            "breakevens": 0,
+            "win_rate": 0.26973684210526316,
+            "net_pnl": -7851.555388917388,
+            "final_equity": 92148.4446110826,
+            "max_dd_pct": 9.193003237485682
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 457,
+        "trades_2x": 458,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.26258205689277897,
+        "profit_factor": 0.8555851073018658,
+        "stress2x_pf": 0.7080831235434533,
+        "expectancy_r": -0.09730951981426406,
+        "total_r": -44.470450555118674,
+        "total_r_2x": -96.66248803641223,
+        "net_pnl_usd": -11117.612638779678,
+        "net_pnl_usd_2x": -24165.62200910307,
+        "return_pct": -11.117612638779677,
+        "sharpe_annual": -0.48236529434651365,
+        "sortino_annual": -1.157916933638092,
+        "max_dd_pct": 19.307559705835526,
+        "calmar": -0.13872444882602333,
+        "ulcer_index": 13.27037652858229,
+        "max_consec_losses": 15,
+        "pos_years": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 118,
+            "win_rate": 0.2033898305084746,
+            "profit_factor": 0.7498978030798704,
+            "total_r": -20.65850774280787,
+            "expectancy_r": -0.17507209951532093,
+            "net_pnl_usd": -5164.626935701971
+          },
+          "2021": {
+            "count": 120,
+            "win_rate": 0.25,
+            "profit_factor": 0.5812361896682037,
+            "total_r": -35.337343661102445,
+            "expectancy_r": -0.2944778638425204,
+            "net_pnl_usd": -8834.335915275611
+          },
+          "2022": {
+            "count": 110,
+            "win_rate": 0.3181818181818182,
+            "profit_factor": 1.264451505611124,
+            "total_r": 19.11913115099215,
+            "expectancy_r": 0.17381028319083772,
+            "net_pnl_usd": 4779.782787748041
+          },
+          "2023": {
+            "count": 109,
+            "win_rate": 0.28440366972477066,
+            "profit_factor": 0.8893894815653038,
+            "total_r": -7.593730302200579,
+            "expectancy_r": -0.0696672504789044,
+            "net_pnl_usd": -1898.4325755501438
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 20,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3398,
+          "p_inactivity_breach": 0.0052
+        },
+        "avg_nights_held": 5.986870897155361,
+        "max_nights_held": 48,
+        "total_nights_held": 2736,
+        "total_swap_usd": 10266.476802981795,
+        "total_swap_r": 41.06590721192718,
+        "avg_swap_usd_per_trade": 22.464938299741345,
+        "total_swap_usd_2x": 20367.89578865255,
+        "total_swap_r_2x": 81.47158315461022,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.17219189700748022,
+            "GBPUSD": 0.03189020010252123
+          },
+          "EURUSD": {
+            "USDJPY": 0.17219189700748022,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.12841926256699063
+          },
+          "GBPUSD": {
+            "USDJPY": 0.03189020010252122,
+            "EURUSD": 0.12841926256699063,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.17219189700748022,
+        "mean_pairwise_corr": 0.11083378655899734,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 2,
+          "SL": 455
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 148,
+            "dropped": 0,
+            "total_r": 3.318820946228044,
+            "net_pnl_usd": 829.7052365570167,
+            "profit_factor": 1.03269064998806
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 157,
+            "dropped": 0,
+            "total_r": -16.383049945677236,
+            "net_pnl_usd": -4095.762486419309,
+            "profit_factor": 0.8451632839048787
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 152,
+            "dropped": 0,
+            "total_r": -31.406221555669564,
+            "net_pnl_usd": -7851.555388917388,
+            "profit_factor": 0.6878257099988117
+          }
+        },
+        "dsr_v3_null": 0.014315819549901661,
+        "dsr_v3_emp": 0.06832951615565246
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8555851073018658,
+          "basket_pf_2x": 0.7080831235434533,
+          "pos_years": 1,
+          "total_trades": 457,
+          "profitable_pairs_ge_1_10": 0,
+          "min_pair_pf_1x": 0.6878257099988117
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8556 < 1.25",
+          "basket_pf_2x=0.7081 < 1.15",
+          "pos_years=1 < 3",
+          "profitable_pairs_ge_1_10=0 < 2",
+          "min_pair_pf_1x=0.6878 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_05_trail_atr",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_atr_1_5",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 153,
+          "trades_2x": 154,
+          "win_rate": 0.2549019607843137,
+          "pf_1x": 1.0333748434241878,
+          "pf_2x": 0.8647209279692879,
+          "expectancy_r": 0.02152085281024461,
+          "total_r": 3.2926904799674257,
+          "total_r_2x": -14.652174464136278,
+          "net_pnl_usd": 823.1726199918586,
+          "net_pnl_usd_2x": -3663.0436160340696,
+          "sharpe_annual": 0.06859411170262021,
+          "max_dd_pct": 7.95016831061926,
+          "max_consec_losses": 20,
+          "pos_years": 1,
+          "max_year_r_share": 6.56981004765186,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 40,
+              "win_rate": 0.225,
+              "profit_factor": 0.7679910570540438,
+              "total_r": -6.287453287562372,
+              "expectancy_r": -0.1571863321890593,
+              "net_pnl_usd": -1571.863321890592
+            },
+            "2021": {
+              "count": 41,
+              "win_rate": 0.1951219512195122,
+              "profit_factor": 0.666793953470319,
+              "total_r": -8.950970499898046,
+              "expectancy_r": -0.2183163536560499,
+              "net_pnl_usd": -2237.7426249745113
+            },
+            "2022": {
+              "count": 35,
+              "win_rate": 0.34285714285714286,
+              "profit_factor": 2.0483047969085613,
+              "total_r": 21.63235099909753,
+              "expectancy_r": 0.6180671714027866,
+              "net_pnl_usd": 5408.087749774385
+            },
+            "2023": {
+              "count": 37,
+              "win_rate": 0.2702702702702703,
+              "profit_factor": 0.8710991362377491,
+              "total_r": -3.101236731669697,
+              "expectancy_r": -0.08381720896404586,
+              "net_pnl_usd": -775.3091829174242
+            }
+          },
+          "avg_nights_held": 5.483660130718954,
+          "max_nights_held": 28,
+          "total_nights_held": 839,
+          "total_swap_usd": 3223.0968588715746,
+          "total_swap_r": 12.892387435486295,
+          "total_swap_usd_2x": 6395.999556239741,
+          "total_swap_r_2x": 25.58399822495896,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 152
+          },
+          "strategy_stats_1x": {
+            "signals": 153,
+            "long_signals": 79,
+            "short_signals": 74,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 9,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 87,
+            "total_trades": 153,
+            "wins": 39,
+            "losses": 114,
+            "breakevens": 0,
+            "win_rate": 0.2549019607843137,
+            "net_pnl": 823.1726199918586,
+            "final_equity": 100823.17261999185,
+            "max_dd_pct": 7.95016831061926
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 167,
+          "trades_2x": 167,
+          "win_rate": 0.25748502994011974,
+          "pf_1x": 0.6772540109217813,
+          "pf_2x": 0.5527121619827371,
+          "expectancy_r": -0.21352071552452848,
+          "total_r": -35.657959492596255,
+          "total_r_2x": -53.185730160666644,
+          "net_pnl_usd": -8914.489873149065,
+          "net_pnl_usd_2x": -13296.43254016665,
+          "sharpe_annual": -0.9701052445231895,
+          "max_dd_pct": 11.068109225988088,
+          "max_consec_losses": 12,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 44,
+              "win_rate": 0.22727272727272727,
+              "profit_factor": 0.8360469960332332,
+              "total_r": -4.804299871606721,
+              "expectancy_r": -0.10918863344560731,
+              "net_pnl_usd": -1201.07496790168
+            },
+            "2021": {
+              "count": 45,
+              "win_rate": 0.2,
+              "profit_factor": 0.4611962379305123,
+              "total_r": -18.03102086697085,
+              "expectancy_r": -0.4006893525993522,
+              "net_pnl_usd": -4507.755216742712
+            },
+            "2022": {
+              "count": 41,
+              "win_rate": 0.3170731707317073,
+              "profit_factor": 0.804898047859532,
+              "total_r": -5.025273095221914,
+              "expectancy_r": -0.12256763646882718,
+              "net_pnl_usd": -1256.3182738054784
+            },
+            "2023": {
+              "count": 37,
+              "win_rate": 0.2972972972972973,
+              "profit_factor": 0.6448973133287152,
+              "total_r": -7.797365658796769,
+              "expectancy_r": -0.21073961239991268,
+              "net_pnl_usd": -1949.341414699193
+            }
+          },
+          "avg_nights_held": 5.287425149700598,
+          "max_nights_held": 25,
+          "total_nights_held": 883,
+          "total_swap_usd": 3479.668250500059,
+          "total_swap_r": 13.91867300200023,
+          "total_swap_usd_2x": 6896.687157172923,
+          "total_swap_r_2x": 27.586748628691677,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 166
+          },
+          "strategy_stats_1x": {
+            "signals": 167,
+            "long_signals": 86,
+            "short_signals": 81,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 28,
+            "total_trades": 167,
+            "wins": 43,
+            "losses": 124,
+            "breakevens": 0,
+            "win_rate": 0.25748502994011974,
+            "net_pnl": -8914.489873149065,
+            "final_equity": 91085.51012685093,
+            "max_dd_pct": 11.068109225988088
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 153,
+          "trades_2x": 153,
+          "win_rate": 0.28104575163398693,
+          "pf_1x": 0.8283495275962025,
+          "pf_2x": 0.7123788468976018,
+          "expectancy_r": -0.11289582105511291,
+          "total_r": -17.273060621432275,
+          "total_r_2x": -30.654222487116073,
+          "net_pnl_usd": -4318.265155358073,
+          "net_pnl_usd_2x": -7663.555621779024,
+          "sharpe_annual": -0.39108549408721,
+          "max_dd_pct": 6.818875485679395,
+          "max_consec_losses": 20,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 40,
+              "win_rate": 0.2,
+              "profit_factor": 0.8384124280369968,
+              "total_r": -4.653217624932938,
+              "expectancy_r": -0.11633044062332346,
+              "net_pnl_usd": -1163.3044062332342
+            },
+            "2021": {
+              "count": 40,
+              "win_rate": 0.3,
+              "profit_factor": 0.48633845302602796,
+              "total_r": -13.796613112444588,
+              "expectancy_r": -0.34491532781111467,
+              "net_pnl_usd": -3449.1532781111478
+            },
+            "2022": {
+              "count": 38,
+              "win_rate": 0.3157894736842105,
+              "profit_factor": 1.2900847625614948,
+              "total_r": 6.743343236214684,
+              "expectancy_r": 0.17745640095301798,
+              "net_pnl_usd": 1685.8358090536703
+            },
+            "2023": {
+              "count": 35,
+              "win_rate": 0.3142857142857143,
+              "profit_factor": 0.7437938050663995,
+              "total_r": -5.566573120269437,
+              "expectancy_r": -0.15904494629341248,
+              "net_pnl_usd": -1391.6432800673592
+            }
+          },
+          "avg_nights_held": 5.496732026143791,
+          "max_nights_held": 26,
+          "total_nights_held": 841,
+          "total_swap_usd": 2616.883693845959,
+          "total_swap_r": 10.467534775383848,
+          "total_swap_usd_2x": 5206.943187465686,
+          "total_swap_r_2x": 20.827772749862735,
+          "exit_reasons_1x": {
+            "SL": 153
+          },
+          "strategy_stats_1x": {
+            "signals": 153,
+            "long_signals": 79,
+            "short_signals": 74,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 12,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 30,
+            "total_trades": 153,
+            "wins": 43,
+            "losses": 110,
+            "breakevens": 0,
+            "win_rate": 0.28104575163398693,
+            "net_pnl": -4318.265155358073,
+            "final_equity": 95681.73484464193,
+            "max_dd_pct": 6.818875485679395
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 473,
+        "trades_2x": 474,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.2642706131078224,
+        "profit_factor": 0.8397575510192024,
+        "stress2x_pf": 0.7049334932002533,
+        "expectancy_r": -0.10494361444833215,
+        "total_r": -49.63832963406111,
+        "total_r_2x": -98.49212711191889,
+        "net_pnl_usd": -12409.582408515267,
+        "net_pnl_usd_2x": -24623.031777979733,
+        "return_pct": -12.409582408515266,
+        "sharpe_annual": -0.6198901974336032,
+        "sortino_annual": -1.282406056686644,
+        "max_dd_pct": 20.36510575017291,
+        "calmar": -0.14652433396869063,
+        "ulcer_index": 14.231751923531846,
+        "max_consec_losses": 18,
+        "pos_years": 1,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 124,
+            "win_rate": 0.21774193548387097,
+            "profit_factor": 0.8151995129192279,
+            "total_r": -15.74497078410203,
+            "expectancy_r": -0.1269755708395325,
+            "net_pnl_usd": -3936.2426960255084
+          },
+          "2021": {
+            "count": 126,
+            "win_rate": 0.23015873015873015,
+            "profit_factor": 0.5322880211110286,
+            "total_r": -40.77860447931349,
+            "expectancy_r": -0.32363971808978964,
+            "net_pnl_usd": -10194.651119828372
+          },
+          "2022": {
+            "count": 114,
+            "win_rate": 0.32456140350877194,
+            "profit_factor": 1.3353074755233816,
+            "total_r": 23.35042114009031,
+            "expectancy_r": 0.2048282556148273,
+            "net_pnl_usd": 5837.605285022579
+          },
+          "2023": {
+            "count": 109,
+            "win_rate": 0.29357798165137616,
+            "profit_factor": 0.7569503029281486,
+            "total_r": -16.46517551073591,
+            "expectancy_r": -0.15105665606179736,
+            "net_pnl_usd": -4116.293877683975
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 20,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.3535,
+          "p_inactivity_breach": 0.0037
+        },
+        "avg_nights_held": 5.4186046511627906,
+        "max_nights_held": 28,
+        "total_nights_held": 2563,
+        "total_swap_usd": 9319.648803217598,
+        "total_swap_r": 37.27859521287042,
+        "avg_swap_usd_per_trade": 19.703274425407184,
+        "total_swap_usd_2x": 18499.62990087833,
+        "total_swap_r_2x": 73.99851960351337,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.16300429143075523,
+            "GBPUSD": 0.03533758150809811
+          },
+          "EURUSD": {
+            "USDJPY": 0.1630042914307552,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.01893547987619683
+          },
+          "GBPUSD": {
+            "USDJPY": 0.03533758150809812,
+            "EURUSD": 0.01893547987619683,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.1630042914307552,
+        "mean_pairwise_corr": 0.07242578427168339,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 2,
+          "SL": 471
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 153,
+            "dropped": 0,
+            "total_r": 3.2926904799674257,
+            "net_pnl_usd": 823.1726199918586,
+            "profit_factor": 1.0333748434241878
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 167,
+            "dropped": 0,
+            "total_r": -35.657959492596255,
+            "net_pnl_usd": -8914.489873149061,
+            "profit_factor": 0.6772540109217813
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 153,
+            "dropped": 0,
+            "total_r": -17.273060621432275,
+            "net_pnl_usd": -4318.265155358072,
+            "profit_factor": 0.8283495275962025
+          }
+        },
+        "dsr_v3_null": 0.006114843695024798,
+        "dsr_v3_emp": 0.03694577244586552
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.8397575510192024,
+          "basket_pf_2x": 0.7049334932002533,
+          "pos_years": 1,
+          "total_trades": 473,
+          "profitable_pairs_ge_1_10": 0,
+          "min_pair_pf_1x": 0.6772540109217813
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.8398 < 1.25",
+          "basket_pf_2x=0.7049 < 1.15",
+          "pos_years=1 < 3",
+          "profitable_pairs_ge_1_10=0 < 2",
+          "min_pair_pf_1x=0.6773 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_06_rr30",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "rr_3_0",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": false,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 157,
+          "trades_2x": 158,
+          "win_rate": 0.29936305732484075,
+          "pf_1x": 1.1120334510225356,
+          "pf_2x": 0.9562856678521076,
+          "expectancy_r": 0.08467031300966428,
+          "total_r": 13.293239142517292,
+          "total_r_2x": -5.627820866491406,
+          "net_pnl_usd": 3323.309785629322,
+          "net_pnl_usd_2x": -1406.955216622855,
+          "sharpe_annual": 0.2982213104028578,
+          "max_dd_pct": 7.057270290678817,
+          "max_consec_losses": 10,
+          "pos_years": 2,
+          "max_year_r_share": 1.7061187770006108,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 33,
+              "win_rate": 0.21212121212121213,
+              "profit_factor": 0.6719725847916245,
+              "total_r": -9.435453818760275,
+              "expectancy_r": -0.28592284299273557,
+              "net_pnl_usd": -2358.8634546900685
+            },
+            "2021": {
+              "count": 40,
+              "win_rate": 0.25,
+              "profit_factor": 0.7839844649326674,
+              "total_r": -7.323987788959795,
+              "expectancy_r": -0.18309969472399487,
+              "net_pnl_usd": -1830.996947239948
+            },
+            "2022": {
+              "count": 46,
+              "win_rate": 0.391304347826087,
+              "profit_factor": 1.7716117795899968,
+              "total_r": 22.679844908208246,
+              "expectancy_r": 0.4930401067001792,
+              "net_pnl_usd": 5669.961227052062
+            },
+            "2023": {
+              "count": 38,
+              "win_rate": 0.3157894736842105,
+              "profit_factor": 1.2772551350857582,
+              "total_r": 7.372835842029115,
+              "expectancy_r": 0.19402199584287144,
+              "net_pnl_usd": 1843.208960507277
+            }
+          },
+          "avg_nights_held": 5.993630573248407,
+          "max_nights_held": 51,
+          "total_nights_held": 941,
+          "total_swap_usd": 3616.0832024476817,
+          "total_swap_r": 14.464332809790717,
+          "total_swap_usd_2x": 7147.183363278151,
+          "total_swap_r_2x": 28.5887334531126,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 109,
+            "TP": 47
+          },
+          "strategy_stats_1x": {
+            "signals": 157,
+            "long_signals": 88,
+            "short_signals": 69,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 12,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 253,
+            "total_trades": 157,
+            "wins": 47,
+            "losses": 110,
+            "breakevens": 0,
+            "win_rate": 0.29936305732484075,
+            "net_pnl": 3323.309785629322,
+            "final_equity": 103323.30978562932,
+            "max_dd_pct": 7.057270290678817
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 165,
+          "trades_2x": 166,
+          "win_rate": 0.2909090909090909,
+          "pf_1x": 1.0643333330295257,
+          "pf_2x": 0.9152893582990784,
+          "expectancy_r": 0.04921613015787995,
+          "total_r": 8.120661476050191,
+          "total_r_2x": -11.547864226792802,
+          "net_pnl_usd": 2030.1653690125472,
+          "net_pnl_usd_2x": -2886.9660566982,
+          "sharpe_annual": 0.17679031201264256,
+          "max_dd_pct": 3.4889874375734964,
+          "max_consec_losses": 11,
+          "pos_years": 4,
+          "max_year_r_share": 0.4146651583045126,
+          "passes_g7": true,
+          "yearly": {
+            "2020": {
+              "count": 44,
+              "win_rate": 0.29545454545454547,
+              "profit_factor": 1.1009351230614057,
+              "total_r": 3.367355376503708,
+              "expectancy_r": 0.0765308040114479,
+              "net_pnl_usd": 841.8388441259281
+            },
+            "2021": {
+              "count": 43,
+              "win_rate": 0.3023255813953488,
+              "profit_factor": 1.0824533325772687,
+              "total_r": 2.695391010683717,
+              "expectancy_r": 0.0626835118763655,
+              "net_pnl_usd": 673.847752670929
+            },
+            "2022": {
+              "count": 43,
+              "win_rate": 0.27906976744186046,
+              "profit_factor": 1.0545515347781111,
+              "total_r": 1.7837182521975992,
+              "expectancy_r": 0.041481819818548815,
+              "net_pnl_usd": 445.9295630494002
+            },
+            "2023": {
+              "count": 35,
+              "win_rate": 0.2857142857142857,
+              "profit_factor": 1.009978572595942,
+              "total_r": 0.2741968366651645,
+              "expectancy_r": 0.007834195333290413,
+              "net_pnl_usd": 68.54920916629138
+            }
+          },
+          "avg_nights_held": 6.066666666666666,
+          "max_nights_held": 28,
+          "total_nights_held": 1001,
+          "total_swap_usd": 3903.4940776563776,
+          "total_swap_r": 15.6139763106255,
+          "total_swap_usd_2x": 7653.197336856494,
+          "total_swap_r_2x": 30.61278934742599,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 116,
+            "TP": 48
+          },
+          "strategy_stats_1x": {
+            "signals": 165,
+            "long_signals": 82,
+            "short_signals": 83,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 6,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 88,
+            "total_trades": 165,
+            "wins": 48,
+            "losses": 117,
+            "breakevens": 0,
+            "win_rate": 0.2909090909090909,
+            "net_pnl": 2030.1653690125472,
+            "final_equity": 102030.16536901255,
+            "max_dd_pct": 3.4889874375734964
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 163,
+          "trades_2x": 163,
+          "win_rate": 0.2331288343558282,
+          "pf_1x": 0.7847610924586168,
+          "pf_2x": 0.6909775408181088,
+          "expectancy_r": -0.1768912742332652,
+          "total_r": -28.833277700022226,
+          "total_r_2x": -43.99084206040484,
+          "net_pnl_usd": -7208.31942500555,
+          "net_pnl_usd_2x": -10997.710515101206,
+          "sharpe_annual": -0.6903594248287429,
+          "max_dd_pct": 9.762245191399895,
+          "max_consec_losses": 12,
+          "pos_years": 0,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 44,
+              "win_rate": 0.22727272727272727,
+              "profit_factor": 0.7817988719739474,
+              "total_r": -7.9699403764249475,
+              "expectancy_r": -0.18113500855511244,
+              "net_pnl_usd": -1992.4850941062373
+            },
+            "2021": {
+              "count": 37,
+              "win_rate": 0.1891891891891892,
+              "profit_factor": 0.6036740118539695,
+              "total_r": -12.88286668981845,
+              "expectancy_r": -0.34818558621130946,
+              "net_pnl_usd": -3220.716672454612
+            },
+            "2022": {
+              "count": 44,
+              "win_rate": 0.22727272727272727,
+              "profit_factor": 0.7899157902297002,
+              "total_r": -7.613896193861455,
+              "expectancy_r": -0.17304309531503306,
+              "net_pnl_usd": -1903.474048465364
+            },
+            "2023": {
+              "count": 38,
+              "win_rate": 0.2894736842105263,
+              "profit_factor": 0.9872210950192205,
+              "total_r": -0.3665744399173658,
+              "expectancy_r": -0.009646695787299101,
+              "net_pnl_usd": -91.64360997934133
+            }
+          },
+          "avg_nights_held": 6.110429447852761,
+          "max_nights_held": 38,
+          "total_nights_held": 996,
+          "total_swap_usd": 3133.8495910036786,
+          "total_swap_r": 12.535398364014716,
+          "total_swap_usd_2x": 6235.564003534089,
+          "total_swap_r_2x": 24.942256014136355,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 1,
+            "SL": 125,
+            "TP": 37
+          },
+          "strategy_stats_1x": {
+            "signals": 163,
+            "long_signals": 81,
+            "short_signals": 82,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 20,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 119,
+            "total_trades": 163,
+            "wins": 38,
+            "losses": 125,
+            "breakevens": 0,
+            "win_rate": 0.2331288343558282,
+            "net_pnl": -7208.31942500555,
+            "final_equity": 92791.68057499443,
+            "max_dd_pct": 9.762245191399895
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 485,
+        "trades_2x": 487,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.27422680412371137,
+        "profit_factor": 0.9804156173311734,
+        "stress2x_pf": 0.8498675117208274,
+        "expectancy_r": -0.015297684704030381,
+        "total_r": -7.419377081454735,
+        "total_r_2x": -61.16652715368903,
+        "net_pnl_usd": -1854.8442703636852,
+        "net_pnl_usd_2x": -15291.63178842226,
+        "return_pct": -1.8548442703636852,
+        "sharpe_annual": -0.09237622277720861,
+        "sortino_annual": -0.1638009901253571,
+        "max_dd_pct": 12.017107719176165,
+        "calmar": -0.037150217250862504,
+        "ulcer_index": 7.670329236377579,
+        "max_consec_losses": 16,
+        "pos_years": 2,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 121,
+            "win_rate": 0.24793388429752067,
+            "profit_factor": 0.8577006567322831,
+            "total_r": -14.038038818681509,
+            "expectancy_r": -0.11601684974116949,
+            "net_pnl_usd": -3509.5097046703772
+          },
+          "2021": {
+            "count": 120,
+            "win_rate": 0.25,
+            "profit_factor": 0.8232959886632581,
+            "total_r": -17.511463468094522,
+            "expectancy_r": -0.14592886223412102,
+            "net_pnl_usd": -4377.86586702363
+          },
+          "2022": {
+            "count": 133,
+            "win_rate": 0.3007518796992481,
+            "profit_factor": 1.1713534916701336,
+            "total_r": 16.849666966544387,
+            "expectancy_r": 0.12668922531236382,
+            "net_pnl_usd": 4212.416741636099
+          },
+          "2023": {
+            "count": 111,
+            "win_rate": 0.2972972972972973,
+            "profit_factor": 1.0879742351746813,
+            "total_r": 7.280458238776909,
+            "expectancy_r": 0.06558971386285503,
+            "net_pnl_usd": 1820.1145596942265
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 22,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.369,
+          "p_inactivity_breach": 0.0025
+        },
+        "avg_nights_held": 6.057731958762886,
+        "max_nights_held": 51,
+        "total_nights_held": 2938,
+        "total_swap_usd": 10653.426871107753,
+        "total_swap_r": 42.613707484430996,
+        "avg_swap_usd_per_trade": 21.96582860022217,
+        "total_swap_usd_2x": 21035.944703668734,
+        "total_swap_r_2x": 84.14377881467496,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.054099400115734074,
+            "GBPUSD": 0.023018381799114366
+          },
+          "EURUSD": {
+            "USDJPY": 0.05409940011573407,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.07494094958777736
+          },
+          "GBPUSD": {
+            "USDJPY": 0.023018381799114366,
+            "EURUSD": 0.07494094958777735,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.07494094958777736,
+        "mean_pairwise_corr": 0.05068624383420859,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 3,
+          "SL": 350,
+          "TP": 132
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 157,
+            "dropped": 0,
+            "total_r": 13.293239142517292,
+            "net_pnl_usd": 3323.309785629322,
+            "profit_factor": 1.1120334510225356
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 165,
+            "dropped": 0,
+            "total_r": 8.120661476050191,
+            "net_pnl_usd": 2030.1653690125472,
+            "profit_factor": 1.0643333330295257
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 163,
+            "dropped": 0,
+            "total_r": -28.833277700022226,
+            "net_pnl_usd": -7208.31942500555,
+            "profit_factor": 0.7847610924586167
+          }
+        },
+        "dsr_v3_null": 0.05061105554301629,
+        "dsr_v3_emp": 0.19430115627928474
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.9804156173311734,
+          "basket_pf_2x": 0.8498675117208274,
+          "pos_years": 2,
+          "total_trades": 485,
+          "profitable_pairs_ge_1_10": 1,
+          "min_pair_pf_1x": 0.7847610924586168
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.9804 < 1.25",
+          "basket_pf_2x=0.8499 < 1.15",
+          "pos_years=2 < 3",
+          "profitable_pairs_ge_1_10=1 < 2",
+          "min_pair_pf_1x=0.7848 < 0.90"
+        ]
+      }
+    },
+    {
+      "tag": "fx_07_wknd_flat",
+      "sleeve": "FX_SWING",
+      "params": {
+        "lookback_days": 5,
+        "open_filter": "none",
+        "sl_atr_mult": 0.75,
+        "exit_mode": "trail_2d_hl",
+        "trail_buf_atr": 0.05,
+        "trail_atr_mult": 1.5,
+        "max_chase_atr": 0.5,
+        "target_rr_override": null,
+        "entry_session_filter": "london_ny",
+        "weekend_flat": true,
+        "base_risk_pct": 0.25,
+        "max_trades_per_day": 1,
+        "macro_blackout_mode": "none",
+        "min_completed_day_bars": 4
+      },
+      "pairs": {
+        "USDJPY": {
+          "symbol": "USDJPY",
+          "total_trades": 219,
+          "trades_2x": 220,
+          "win_rate": 0.3881278538812785,
+          "pf_1x": 1.0683476966747054,
+          "pf_2x": 0.9420980164060778,
+          "expectancy_r": 0.03229241055729258,
+          "total_r": 7.072037912047075,
+          "total_r_2x": -6.404459810467358,
+          "net_pnl_usd": 1768.00947801177,
+          "net_pnl_usd_2x": -1601.1149526168397,
+          "sharpe_annual": 0.18532217285080319,
+          "max_dd_pct": 4.422138234601639,
+          "max_consec_losses": 8,
+          "pos_years": 2,
+          "max_year_r_share": 2.25866222247998,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 52,
+              "win_rate": 0.36538461538461536,
+              "profit_factor": 1.1092463890962556,
+              "total_r": 2.693980822345204,
+              "expectancy_r": 0.05180732350663854,
+              "net_pnl_usd": 673.495205586303
+            },
+            "2021": {
+              "count": 55,
+              "win_rate": 0.41818181818181815,
+              "profit_factor": 0.8396638464163501,
+              "total_r": -3.950010848199232,
+              "expectancy_r": -0.07181837905816786,
+              "net_pnl_usd": -987.5027120498077
+            },
+            "2022": {
+              "count": 54,
+              "win_rate": 0.42592592592592593,
+              "profit_factor": 1.6423812258105563,
+              "total_r": 15.973344867886933,
+              "expectancy_r": 0.2958026827386469,
+              "net_pnl_usd": 3993.336216971732
+            },
+            "2023": {
+              "count": 58,
+              "win_rate": 0.3448275862068966,
+              "profit_factor": 0.7391595597301801,
+              "total_r": -7.645276929985827,
+              "expectancy_r": -0.13181511948251426,
+              "net_pnl_usd": -1911.3192324964564
+            }
+          },
+          "avg_nights_held": 1.7077625570776256,
+          "max_nights_held": 16,
+          "total_nights_held": 374,
+          "total_swap_usd": 1506.5346534430237,
+          "total_swap_r": 6.026138613772097,
+          "total_swap_usd_2x": 2989.9316238410015,
+          "total_swap_r_2x": 11.959726495363999,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 110,
+            "SL": 109
+          },
+          "strategy_stats_1x": {
+            "signals": 219,
+            "long_signals": 124,
+            "short_signals": 95,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 12,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 150,
+            "total_trades": 219,
+            "wins": 85,
+            "losses": 134,
+            "breakevens": 0,
+            "win_rate": 0.3881278538812785,
+            "net_pnl": 1768.00947801177,
+            "final_equity": 101768.00947801177,
+            "max_dd_pct": 4.422138234601639
+          }
+        },
+        "EURUSD": {
+          "symbol": "EURUSD",
+          "total_trades": 233,
+          "trades_2x": 233,
+          "win_rate": 0.3562231759656652,
+          "pf_1x": 0.877921094332554,
+          "pf_2x": 0.7880923811896435,
+          "expectancy_r": -0.062171559909572655,
+          "total_r": -14.48597345893043,
+          "total_r_2x": -26.470673535826844,
+          "net_pnl_usd": -3621.49336473261,
+          "net_pnl_usd_2x": -6617.668383956709,
+          "sharpe_annual": -0.37537018883636825,
+          "max_dd_pct": 8.367686442482926,
+          "max_consec_losses": 7,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 54,
+              "win_rate": 0.46296296296296297,
+              "profit_factor": 1.8727652052339923,
+              "total_r": 19.34222280525001,
+              "expectancy_r": 0.3581893112083335,
+              "net_pnl_usd": 4835.5557013125
+            },
+            "2021": {
+              "count": 65,
+              "win_rate": 0.3230769230769231,
+              "profit_factor": 0.5945248013581934,
+              "total_r": -14.463017395160787,
+              "expectancy_r": -0.22250795992555056,
+              "net_pnl_usd": -3615.7543487901994
+            },
+            "2022": {
+              "count": 58,
+              "win_rate": 0.3275862068965517,
+              "profit_factor": 0.7780402122995157,
+              "total_r": -7.113864133257108,
+              "expectancy_r": -0.12265282988374324,
+              "net_pnl_usd": -1778.4660333142772
+            },
+            "2023": {
+              "count": 56,
+              "win_rate": 0.32142857142857145,
+              "profit_factor": 0.5742996821807538,
+              "total_r": -12.251314735762532,
+              "expectancy_r": -0.21877347742433093,
+              "net_pnl_usd": -3062.8286839406333
+            }
+          },
+          "avg_nights_held": 1.6781115879828326,
+          "max_nights_held": 10,
+          "total_nights_held": 391,
+          "total_swap_usd": 1556.4439708047173,
+          "total_swap_r": 6.225775883218866,
+          "total_swap_usd_2x": 3095.2050771188647,
+          "total_swap_r_2x": 12.38082030847546,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 110,
+            "SL": 123
+          },
+          "strategy_stats_1x": {
+            "signals": 233,
+            "long_signals": 114,
+            "short_signals": 119,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 5,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 53,
+            "total_trades": 233,
+            "wins": 83,
+            "losses": 150,
+            "breakevens": 0,
+            "win_rate": 0.3562231759656652,
+            "net_pnl": -3621.49336473261,
+            "final_equity": 96378.50663526739,
+            "max_dd_pct": 8.367686442482926
+          }
+        },
+        "GBPUSD": {
+          "symbol": "GBPUSD",
+          "total_trades": 230,
+          "trades_2x": 230,
+          "win_rate": 0.3739130434782609,
+          "pf_1x": 0.8346661588447305,
+          "pf_2x": 0.7643175947819764,
+          "expectancy_r": -0.08314404790581545,
+          "total_r": -19.123131018337553,
+          "total_r_2x": -28.311009888870306,
+          "net_pnl_usd": -4780.782754584387,
+          "net_pnl_usd_2x": -7077.752472217579,
+          "sharpe_annual": -0.5028065422613951,
+          "max_dd_pct": 9.625203987674666,
+          "max_consec_losses": 11,
+          "pos_years": 1,
+          "max_year_r_share": 0.0,
+          "passes_g7": false,
+          "yearly": {
+            "2020": {
+              "count": 57,
+              "win_rate": 0.3684210526315789,
+              "profit_factor": 1.2089818139814223,
+              "total_r": 5.57446575402769,
+              "expectancy_r": 0.09779764480750333,
+              "net_pnl_usd": 1393.6164385069226
+            },
+            "2021": {
+              "count": 52,
+              "win_rate": 0.34615384615384615,
+              "profit_factor": 0.5290224311539423,
+              "total_r": -11.892937857632518,
+              "expectancy_r": -0.22871034341600996,
+              "net_pnl_usd": -2973.2344644081295
+            },
+            "2022": {
+              "count": 64,
+              "win_rate": 0.40625,
+              "profit_factor": 0.8145441589671832,
+              "total_r": -6.1262926010601815,
+              "expectancy_r": -0.09572332189156534,
+              "net_pnl_usd": -1531.5731502650456
+            },
+            "2023": {
+              "count": 57,
+              "win_rate": 0.3684210526315789,
+              "profit_factor": 0.7824922347328632,
+              "total_r": -6.678366313672536,
+              "expectancy_r": -0.11716432129250064,
+              "net_pnl_usd": -1669.5915784181361
+            }
+          },
+          "avg_nights_held": 1.491304347826087,
+          "max_nights_held": 11,
+          "total_nights_held": 343,
+          "total_swap_usd": 1103.3182860738914,
+          "total_swap_r": 4.413273144295565,
+          "total_swap_usd_2x": 2195.10375384372,
+          "total_swap_r_2x": 8.780415015374881,
+          "exit_reasons_1x": {
+            "EOD_FLAT": 109,
+            "SL": 121
+          },
+          "strategy_stats_1x": {
+            "signals": 230,
+            "long_signals": 117,
+            "short_signals": 113,
+            "discarded_stub_days": 207,
+            "skipped_macro_blackout": 0,
+            "skipped_daily_breaker": 0,
+            "skipped_daily_cap": 22,
+            "skipped_tdo_misaligned": 0,
+            "skipped_chase_guard": 70,
+            "total_trades": 230,
+            "wins": 86,
+            "losses": 144,
+            "breakevens": 0,
+            "win_rate": 0.3739130434782609,
+            "net_pnl": -4780.782754584387,
+            "final_equity": 95219.21724541561,
+            "max_dd_pct": 9.625203987674666
+          }
+        }
+      },
+      "basket": {
+        "total_trades": 682,
+        "trades_2x": 683,
+        "dropped_trades_1x": 0,
+        "dropped_trades_2x": 0,
+        "win_rate": 0.3724340175953079,
+        "profit_factor": 0.9214405480227265,
+        "stress2x_pf": 0.8279588505200306,
+        "expectancy_r": -0.03891065478771392,
+        "total_r": -26.537066565220893,
+        "total_r_2x": -61.186143235164586,
+        "net_pnl_usd": -6634.266641305231,
+        "net_pnl_usd_2x": -15296.535808791132,
+        "return_pct": -6.634266641305231,
+        "sharpe_annual": -0.3188431598583167,
+        "sortino_annual": -0.6651496996700009,
+        "max_dd_pct": 17.968749513583113,
+        "calmar": -0.08920543189579283,
+        "ulcer_index": 10.313166501299214,
+        "max_consec_losses": 14,
+        "pos_years": 2,
+        "max_year_r_share": 0.0,
+        "passes_g7": false,
+        "yearly": {
+          "2020": {
+            "count": 163,
+            "win_rate": 0.3987730061349693,
+            "profit_factor": 1.3756753772811041,
+            "total_r": 27.610669381622895,
+            "expectancy_r": 0.16939060970320793,
+            "net_pnl_usd": 6902.6673454057245
+          },
+          "2021": {
+            "count": 172,
+            "win_rate": 0.36046511627906974,
+            "profit_factor": 0.6457792126380943,
+            "total_r": -30.30596610099254,
+            "expectancy_r": -0.17619747733135196,
+            "net_pnl_usd": -7576.491525248137
+          },
+          "2022": {
+            "count": 176,
+            "win_rate": 0.38636363636363635,
+            "profit_factor": 1.0303857148580837,
+            "total_r": 2.7331881335696404,
+            "expectancy_r": 0.015529478031645684,
+            "net_pnl_usd": 683.2970333924077
+          },
+          "2023": {
+            "count": 171,
+            "win_rate": 0.34502923976608185,
+            "profit_factor": 0.7007102237211077,
+            "total_r": -26.574957979420898,
+            "expectancy_r": -0.1554091109907655,
+            "net_pnl_usd": -6643.7394948552255
+          }
+        },
+        "inactivity": {
+          "max_gap_cal_days": 12,
+          "gaps_ge_30d": 0,
+          "gaps_ge_45d": 0,
+          "active_day_rate": 0.4713,
+          "p_inactivity_breach": 0.0
+        },
+        "avg_nights_held": 1.6246334310850439,
+        "max_nights_held": 16,
+        "total_nights_held": 1108,
+        "total_swap_usd": 4166.296910321634,
+        "total_swap_r": 16.66518764128653,
+        "avg_swap_usd_per_trade": 6.108939751204741,
+        "total_swap_usd_2x": 8280.240454803585,
+        "total_swap_r_2x": 33.12096181921437,
+        "pair_corr_matrix": {
+          "USDJPY": {
+            "USDJPY": 1.0,
+            "EURUSD": 0.276134146829243,
+            "GBPUSD": 0.2105143677310463
+          },
+          "EURUSD": {
+            "USDJPY": 0.276134146829243,
+            "EURUSD": 1.0,
+            "GBPUSD": 0.37837848761797255
+          },
+          "GBPUSD": {
+            "USDJPY": 0.21051436773104626,
+            "EURUSD": 0.3783784876179726,
+            "GBPUSD": 1.0
+          }
+        },
+        "max_pairwise_corr": 0.37837848761797255,
+        "mean_pairwise_corr": 0.2883423340594206,
+        "exit_reasons_1x": {
+          "EOD_FLAT": 329,
+          "SL": 353
+        },
+        "per_leg_summary": {
+          "FX_SWING:USDJPY": {
+            "admitted": 219,
+            "dropped": 0,
+            "total_r": 7.072037912047075,
+            "net_pnl_usd": 1768.00947801177,
+            "profit_factor": 1.0683476966747054
+          },
+          "FX_SWING:EURUSD": {
+            "admitted": 233,
+            "dropped": 0,
+            "total_r": -14.48597345893043,
+            "net_pnl_usd": -3621.49336473261,
+            "profit_factor": 0.877921094332554
+          },
+          "FX_SWING:GBPUSD": {
+            "admitted": 230,
+            "dropped": 0,
+            "total_r": -19.123131018337553,
+            "net_pnl_usd": -4780.782754584388,
+            "profit_factor": 0.8346661588447304
+          }
+        },
+        "dsr_v3_null": 0.021537430406728415,
+        "dsr_v3_emp": 0.1016366138335848
+      },
+      "rule0_pass": false,
+      "rule0": {
+        "pass": false,
+        "checks": {
+          "basket_pf_1x": false,
+          "basket_pf_2x": false,
+          "pos_years": false,
+          "total_trades": true,
+          "profitable_pairs_ge_1_10": false,
+          "min_pair_pf_1x": false
+        },
+        "values": {
+          "basket_pf_1x": 0.9214405480227265,
+          "basket_pf_2x": 0.8279588505200306,
+          "pos_years": 2,
+          "total_trades": 682,
+          "profitable_pairs_ge_1_10": 0,
+          "min_pair_pf_1x": 0.8346661588447305
+        },
+        "failed_reasons": [
+          "basket_pf_1x=0.9214 < 1.25",
+          "basket_pf_2x=0.8280 < 1.15",
+          "pos_years=2 < 3",
+          "profitable_pairs_ge_1_10=0 < 2",
+          "min_pair_pf_1x=0.8347 < 0.90"
+        ]
+      }
+    }
+  ],
+  "cross_pair_rule0_pass": false,
+  "finalist_tag": null,
+  "top_overall_by_sharpe": "fx_06_rr30"
+}
