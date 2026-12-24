@@ -12,3 +12,6 @@ build/
 
 # Local orchestration metadata
 .superpowers/
+
+# Local Graphify knowledge-graph cache
+graphify-out/
