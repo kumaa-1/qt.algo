@@ -1,0 +1,1 @@
+{"install": "cd 03-quant-backtester && python3 -m venv .venv && .venv/bin/pip install -q -e '.[dev]'"}
