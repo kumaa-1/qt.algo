@@ -170,7 +170,19 @@ def _build_day_pool(
     use_trade_risk_usd: bool = False,
     span_multiday_overlaps: bool = False,
 ) -> _DayPool:
-    """Group ordered intra-day/multi-day trade sequences and pad flat NY weekdays."""
+    """Group ordered intra-day/multi-day trade sequences and pad flat NY weekdays.
+
+    Notes
+    -----
+    - When ``use_trade_risk_usd=True``, each trade's normalized weight is derived
+      from ``(trade.risk_usd / starting_balance) * 100.0`` so downstream
+      ``risk_pcts`` values act as dimensionless multipliers on ``trade.risk_usd``
+      rather than a uniform percentage of ``starting_balance``.
+    - When ``span_multiday_overlaps=True``, ``_build_day_pool`` always aggregates
+      closing-day overlap clusters across weekday holding spans (superseding
+      ``aggregate_overlapping_mae``, which is ignored in that mode) while booking
+      realized PnL and cost jitter strictly on ``exit_qt_day_id``.
+    """
     if use_trade_risk_usd and starting_balance <= 0.0:
         raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
 
@@ -715,7 +727,21 @@ class PropSimulator:
         use_trade_risk_usd: bool = False,
         span_multiday_overlaps: bool = False,
     ) -> list[PropSimSummary]:
-        """Run deterministic block-day bootstrap Monte Carlo sweeps across fixed-% risk tiers."""
+        """Run deterministic block-day bootstrap Monte Carlo sweeps across risk tiers.
+
+        Notes
+        -----
+        - When ``use_trade_risk_usd=True``, ``risk_pcts`` acts as a dimensionless
+          multiplier on each trade's ``trade.risk_usd`` (so callers must pass
+          ``risk_pcts=(1.0,)`` for exact ``trade.risk_usd`` sizing; e.g., passing
+          ``(0.5,)`` halves every leg's risk), rather than interpreting
+          ``risk_pcts`` as a uniform ``%`` of ``starting_balance``.
+        - When ``span_multiday_overlaps=True``, ``_build_day_pool`` always
+          aggregates closing-day overlap clusters across weekday holding spans
+          (superseding ``aggregate_overlapping_mae``, which is ignored in that
+          mode) while booking realized PnL and cost jitter strictly on
+          ``exit_qt_day_id``.
+        """
         if cost_jitter_r < 0.0:
             raise ValueError(f"cost_jitter_r must be >= 0, got {cost_jitter_r}")
         if max_challenge_days < 1:
