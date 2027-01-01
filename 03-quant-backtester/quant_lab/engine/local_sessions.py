@@ -12,13 +12,18 @@ LocalSymbol = Literal["STOXX50", "FTSE100", "NK225"]
 
 _ATR_PERIOD = 14
 
-# Curated 2020-2026 London Stock Exchange early-close dates (Christmas Eve & NYE weekdays).
+# Curated 2020-2026 London Stock Exchange early-close dates (Christmas Eve & NYE weekdays,
+# including observed IC Markets Friday early closes when Dec 24/31 fall on weekends).
 LSE_HALF_DAYS: frozenset[str] = frozenset(
     {
         "2020-12-24",
         "2020-12-31",
         "2021-12-24",
         "2021-12-31",
+        "2022-12-23",
+        "2022-12-30",
+        "2023-12-22",
+        "2023-12-29",
         "2024-12-24",
         "2024-12-31",
         "2025-12-24",
