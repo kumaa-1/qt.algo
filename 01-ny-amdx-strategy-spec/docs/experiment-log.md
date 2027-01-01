@@ -750,3 +750,29 @@ Registries: `v1` (`N=70`, **`OOS=0`**, SHA-256 unchanged) | `v3` (`N=8`, **`OOS=
 1. **Strict Pooled DSR Was Right:** Every single-broker execution invariant held (`0.43%` broker parity, `0` ES news/overnight violations), confirming this is **NOT** a bug or data quirk — it is a genuine **`2024–2026` alpha decay / regime shift**. Both `ES QT-Q1X v1` and `NQ NY-AMDX v8` peaked in the high-volatility `2022–2023` tightening/bear-to-recovery regime and decayed monotonically across `2024`, `2025`, and `2026`.
 2. **Do NOT Retune `QT-Specialist v2.1` on `2025–2026`:** `2025–2026` is now **SPENT** as an OOS split for `v2.1`. Retuning parameters on `2025–2026` would destroy statistical integrity.
 3. **Go/No-Go Decision:** **NO-GO for prop-firm capital deployment on `QT-Specialist v2.1`.** Archive `v2.1` as a completed, rigorously falsified R&D line; any future work must start with a **structurally new hypothesis** (and recognize that `2025–2026` is now historical for `ES`/`NQ`!).
+
+---
+
+## 17. Iteration 11 — Zero-Retuning Forensic Regime Study (`2020–2026`, `NQ` & `ES`)
+
+> **Strictly Diagnostic / Zero Retuning:** Zero edits to `quant_lab/strategies/*`, `02-strategytune-algo/strategies/*`, or saved StrategyTune scripts; zero parameter or threshold optimization. All 3 experiment registries (`v1`/`v2`/`v3`) and both M15 parquets (`< 2025-01-01`) remain byte-for-byte unchanged.
+
+Runner: [run_forensic_regime_study.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_forensic_regime_study.py) | Tests: [test_forensic_regime_study.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_forensic_regime_study.py)  
+Reports: [qt_specialist_v2_1_forensic_regime_study.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_forensic_regime_study.md) | [JSON](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_forensic_regime_study.json) | [Daily Features JSON](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/forensic_regime_daily_icmarkets_2020_2026.json)  
+Data coverage: `1,798` IC Markets trading days/symbol (`2020-01-02..2026-12-18`, extracted via 14 single-year read-only StrategyTune `run_code` calls, `134/600s` compute used, `0` warnings) joined **100.0%** onto all `761` IC Markets & `756` Pepperstone trades.
+
+### 17.1 What Did NOT Cause the `2024–2026` Decay
+* **Not Cost / Spread Drag:** Per-trade cost drag fell (`NQ`: `0.060R → 0.030R`, `ES`: `0.036R → 0.023R`); raw and `1×` expectancy decayed identically.
+* **Not Macro News:** In `2025–2026`, `NQ v8`'s `5` `±5m` news trades **earned `+$1,121.25 USD`** (`+0.452R/t`), while the `81` non-news trades **lost `-$6,383.61 USD`** (`-0.159R/t`, `1× PF 0.760`). `ES` had `0` news trades.
+* **Not Stop-Geometry Drift:** `SL / causal D1 ATR(14)` remained constant across every era (`0.11` `NQ`, `0.22–0.24` `ES`).
+* **Not Broker Artifact:** IC Markets and Pepperstone degraded identically (`2025–2026` diff `0.43%`; `ES ΔExp R +0.023R`, `NQ ΔExp R +0.043R`).
+
+### 17.2 Underlying Market Regime Shift (`2022–2023` vs `2024–2026`, `2,000` perms)
+* **Volatility compressed:** `D1 ATR14 %` fell on `NAS100` (`2.34% → 1.82%`, `p = 0.0005`) and `SP500` (`1.74% → 1.29%`, `p = 0.0005`).
+* **Intraday trend cleanliness dropped while overnight drift rose:** RTH Kaufman ER fell on `NAS100` (`0.246 → 0.222`, `p = 0.0080`) and `SP500` (`0.241 → 0.219`, `p = 0.0270`); overnight share of `|move|` surged on `NAS100` (`40.0% → 46.3%`, `p = 0.0005`; `SP500` `42.6% → 45.5%`, `p = 0.0530`).
+* **Q1 breakout follow-through dried up:** `ES` unconditional `+2R` hit rate fell from `15.0%` (`2023`) to `5.0%` (`2026`); `NQ` fell from `9.9%` (`2024`) to `3.4%` (`2026`). London sweep reversal rates stayed flatly low (`7–12%`, `p = 0.34–0.75`).
+
+### 17.3 Decisive Oaxaca-Blinder Decomposition (`2020–2023` IS → `2024–2026`, IC Markets `1×`)
+* **`NQ NY-AMDX v8` (`+0.409R → -0.005R`, `Δ = -0.414R`):** `vol_tercile` within-regime **`-0.595R`** (mix `+0.010R`, inter `+0.171R`); `vol_x_trend_2x2` within **`-0.536R`** (mix `+0.057R`, inter `+0.065R`); `trend_bucket` within **`-0.373R`** (mix `-0.085R`); `side` within **`-0.394R`** (mix `+0.015R`). Former flagship `HIGH_VOL_NON_BULL` flipped from `+0.441R` (`n=34`) to `-0.546R` (`n=23`).
+* **`ES QT-Q1X v1` (`+0.138R → -0.016R`, `Δ = -0.154R`):** `vol_tercile` within-regime **`-0.180R`** (mix `+0.016R`, inter `+0.012R`); `trend_bucket` within **`-0.153R`** (mix `0.000R`); `side` within **`-0.141R`** (mix `-0.006R`).
+* **Conclusion:** Adding a volatility or trend filter to `QT-Specialist v2.1` would **NOT** rescue it — decay is overwhelmingly **within-regime alpha collapse**. Archive the US-index NY-session QT-breakout/iFVG line permanently and pivot future R&D to fresh markets (`2025–2026` unspent) or overnight/mean-reversion mechanisms.
