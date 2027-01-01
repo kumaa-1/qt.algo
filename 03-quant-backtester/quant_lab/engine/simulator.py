@@ -134,13 +134,16 @@ class BacktestSimulator:
         early_close_eod: bool | None = None,
         allow_overnight: bool = False,
         weekend_flat: bool = False,
+        local_clock_fn: Callable[[int], tuple[int, int, int, str, bool]] | None = None,
+        spread_fn: Callable[[int, int], float] | None = None,
     ) -> None:
         if starting_balance <= 0.0:
             raise ValueError(f"starting_balance must be > 0, got {starting_balance}")
         self.strategy_cfg = strategy_cfg
         self.cost_cfg = cost_cfg
         self.starting_balance = float(starting_balance)
-        self.cost_model = CostModel(cost_cfg)
+        self.cost_model = CostModel(cost_cfg, spread_fn=spread_fn)
+        self.local_clock_fn = local_clock_fn
         self.strategy_factory = strategy_factory
         self.eod_flat_min_ny = int(eod_flat_min_ny)
         self.macro_blackout_mode: MacroBlackoutMode = (
@@ -375,15 +378,21 @@ class BacktestSimulator:
 
         for ts_ms, open_, high, low, close, volume in rows:
             bar = Bar(ts_ms=ts_ms, open=open_, high=high, low=low, close=close, volume=volume)
-            qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(
-                ts_ms,
-                early_close_eod=self.early_close_eod,
-                normal_flat_min=self.eod_flat_min_ny,
-            )
-            ny_min_of_day = ny_hour * 60 + ny_minute
-            macro_flat = should_macro_flatten(
-                self.macro_blackout_mode, ny_date, ny_min_of_day
-            )
+            if self.local_clock_fn is not None:
+                qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = self.local_clock_fn(
+                    ts_ms
+                )
+                macro_flat = False
+            else:
+                qt_day_id, ny_hour, ny_minute, ny_date, is_eod_flat = _bar_clock(
+                    ts_ms,
+                    early_close_eod=self.early_close_eod,
+                    normal_flat_min=self.eod_flat_min_ny,
+                )
+                ny_min_of_day = ny_hour * 60 + ny_minute
+                macro_flat = should_macro_flatten(
+                    self.macro_blackout_mode, ny_date, ny_min_of_day
+                )
             spread = self.cost_model.spread_at(ny_hour, ny_minute)
 
             if first_qt_day_id is None:
@@ -391,7 +400,11 @@ class BacktestSimulator:
             last_qt_day_id = qt_day_id
 
             force_flat = (
-                (self.weekend_flat and _is_weekend_flat_time(bar.ts_ms))
+                (
+                    self.local_clock_fn is None
+                    and self.weekend_flat
+                    and _is_weekend_flat_time(bar.ts_ms)
+                )
                 if self.allow_overnight
                 else is_eod_flat
             )

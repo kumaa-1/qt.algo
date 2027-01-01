@@ -1,5 +1,6 @@
 """Point-denominated NAS100 transaction-cost model and StrategyTune fill overlay."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Literal
 
@@ -20,12 +21,20 @@ def _ny_hour_minute(ts_ms: int) -> tuple[int, int]:
 class CostModel:
     """Dynamic NY-session spread, commission, and slippage model in index points."""
 
-    def __init__(self, cfg: CostConfig) -> None:
+    def __init__(
+        self,
+        cfg: CostConfig,
+        *,
+        spread_fn: Callable[[int, int], float] | None = None,
+    ) -> None:
         if cfg.stress_multiplier < 0.0:
             raise ValueError(f"stress_multiplier must be >= 0, got {cfg.stress_multiplier}")
         self.cfg = cfg
+        self._spread_fn = spread_fn
 
     def _base_spread_at(self, ny_hour: int, ny_minute: int) -> float:
+        if self._spread_fn is not None:
+            return float(self._spread_fn(ny_hour, ny_minute))
         ny_min = ny_hour * 60 + ny_minute
         if 0 <= ny_min < 360 and self.cfg.spread_london is not None:  # 00:00 <= NY < 06:00
             return self.cfg.spread_london

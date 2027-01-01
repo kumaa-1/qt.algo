@@ -318,3 +318,320 @@ def test_nonus_cost_presets_and_config_defaults() -> None:
     assert cfg.min_completed_day_bars == 4
     with pytest.raises(FrozenInstanceError):
         cfg.box_bars = 3  # type: ignore[misc]
+
+
+def _make_bars_df(rows: list[tuple[int, float, float, float, float, float]]) -> "pd.DataFrame":
+    import pandas as pd
+
+    return pd.DataFrame(rows, columns=["ts_ms", "open", "high", "low", "close", "volume"])
+
+
+def test_cost_model_local_spread_fn_no_double_multiplication() -> None:
+    from dataclasses import replace
+
+    from quant_lab.engine.cost_model import CostModel
+
+    cfg = CostConfig(
+        spread_ny_am=9.9,
+        spread_ny_open=9.9,
+        spread_ny_pm=9.9,
+        commission_rt_pts=0.3,
+        slippage_per_side_pts=0.5,
+        stress_multiplier=1.0,
+        spread_london=9.9,
+        swap_bps_per_night=0.0,
+    )
+    # Pass unstressed base spread_fn; CostModel.spread_at multiplies by cfg.stress_multiplier ONCE.
+    spread_fn = make_local_spread_fn(LOCAL_SESSION_SPECS["STOXX50"], 2.0, 1.5)
+    cm = CostModel(cfg, spread_fn=spread_fn)
+    assert cm.spread_at(9, 0) == pytest.approx(2.0)
+    assert cm.spread_at(9, 29) == pytest.approx(2.0)
+    assert cm.spread_at(9, 30) == pytest.approx(1.5)
+
+    cm_2x = CostModel(replace(cfg, stress_multiplier=2.0), spread_fn=spread_fn)
+    assert cm_2x.spread_at(9, 0) == pytest.approx(4.0)
+    assert cm_2x.spread_at(9, 29) == pytest.approx(4.0)
+    assert cm_2x.spread_at(9, 30) == pytest.approx(3.0)
+
+
+def test_simulator_local_clock_stoxx50_flattens_at_1700_cet() -> None:
+    from quant_lab.config import StrategyConfig
+    from quant_lab.engine.simulator import BacktestSimulator
+    from quant_lab.strategies.base import Bar, SignalEvent
+
+    spec = LOCAL_SESSION_SPECS["STOXX50"]
+    clock_fn = make_local_clock_fn(spec)
+    spread_fn = make_local_spread_fn(spec, open_spread=2.0, session_spread=1.5)
+    cost_cfg = cost_config_for_symbol("STOXX50")
+
+    target_signal_ts = _utc_ms(2023, 1, 10, 8, 30)  # 09:30 CET
+    expected_entry_ts = _utc_ms(2023, 1, 10, 8, 45)  # 09:45 CET (next bar open)
+    expected_flat_ts = _utc_ms(2023, 1, 10, 16, 0)  # 17:00 CET (11:00 NY, NOT 16:00 NY)
+    expected_day_id = clock_fn(target_signal_ts)[0]
+
+    seen_spreads: dict[int, float] = {}
+
+    class _OneShotLongStrategy:
+        def __init__(self) -> None:
+            self._fired = False
+
+        def on_bar(
+            self,
+            bar: Bar,
+            expected_spread_pts: float,
+            *,
+            has_open_position: bool = False,
+            daily_halted: bool = False,
+        ) -> SignalEvent | None:
+            del has_open_position, daily_halted
+            seen_spreads[bar.ts_ms] = expected_spread_pts
+            if not self._fired and bar.ts_ms == target_signal_ts:
+                self._fired = True
+                return SignalEvent(
+                    ts_ms=bar.ts_ms,
+                    qt_day_id=clock_fn(bar.ts_ms)[0],
+                    side="Long",
+                    grade="A+",
+                    risk_mult=1.0,
+                    session_block="LONDON",
+                    quarter_90m=1,
+                    expected_entry_price=bar.close,
+                    sl_price=bar.close - 500.0,
+                    tp_price=bar.close + 1000.0,
+                    sl_points=500.0,
+                    target_rr=2.0,
+                    htf_reaction_kind="STUB",
+                    target_kind="RR",
+                    trade_num_in_day=1,
+                )
+            return None
+
+    # Build 15m bars from 09:00 CET (08:00 UTC) through 22:00 CET (21:00 UTC / 16:00 NY)
+    rows: list[tuple[int, float, float, float, float, float]] = []
+    start_ms = _utc_ms(2023, 1, 10, 8, 0)
+    for step in range(57):  # 14h * 4 + 1 bar
+        ts = start_ms + step * 15 * 60 * 1000
+        rows.append((ts, 4000.0, 4005.0, 3995.0, 4002.0, 100.0))
+    bars = _make_bars_df(rows)
+
+    sim = BacktestSimulator(
+        strategy_cfg=StrategyConfig(),
+        cost_cfg=cost_cfg,
+        starting_balance=100_000.0,
+        strategy_factory=_OneShotLongStrategy,
+        local_clock_fn=clock_fn,
+        spread_fn=spread_fn,
+    )
+    res = sim.run(bars)
+
+    assert seen_spreads[_utc_ms(2023, 1, 10, 8, 0)] == pytest.approx(2.0)  # 09:00 CET
+    assert seen_spreads[_utc_ms(2023, 1, 10, 8, 15)] == pytest.approx(2.0)  # 09:15 CET
+    assert seen_spreads[_utc_ms(2023, 1, 10, 8, 30)] == pytest.approx(1.5)  # 09:30 CET
+
+    assert len(res.trades) == 1
+    trade = res.trades[0]
+    assert trade.entry_ts_ms == expected_entry_ts
+    assert trade.exit_ts_ms == expected_flat_ts
+    assert trade.exit_reason == "EOD_FLAT"
+    assert trade.qt_day_id == expected_day_id
+    assert clock_fn(trade.exit_ts_ms)[0] == trade.qt_day_id  # 0 overnight holds
+
+
+def test_baseline_lift_local_clock_matches_local_trades() -> None:
+    from quant_lab.strategies.base import TradeRecord
+    from quant_lab.validation.baseline_lift import evaluate_random_entry_baseline_lift
+
+    spec = LOCAL_SESSION_SPECS["STOXX50"]
+    clock_fn = make_local_clock_fn(spec)
+    spread_fn = make_local_spread_fn(spec, open_spread=2.0, session_spread=1.5)
+    cost_cfg = cost_config_for_symbol("STOXX50")
+
+    rows: list[tuple[int, float, float, float, float, float]] = []
+    trades: list[TradeRecord] = []
+    for day_offset, day in enumerate((9, 10, 11, 12, 13)):  # Mon-Fri 2023-01-09..13 (CET winter)
+        base_ms = _utc_ms(2023, 1, day, 8, 0)  # 09:00 CET
+        for step in range(34):  # 09:00..17:15 CET
+            ts = base_ms + step * 15 * 60 * 1000
+            px = 4000.0 + step * 1.5
+            rows.append((ts, px, px + 3.0, px - 2.0, px + 1.0, 100.0))
+        entry_ts = base_ms + 2 * 15 * 60 * 1000  # 09:30 CET
+        exit_ts = base_ms + 20 * 15 * 60 * 1000  # 14:00 CET
+        day_id = clock_fn(entry_ts)[0]
+        trades.append(
+            TradeRecord(
+                trade_id=f"T_{day_offset}",
+                side="Long",
+                grade="A+",
+                session_block="LONDON",
+                trade_num_in_day=1,
+                entry_ts_ms=entry_ts,
+                exit_ts_ms=exit_ts,
+                qt_day_id=day_id,
+                entry_price=4003.0,
+                exit_price=4023.0,
+                sl_price=3993.0,
+                tp_price=4023.0,
+                sl_points=10.0,
+                target_rr=2.0,
+                risk_usd=250.0,
+                pnl_usd=500.0,
+                realized_r=2.0,
+                exit_reason="TP",
+            )
+        )
+
+    bars = _make_bars_df(rows)
+    res = evaluate_random_entry_baseline_lift(
+        bars,
+        trades,
+        cost_cfg,
+        label="STOXX50_synth",
+        start_date="2023-01-09",
+        end_date="2023-01-13",
+        n_permutations=100,
+        n_cluster_boot=100,
+        seed=42,
+        local_clock_fn=clock_fn,
+        spread_fn=spread_fn,
+        entry_window_local_min=(570, 750),  # 09:30..12:30 CET
+    )
+    assert res.matched_trades == 5
+    assert res.unmatched_trades == 0
+    assert res.observed_expectancy_r == pytest.approx(2.0)
+    assert 0.0 < res.null_drift_p_expectancy <= 1.0
+    assert res.n_week_clusters == 1
+
+    # Window outside local bars yields 0 matched trades (proves local window is honored)
+    res_empty = evaluate_random_entry_baseline_lift(
+        bars,
+        trades,
+        cost_cfg,
+        label="STOXX50_empty",
+        start_date="2023-01-09",
+        end_date="2023-01-13",
+        n_permutations=100,
+        n_cluster_boot=100,
+        seed=42,
+        local_clock_fn=clock_fn,
+        spread_fn=spread_fn,
+        entry_window_local_min=(60, 120),  # 01:00..02:00 CET
+    )
+    assert res_empty.matched_trades == 0
+
+
+def test_basket_baseline_lift_three_synthetic_legs() -> None:
+    import math
+
+    from quant_lab.strategies.base import TradeRecord
+    from quant_lab.validation.baseline_lift import (
+        evaluate_basket_random_entry_baseline_lift,
+        evaluate_random_entry_baseline_lift,
+    )
+
+    def _build_leg(
+        symbol: str,
+        utc_open_hour: int,
+        open_spread: float,
+        session_spread: float,
+        days: tuple[int, ...],
+        realized_rs: list[float],
+    ) -> dict[str, object]:
+        spec = LOCAL_SESSION_SPECS[symbol]  # type: ignore[index]
+        clock_fn = make_local_clock_fn(spec)
+        spread_fn = make_local_spread_fn(spec, open_spread=open_spread, session_spread=session_spread)
+        cost_cfg = cost_config_for_symbol(symbol)  # type: ignore[arg-type]
+        rows: list[tuple[int, float, float, float, float, float]] = []
+        trades: list[TradeRecord] = []
+        for idx, (day, rr) in enumerate(zip(days, realized_rs)):
+            base_ms = _utc_ms(2023, 1, day, utc_open_hour, 0)
+            for step in range(28):
+                ts = base_ms + step * 15 * 60 * 1000
+                px = 4000.0 + (step if idx % 2 == 0 else -0.5 * step)
+                rows.append((ts, px, px + 4.0, px - 4.0, px + 0.5, 100.0))
+            entry_ts = base_ms + 2 * 15 * 60 * 1000
+            exit_ts = base_ms + 12 * 15 * 60 * 1000
+            day_id = clock_fn(entry_ts)[0]
+            trades.append(
+                TradeRecord(
+                    trade_id=f"{symbol}_{idx}",
+                    side="Long" if idx % 2 == 0 else "Short",
+                    grade="A+",
+                    session_block="LONDON",
+                    trade_num_in_day=1,
+                    entry_ts_ms=entry_ts,
+                    exit_ts_ms=exit_ts,
+                    qt_day_id=day_id,
+                    entry_price=4000.0,
+                    exit_price=4000.0 + rr * 10.0,
+                    sl_price=3990.0,
+                    tp_price=4020.0,
+                    sl_points=10.0,
+                    target_rr=2.0,
+                    risk_usd=250.0,
+                    pnl_usd=250.0 * rr,
+                    realized_r=rr,
+                    exit_reason="TP" if rr > 0 else "SL",
+                )
+            )
+        return {
+            "label": symbol,
+            "trades": trades,
+            "bars": _make_bars_df(rows),
+            "cost_cfg": cost_cfg,
+            "start_date": "2023-01-09",
+            "end_date": "2023-01-20",
+            "local_clock_fn": clock_fn,
+            "spread_fn": spread_fn,
+            "entry_window_local_min": (spec.cash_open_min + 30, spec.entry_end_min),
+            "management_mode": "set_and_forget",
+        }
+
+    legs = [
+        _build_leg("STOXX50", 8, 2.0, 1.5, (9, 10), [2.0, -1.0]),
+        _build_leg("FTSE100", 8, 2.0, 1.5, (9, 10, 16), [1.5, 2.0, -0.5]),
+        _build_leg("NK225", 0, 12.0, 8.0, (9, 10, 11, 16, 17), [2.0, 1.0, -1.0, 1.5, 0.5]),
+    ]
+
+    basket = evaluate_basket_random_entry_baseline_lift(
+        legs,
+        n_permutations=100,
+        seed=42,
+        label="test_basket",
+    )
+
+    assert basket["label"] == "test_basket"
+    assert basket["n_permutations"] == 100
+    assert basket["total_matched_trades"] == 10
+    assert len(basket["per_market"]) == 3
+    assert set(basket["per_market"].keys()) == {"STOXX50", "FTSE100", "NK225"}
+    assert 0.0 < basket["null_drift_p_expectancy"] <= 1.0
+
+    ci_lo, ci_hi = basket["null_drift_lift_ci95"]
+    assert math.isfinite(ci_lo) and math.isfinite(ci_hi)
+    assert ci_lo <= ci_hi
+
+    # Check exact trade-count-weighted pooling vs standalone per-leg results with seed + idx * 1009
+    weights = [2, 3, 5]
+    standalone = [
+        evaluate_random_entry_baseline_lift(
+            leg["bars"],  # type: ignore[arg-type]
+            leg["trades"],  # type: ignore[arg-type]
+            leg["cost_cfg"],  # type: ignore[arg-type]
+            label=leg["label"],  # type: ignore[arg-type]
+            start_date=leg["start_date"],  # type: ignore[arg-type]
+            end_date=leg["end_date"],  # type: ignore[arg-type]
+            n_permutations=100,
+            seed=42 + idx * 1009,
+            local_clock_fn=leg["local_clock_fn"],  # type: ignore[arg-type]
+            spread_fn=leg["spread_fn"],  # type: ignore[arg-type]
+            entry_window_local_min=leg["entry_window_local_min"],  # type: ignore[arg-type]
+            management_mode=leg["management_mode"],  # type: ignore[arg-type]
+        )
+        for idx, leg in enumerate(legs)
+    ]
+    expected_obs = sum(w * s.observed_expectancy_r for w, s in zip(weights, standalone)) / 10.0
+    expected_null = sum(w * s.null_drift_mean_expectancy_r for w, s in zip(weights, standalone)) / 10.0
+    assert basket["observed_expectancy_r"] == pytest.approx(expected_obs)
+    assert basket["null_drift_mean_expectancy_r"] == pytest.approx(expected_null)
+    assert basket["null_drift_lift_r"] == pytest.approx(expected_obs - expected_null)
+

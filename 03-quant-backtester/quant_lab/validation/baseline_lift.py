@@ -9,6 +9,7 @@ one-sided permutation p-values against both 50/50 and drift-matched directional 
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 import math
 from typing import Any, Literal
@@ -112,6 +113,7 @@ def _index_bars_by_qt_day(
     *,
     eod_flat_min_ny: int,
     early_close_eod: bool,
+    local_clock_fn: Callable[[int], tuple[int, int, int, str, bool]] | None = None,
 ) -> dict[int, _DayBars]:
     grouped: dict[int, list[tuple[float, float, float, float, int, float, bool]]] = defaultdict(list)
 
@@ -121,28 +123,47 @@ def _index_bars_by_qt_day(
     low_arr = bars["low"].to_numpy(dtype=np.float64)
     close_arr = bars["close"].to_numpy(dtype=np.float64)
 
-    for i in range(len(ts_arr)):
-        ts_sec = int(ts_arr[i]) // 1000
-        offset = get_us_eastern_offset(ts_sec)
-        ny_sec = ts_sec + offset * 3600
-        ny_days = ny_sec // 86400
-        ny_sec_in_day = ny_sec % 86400
-        ny_hour = ny_sec_in_day // 3600
-        ny_minute = (ny_sec_in_day % 3600) // 60
-        ny_min_of_day = ny_hour * 60 + ny_minute
-        y, m, d = civil_from_days(ny_days)
-        ny_date = f"{y:04d}-{m:02d}-{d:02d}"
-        qt_day_id = (ny_sec + 21600) // 86400
-        spread = cost_model.spread_at(ny_hour, ny_minute)
-        eod_flat = is_eod_flat_time(
-            ny_date,
-            ny_min_of_day,
-            early_close_eod=early_close_eod,
-            normal_flat_min=eod_flat_min_ny,
-        )
-        grouped[qt_day_id].append(
-            (open_arr[i], high_arr[i], low_arr[i], close_arr[i], ny_min_of_day, spread, eod_flat)
-        )
+    if local_clock_fn is not None:
+        for i in range(len(ts_arr)):
+            day_id, local_hour, local_minute, _local_date, eod_flat = local_clock_fn(
+                int(ts_arr[i])
+            )
+            local_min_of_day = local_hour * 60 + local_minute
+            spread = cost_model.spread_at(local_hour, local_minute)
+            grouped[day_id].append(
+                (
+                    open_arr[i],
+                    high_arr[i],
+                    low_arr[i],
+                    close_arr[i],
+                    local_min_of_day,
+                    spread,
+                    eod_flat,
+                )
+            )
+    else:
+        for i in range(len(ts_arr)):
+            ts_sec = int(ts_arr[i]) // 1000
+            offset = get_us_eastern_offset(ts_sec)
+            ny_sec = ts_sec + offset * 3600
+            ny_days = ny_sec // 86400
+            ny_sec_in_day = ny_sec % 86400
+            ny_hour = ny_sec_in_day // 3600
+            ny_minute = (ny_sec_in_day % 3600) // 60
+            ny_min_of_day = ny_hour * 60 + ny_minute
+            y, m, d = civil_from_days(ny_days)
+            ny_date = f"{y:04d}-{m:02d}-{d:02d}"
+            qt_day_id = (ny_sec + 21600) // 86400
+            spread = cost_model.spread_at(ny_hour, ny_minute)
+            eod_flat = is_eod_flat_time(
+                ny_date,
+                ny_min_of_day,
+                early_close_eod=early_close_eod,
+                normal_flat_min=eod_flat_min_ny,
+            )
+            grouped[qt_day_id].append(
+                (open_arr[i], high_arr[i], low_arr[i], close_arr[i], ny_min_of_day, spread, eod_flat)
+            )
 
     out: dict[int, _DayBars] = {}
     for day_id, rows in grouped.items():
@@ -283,7 +304,8 @@ def _run_null_permutations(
     obs_pf: float,
     n_permutations: int,
     rng: np.random.Generator,
-) -> tuple[float, float, float, float]:
+    return_exps: bool = False,
+) -> tuple[float, float, float, float] | tuple[float, float, float, float, np.ndarray]:
     n_trades = int(lengths.shape[0])
     null_exps = np.empty(n_permutations, dtype=np.float64)
     null_pfs = np.empty(n_permutations, dtype=np.float64)
@@ -315,10 +337,12 @@ def _run_null_permutations(
     p_pf = float((1.0 + np.sum(null_pfs >= obs_pf)) / (n_permutations + 1.0))
     finite_pfs = null_pfs[np.isfinite(null_pfs)]
     mean_pf = float(np.mean(finite_pfs)) if finite_pfs.size > 0 else 0.0
+    if return_exps:
+        return float(np.mean(null_exps)), mean_pf, p_exp, p_pf, null_exps
     return float(np.mean(null_exps)), mean_pf, p_exp, p_pf
 
 
-def evaluate_random_entry_baseline_lift(
+def _evaluate_single_baseline_lift(
     bars: pd.DataFrame,
     observed_trades: list[TradeRecord],
     cost_cfg: CostConfig,
@@ -333,19 +357,32 @@ def evaluate_random_entry_baseline_lift(
     n_permutations: int = 1000,
     n_cluster_boot: int = 1000,
     seed: int = 42,
-) -> BaselineLiftResult:
-    """Measure observed trade lift versus matched random-entry timing baselines."""
+    local_clock_fn: Callable[[int], tuple[int, int, int, str, bool]] | None = None,
+    spread_fn: Callable[[int, int], float] | None = None,
+    entry_window_local_min: tuple[int, int] | None = None,
+) -> tuple[BaselineLiftResult, np.ndarray, np.ndarray, list[int]]:
+    """Run single-market baseline lift and also return drift perm exps and trade lifts."""
     assert_range_allowed(start_date, end_date)
     if management_mode not in ("set_and_forget", "be_1r"):
         raise ValueError(f"Unsupported management_mode: {management_mode!r}")
-    if entry_window_ny_min[0] >= entry_window_ny_min[1]:
-        raise ValueError(f"Invalid entry_window_ny_min: {entry_window_ny_min!r}")
+    if local_clock_fn is not None and entry_window_local_min is not None:
+        win_lo, win_hi = int(entry_window_local_min[0]), int(entry_window_local_min[1])
+        if win_lo >= win_hi:
+            raise ValueError(f"Invalid entry_window_local_min: {entry_window_local_min!r}")
+    else:
+        if entry_window_ny_min[0] >= entry_window_ny_min[1]:
+            raise ValueError(f"Invalid entry_window_ny_min: {entry_window_ny_min!r}")
+        win_lo, win_hi = int(entry_window_ny_min[0]), int(entry_window_ny_min[1])
     if n_permutations < 10:
         raise ValueError(f"n_permutations must be >= 10, got {n_permutations}")
     if n_cluster_boot < 10:
         raise ValueError(f"n_cluster_boot must be >= 10, got {n_cluster_boot}")
 
-    cost_model = CostModel(cost_cfg)
+    cost_model = (
+        CostModel(cost_cfg, spread_fn=spread_fn)
+        if local_clock_fn is not None
+        else CostModel(cost_cfg)
+    )
     norm = normalize_bars_df(bars)
     start_ms = date_to_utc_ms(start_date)
     end_excl_ms = date_to_utc_ms(end_date, end_of_day=True)
@@ -358,6 +395,7 @@ def evaluate_random_entry_baseline_lift(
         cost_model,
         eod_flat_min_ny=eod_flat_min_ny,
         early_close_eod=early_close_eod,
+        local_clock_fn=local_clock_fn,
     )
 
     window_trades = [
@@ -377,7 +415,6 @@ def evaluate_random_entry_baseline_lift(
     e_null_short_means: list[float] = []
     cursor = 0
 
-    win_lo, win_hi = int(entry_window_ny_min[0]), int(entry_window_ny_min[1])
     for trade in window_trades:
         if trade.sl_points <= 0.0:
             continue
@@ -421,7 +458,8 @@ def evaluate_random_entry_baseline_lift(
     matched = len(obs_r_list)
     unmatched = total_obs - matched
     if matched == 0:
-        return BaselineLiftResult(
+        empty = np.empty(0, dtype=np.float64)
+        res = BaselineLiftResult(
             label=label,
             start_date=start_date,
             end_date=end_date,
@@ -447,6 +485,7 @@ def evaluate_random_entry_baseline_lift(
             n_permutations=int(n_permutations),
             n_week_clusters=0,
         )
+        return res, np.zeros(n_permutations, dtype=np.float64), empty, []
 
     obs_r = np.array(obs_r_list, dtype=np.float64)
     obs_exp_r = float(np.mean(obs_r))
@@ -471,7 +510,7 @@ def evaluate_random_entry_baseline_lift(
         n_permutations=n_permutations,
         rng=rng,
     )
-    nd_exp, nd_pf, nd_p_exp, nd_p_pf = _run_null_permutations(
+    nd_exp, nd_pf, nd_p_exp, nd_p_pf, nd_exps = _run_null_permutations(
         flat_long,
         flat_short,
         offsets,
@@ -481,6 +520,7 @@ def evaluate_random_entry_baseline_lift(
         obs_pf=obs_pf,
         n_permutations=n_permutations,
         rng=rng,
+        return_exps=True,
     )
 
     e_null_50 = np.array(e_null_50_list, dtype=np.float64)
@@ -497,7 +537,7 @@ def evaluate_random_entry_baseline_lift(
         lifts_drift, week_ids, n_cluster_boot=n_cluster_boot, rng=rng
     )
 
-    return BaselineLiftResult(
+    res = BaselineLiftResult(
         label=label,
         start_date=start_date,
         end_date=end_date,
@@ -523,3 +563,128 @@ def evaluate_random_entry_baseline_lift(
         n_permutations=int(n_permutations),
         n_week_clusters=n_weeks,
     )
+    return res, nd_exps, lifts_drift, week_ids
+
+
+def evaluate_random_entry_baseline_lift(
+    bars: pd.DataFrame,
+    observed_trades: list[TradeRecord],
+    cost_cfg: CostConfig,
+    *,
+    label: str = "",
+    entry_window_ny_min: tuple[int, int] = (600, 720),
+    eod_flat_min_ny: int = 945,
+    management_mode: Literal["set_and_forget", "be_1r"] = "set_and_forget",
+    early_close_eod: bool = True,
+    start_date: str = "2020-01-01",
+    end_date: str = "2024-12-31",
+    n_permutations: int = 1000,
+    n_cluster_boot: int = 1000,
+    seed: int = 42,
+    local_clock_fn: Callable[[int], tuple[int, int, int, str, bool]] | None = None,
+    spread_fn: Callable[[int, int], float] | None = None,
+    entry_window_local_min: tuple[int, int] | None = None,
+) -> BaselineLiftResult:
+    """Measure observed trade lift versus matched random-entry timing baselines."""
+    res, _nd_exps, _lifts_drift, _week_ids = _evaluate_single_baseline_lift(
+        bars,
+        observed_trades,
+        cost_cfg,
+        label=label,
+        entry_window_ny_min=entry_window_ny_min,
+        eod_flat_min_ny=eod_flat_min_ny,
+        management_mode=management_mode,
+        early_close_eod=early_close_eod,
+        start_date=start_date,
+        end_date=end_date,
+        n_permutations=n_permutations,
+        n_cluster_boot=n_cluster_boot,
+        seed=seed,
+        local_clock_fn=local_clock_fn,
+        spread_fn=spread_fn,
+        entry_window_local_min=entry_window_local_min,
+    )
+    return res
+
+
+def evaluate_basket_random_entry_baseline_lift(
+    legs: list[dict[str, Any]],
+    *,
+    n_permutations: int = 1000,
+    seed: int = 42,
+    label: str = "v4_basket",
+) -> dict[str, Any]:
+    """Pool drift-matched random-entry null permutations across multiple markets by trade count."""
+    if n_permutations < 10:
+        raise ValueError(f"n_permutations must be >= 10, got {n_permutations}")
+
+    per_market: dict[str, dict[str, Any]] = {}
+    pooled_perm_total_r = np.zeros(n_permutations, dtype=np.float64)
+    total_matched = 0
+    obs_total_r = 0.0
+    all_lifts_chunks: list[np.ndarray] = []
+    all_week_ids: list[int] = []
+
+    for idx, leg in enumerate(legs):
+        leg_label = str(leg["label"])
+        leg_res, leg_nd_exps, leg_lifts_drift, leg_week_ids = _evaluate_single_baseline_lift(
+            leg["bars"],
+            leg["trades"],
+            leg["cost_cfg"],
+            label=leg_label,
+            start_date=str(leg["start_date"]),
+            end_date=str(leg["end_date"]),
+            management_mode=leg.get("management_mode", "set_and_forget"),
+            n_permutations=n_permutations,
+            n_cluster_boot=int(leg.get("n_cluster_boot", 1000)),
+            seed=seed + idx * 1009,
+            local_clock_fn=leg.get("local_clock_fn"),
+            spread_fn=leg.get("spread_fn"),
+            entry_window_local_min=leg.get("entry_window_local_min"),
+        )
+        per_market[leg_label] = leg_res.to_dict()
+        if leg_res.matched_trades > 0:
+            n_m = leg_res.matched_trades
+            total_matched += n_m
+            obs_total_r += leg_res.observed_expectancy_r * n_m
+            pooled_perm_total_r += leg_nd_exps * float(n_m)
+            all_lifts_chunks.append(leg_lifts_drift)
+            all_week_ids.extend(leg_week_ids)
+
+    if total_matched == 0:
+        return {
+            "label": label,
+            "observed_expectancy_r": 0.0,
+            "null_drift_mean_expectancy_r": 0.0,
+            "null_drift_lift_r": 0.0,
+            "null_drift_lift_ci95": [0.0, 0.0],
+            "null_drift_p_expectancy": 1.0,
+            "n_permutations": int(n_permutations),
+            "total_matched_trades": 0,
+            "per_market": per_market,
+        }
+
+    obs_exp_r = float(obs_total_r / float(total_matched))
+    pooled_null_exps = pooled_perm_total_r / float(total_matched)
+    null_mean_exp_r = float(np.mean(pooled_null_exps))
+    lift_r = obs_exp_r - null_mean_exp_r
+    exceed = int(np.sum(pooled_null_exps >= obs_exp_r))
+    p_exp = float((exceed + 1) / (n_permutations + 1))
+
+    all_lifts = np.concatenate(all_lifts_chunks)
+    boot_rng = np.random.default_rng(seed + len(legs) * 1009)
+    ci_lo, ci_hi, _n_weeks = _week_clustered_lift_ci95(
+        all_lifts, all_week_ids, n_cluster_boot=1000, rng=boot_rng
+    )
+
+    return {
+        "label": label,
+        "observed_expectancy_r": obs_exp_r,
+        "null_drift_mean_expectancy_r": null_mean_exp_r,
+        "null_drift_lift_r": lift_r,
+        "null_drift_lift_ci95": [ci_lo, ci_hi],
+        "null_drift_p_expectancy": p_exp,
+        "n_permutations": int(n_permutations),
+        "total_matched_trades": int(total_matched),
+        "per_market": per_market,
+    }
