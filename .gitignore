@@ -15,3 +15,6 @@ build/
 
 # Local Graphify knowledge-graph cache
 graphify-out/
+
+# Third-party reference repos (cloned lists, not our code)
+00-references/
