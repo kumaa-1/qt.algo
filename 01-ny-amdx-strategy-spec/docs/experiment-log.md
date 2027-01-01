@@ -776,3 +776,42 @@ Data coverage: `1,798` IC Markets trading days/symbol (`2020-01-02..2026-12-18`,
 * **`NQ NY-AMDX v8` (`+0.409R → -0.005R`, `Δ = -0.414R`):** `vol_tercile` within-regime **`-0.595R`** (mix `+0.010R`, inter `+0.171R`); `vol_x_trend_2x2` within **`-0.536R`** (mix `+0.057R`, inter `+0.065R`); `trend_bucket` within **`-0.373R`** (mix `-0.085R`); `side` within **`-0.394R`** (mix `+0.015R`). Former flagship `HIGH_VOL_NON_BULL` flipped from `+0.441R` (`n=34`) to `-0.546R` (`n=23`).
 * **`ES QT-Q1X v1` (`+0.138R → -0.016R`, `Δ = -0.154R`):** `vol_tercile` within-regime **`-0.180R`** (mix `+0.016R`, inter `+0.012R`); `trend_bucket` within **`-0.153R`** (mix `0.000R`); `side` within **`-0.141R`** (mix `-0.006R`).
 * **Conclusion:** Adding a volatility or trend filter to `QT-Specialist v2.1` would **NOT** rescue it — decay is overwhelmingly **within-regime alpha collapse**. Archive the US-index NY-session QT-breakout/iFVG line permanently and pivot future R&D to fresh markets (`2025–2026` unspent) or overnight/mean-reversion mechanisms.
+
+---
+
+## 18. Iteration 12 — Non-US Cash-Open Expansion v4 Stage 1 Python IS Screen (2020–2023, N_v4 = 12, 0 OOS)
+
+> **Pre-Registered Falsification / Clean Stop:** Evaluated strictly on `2020-01-01..2023-12-31` (`< 2024-01-01` hard seal; late-2019 bars used strictly for ATR/PDC warmup). **`0 / 12`** configs cleared portfolio promotion and **`0 / 36`** standalone market-trial cells passed Cross-Market Rule 0. Pre-registered gate **STOPPED** before StrategyTune TypeScript porting, `2024` WF, or `2025–2026` Locked OOS (`OOS = 0`).
+
+Runner: [run_nonus_cash_open_v4.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_nonus_cash_open_v4.py) | Tests: [test_nonus_cash_open_v4_stage1.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_nonus_cash_open_v4_stage1.py)  
+Reports: [nonus_cash_open_v4_stage1_is.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/nonus_cash_open_v4_stage1_is.md) | [JSON](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/nonus_cash_open_v4_stage1_is.json)  
+Registry: [experiment_registry_v4.jsonl](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/experiment_registry_v4.jsonl) (`N_v4 = 12` `selection` rows, `split = "IS"`, **`OOS = 0`**, `0` `"deflated_sharpe_ratio"` keys). All 5 legacy immutable files (`v1`/`v2`/`v3` registries + `NAS100`/`SP500` parquets) verified byte-for-byte identical via SHA-256.
+
+### 18.1 Stage 1 Scorecard Summary (`USD`, `$100,000.00` Start, `0.25%/leg`, `1.00%` Max Open, `2.00%` Daily Breaker)
+
+* **Execution Invariants:** `0` overnight holds across all `36` legs (`1×` and `2×`), `0.00%` rolling 30-day inactivity breach across all `12` baskets, `0` dropped trades on top-ranked `v4_03`.
+* **Data Inputs (`< 2024-01-01` verified):** `STOXX50` (`57,054` bars, live-calibrated `1.6` session spread), `FTSE100` (`91,104` bars, incl. observed Friday LSE half-days), `NK225` (`93,532` bars).
+
+| Rank | Trial | Config | STOXX50 `1×/2×` (Tr, PY) | FTSE100 `1×/2×` (Tr, PY) | NK225 `1×/2×` (Tr, PY) | Mkts Pass | Basket `1× PF` | Basket `2× PF` | Net `1×` (`USD`) | SR `1×` | DD% `1×` | Promo |
+| :---: | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :---: | ---: | :---: | :---: | :---: |
+| 1 | `v4_03` | `b2 [0.06,0.35] box_opp with_prev_close rr_2_0` | `0.763/0.570` (218, 1/4) | `0.812/0.680` (132, 1/4) | `0.969/0.731` (147, 2/4) | `0/3` | `0.827` | `0.640` | `-$11,323.48` | `-0.860` | `14.71%` | **FAIL** |
+| 2 | `v4_01` | `b2 [0.06,0.35] box_opp none rr_2_0` | `0.862/0.640` (315, 1/4) | `0.753/0.686` (193, 0/4) | `0.773/0.576` (226, 0/4) | `0/3` | `0.808` | `0.634` | `-$18,677.40` | `-1.216` | `21.16%` | **FAIL** |
+| 3 | `v4_09` | `b1 [0.04,0.28] box_opp none rr_2_0` | `0.733/0.568` (510, 0/4) | `0.899/0.724` (341, 0/4) | `0.853/0.638` (370, 0/4) | `0/3` | `0.810` | `0.629` | `-$32,907.87` | `-1.507` | `36.17%` | **FAIL** |
+| 4 | `v4_08` | `b2 [0.06,0.35] box_mid with_ldo rr_2_0` | `0.813/0.613` (540, 0/4) | `0.745/0.596` (342, 0/4) | `0.887/0.681` (367, 1/4) | `0/3` | `0.813` | `0.626` | `-$36,642.12` | `-1.572` | `40.50%` | **FAIL** |
+| 5 | `v4_10` | `b1 [0.04,0.28] box_opp with_ldo rr_2_0` | `0.677/0.510` (436, 0/4) | `0.823/0.721` (267, 0/4) | `1.022/0.776` (263, 2/4) | `0/3` | `0.794` | `0.626` | `-$28,148.16` | `-1.494` | `32.45%` | **FAIL** |
+| 6 | `v4_02` | `b2 [0.06,0.35] box_opp with_ldo rr_2_0` | `0.775/0.558` (272, 0/4) | `0.760/0.717` (154, 0/4) | `0.878/0.638` (153, 1/4) | `0/3` | `0.794` | `0.616` | `-$15,688.49` | `-1.131` | `20.46%` | **FAIL** |
+| 7 | `v4_11` | `b1 [0.04,0.28] box_opp with_prev_close time_eod` | `0.695/0.512` (362, 0/4) | `0.824/0.678` (226, 1/4) | `1.027/0.747` (251, 3/4) | `0/3` | `0.809` | `0.613` | `-$23,237.70` | `-1.101` | `23.62%` | **FAIL** |
+| 8 | `v4_04` | `b2 [0.06,0.35] box_opp none time_eod` | `0.819/0.605` (315, 0/4) | `0.664/0.601` (193, 0/4) | `0.793/0.573` (226, 0/4) | `0/3` | `0.769` | `0.595` | `-$22,640.72` | `-1.418` | `22.94%` | **FAIL** |
+| 9 | `v4_07` | `b2 [0.06,0.35] box_opp with_ldo rr_3_0` | `0.763/0.561` (272, 0/4) | `0.679/0.650` (154, 0/4) | `0.867/0.609` (153, 1/4) | `0/3` | `0.763` | `0.594` | `-$18,120.80` | `-1.294` | `22.32%` | **FAIL** |
+| 10 | `v4_06` | `b2 [0.06,0.35] box_opp with_prev_close time_eod` | `0.687/0.500` (218, 0/4) | `0.762/0.640` (132, 0/4) | `0.994/0.722` (147, 2/4) | `0/3` | `0.782` | `0.592` | `-$14,490.07` | `-1.059` | `16.76%` | **FAIL** |
+| 11 | `v4_05` | `b2 [0.06,0.35] box_opp with_ldo time_eod` | `0.762/0.542` (272, 0/4) | `0.677/0.635` (154, 0/4) | `0.865/0.603` (153, 1/4) | `0/3` | `0.762` | `0.579` | `-$18,308.29` | `-1.274` | `22.03%` | **FAIL** |
+| 12 | `v4_12` | `b2 [0.06,0.25] box_opp with_ldo time_eod` | `0.763/0.535` (263, 0/4) | `0.691/0.599` (126, 0/4) | `0.831/0.615` (139, 0/4) | `0/3` | `0.760` | `0.568` | `-$16,836.85` | `-1.221` | `20.04%` | **FAIL** |
+
+### 18.2 Overfitting, Timing Lift & Why It Failed
+* **Overfitting (`1,043` aligned days × `12` trials):** `N_eff = 1.87` (rounded `2`, mean corr `+0.685`, max `+0.974`), **`CPCV PBO = 0.6508`** (`> 0.30` **FAIL**; `prob_oos_loss = 1.0000`, mean IS SR `-0.715`, mean OOS SR `-1.451`), **all `12 / 12` Romano-Wolf adjusted `p = 1.0000`**, best `v4_03` `PSR(N=1) = 0.0447`, `DSR(N_eff=2) = 0.0278`, `DSR(N_v4=12) = 0.0084`, `DSR(N_all=107, emp) = 0.0029` (`null = 0.0000`).
+* **Diagnostic Basket Drift-Matched Baseline Lift (`v4_03`, `497` matched trades, `1,000` perms, `seed=42`):** Obs Exp `-0.0911R` vs Drift Null `-0.1178R` → Lift `+0.0266R` (`95% CI [-0.0587R, +0.1131R]`, **`p = 0.2567`**, **FAIL**). Per-market drift lift `p`: `STOXX50 0.468`, `FTSE100 0.428`, `NK225 0.196`.
+* **Root Causes (Structural Falsification, Zero Retuning):**
+  1. **Both raw signal and costs fail:** On `v4_03`, `1× → 2×` cost drag alone was `0.1009R/t` (`STOXX50`), `0.0490R/t` (`FTSE100`), and `0.1035R/t` (`NK225`), while even drift-matched random entries lost `-0.1178R/t`. Even approximately gross of costs, `STOXX50` and `FTSE100` remain negative, and `NK225`'s best cell (`v4_11`: `1× PF 1.027`, `2× PF 0.747`, `max_year_r_share = 235.8%`) is overwhelmed by spreads.
+  2. **No Cross-Market Portability:** Opening-range breakout at local cash open (`09:00 CET` / `08:00 GMT` / `09:00 JST`) does **not** carry the `2020–2023` US `S&P 500` edge — confirming the `v2` `ES` cash-open breakout was market/era-specific rather than a universal equity-index law.
+* **Decision Gate Honored:** **STOP cleanly.** Do NOT port `NonUsCashOpenStrategy` to StrategyTune and do NOT touch `2024` WF or `2025–2026` Locked OOS (`OOS = 0`).
+
