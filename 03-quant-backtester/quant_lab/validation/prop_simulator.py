@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 import math
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -54,6 +55,49 @@ class PropSimSummary:
     funded_trailing_blowup_rate: float
     funded_median_return_pct: float
     passes_g4: bool
+
+
+def prop_config_preset(
+    preset: Literal["ftmo_strict", "ftmo_swing", "fundednext_2step"],
+    *,
+    n_simulations: int = 10_000,
+    seed: int = 42,
+) -> PropConfig:
+    """Return canonical prop-firm challenge/funded rule configurations."""
+    if preset == "ftmo_strict":
+        return PropConfig(
+            daily_dd_pct=4.0,
+            static_max_dd_pct=8.0,
+            p1_target_pct=8.0,
+            p2_target_pct=5.0,
+            funded_trailing_dd_pct=6.0,
+            n_simulations=n_simulations,
+            seed=seed,
+        )
+    if preset == "ftmo_swing":
+        return PropConfig(
+            daily_dd_pct=5.0,
+            static_max_dd_pct=10.0,
+            p1_target_pct=10.0,
+            p2_target_pct=5.0,
+            funded_trailing_dd_pct=6.0,
+            n_simulations=n_simulations,
+            seed=seed,
+        )
+    if preset == "fundednext_2step":
+        return PropConfig(
+            daily_dd_pct=5.0,
+            static_max_dd_pct=10.0,
+            p1_target_pct=8.0,
+            p2_target_pct=5.0,
+            funded_trailing_dd_pct=6.0,
+            n_simulations=n_simulations,
+            seed=seed,
+        )
+    raise ValueError(
+        f"Unsupported prop preset {preset!r}; expected one of "
+        "('ftmo_strict', 'ftmo_swing', 'fundednext_2step')"
+    )
 
 
 @dataclass(frozen=True)
@@ -438,23 +482,31 @@ def _sample_cluster_jitter(
     cost_jitter_r: float,
     *,
     leg_weights: np.ndarray | None = None,
+    fat_tail_df: float | None = None,
 ) -> np.ndarray:
-    """Sample independent uniform cost jitters summed over each slot's leg weights or counts."""
+    """Sample independent uniform (or unit-variance Student-t) cost jitters summed over slots."""
     if cost_jitter_r <= 0.0 or cluster_sizes.size == 0:
         return np.zeros(cluster_sizes.size, dtype=np.float64)
+
+    def _draw(size: int | tuple[int, ...]) -> np.ndarray:
+        if fat_tail_df is None:
+            return rng.uniform(-cost_jitter_r, cost_jitter_r, size=size)
+        scale = math.sqrt((fat_tail_df - 2.0) / fat_tail_df) * cost_jitter_r
+        return rng.standard_t(df=fat_tail_df, size=size) * scale
+
     if leg_weights is not None:
         max_k = int(leg_weights.shape[1]) if leg_weights.ndim == 2 else 0
         if max_k <= 0:
             return np.zeros(cluster_sizes.size, dtype=np.float64)
-        draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=(cluster_sizes.size, max_k))
+        draws = _draw((cluster_sizes.size, max_k))
         return (draws * leg_weights).sum(axis=1)
     max_k = int(cluster_sizes.max())
     if max_k <= 0:
         return np.zeros(cluster_sizes.size, dtype=np.float64)
     if max_k <= 1:
-        draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=cluster_sizes.size)
+        draws = _draw(cluster_sizes.size)
         return np.where(cluster_sizes > 0, draws, 0.0)
-    draws = rng.uniform(-cost_jitter_r, cost_jitter_r, size=(cluster_sizes.size, max_k))
+    draws = _draw((cluster_sizes.size, max_k))
     cols = np.arange(max_k, dtype=np.int32)[None, :]
     mask = cols < cluster_sizes[:, None]
     return np.where(mask, draws, 0.0).sum(axis=1)
@@ -489,6 +541,9 @@ class PropSimulator:
         cost_jitter_r: float,
         max_challenge_days: int,
         rng: np.random.Generator,
+        *,
+        block_length: float = 1.0,
+        fat_tail_df: float | None = None,
     ) -> tuple[float, float, float, float, float, float]:
         cfg = self.cfg
         n_sim = cfg.n_simulations
@@ -505,6 +560,9 @@ class PropSimulator:
         balance = np.full(n_sim, start_bal, dtype=np.float64)
         equity = np.full(n_sim, start_bal, dtype=np.float64)
         days_to_pass = np.zeros(n_sim, dtype=np.int32)
+        use_block = block_length > 1.0
+        p_jump = (1.0 / block_length) if use_block else 1.0
+        prev_day_idx = np.full(n_sim, -1, dtype=np.int64) if use_block else None
 
         day_pnl_r = pool.day_pnl_r
         day_mae_r = pool.day_mae_r
@@ -523,7 +581,20 @@ class PropSimulator:
             if active.size == 0:
                 break
 
-            sampled_days = rng.integers(0, n_days, size=active.size)
+            if not use_block or prev_day_idx is None:
+                sampled_days = rng.integers(0, n_days, size=active.size)
+            elif day_idx == 1:
+                sampled_days = rng.integers(0, n_days, size=active.size)
+                prev_day_idx[active] = sampled_days
+            else:
+                prev_a = prev_day_idx[active]
+                jump = (prev_a < 0) | (rng.random(active.size) < p_jump)
+                sampled_days = np.where(
+                    jump,
+                    rng.integers(0, n_days, size=active.size),
+                    (prev_a + 1) % n_days,
+                )
+                prev_day_idx[active] = sampled_days
             bal_a = balance[active]
             eq_a = equity[active]
             ph_a = phase[active]
@@ -551,6 +622,7 @@ class PropSimulator:
                         day_cluster_size[s_days, slot],
                         cost_jitter_r,
                         leg_weights=leg_w_sub,
+                        fat_tail_df=fat_tail_df,
                     )
 
                 eq_s = eq_a[sub]
@@ -628,6 +700,9 @@ class PropSimulator:
         risk_pct: float,
         cost_jitter_r: float,
         rng: np.random.Generator,
+        *,
+        block_length: float = 1.0,
+        fat_tail_df: float | None = None,
     ) -> tuple[float, float]:
         cfg = self.cfg
         n_sim = cfg.n_simulations
@@ -641,6 +716,9 @@ class PropSimulator:
         equity = np.full(n_sim, start_bal, dtype=np.float64)
         hwm = np.full(n_sim, start_bal, dtype=np.float64)
         trailing_floor = np.full(n_sim, start_bal - trailing_dd_usd, dtype=np.float64)
+        use_block = block_length > 1.0
+        p_jump = (1.0 / block_length) if use_block else 1.0
+        prev_day_idx = np.full(n_sim, -1, dtype=np.int64) if use_block else None
 
         day_pnl_r = pool.day_pnl_r
         day_mae_r = pool.day_mae_r
@@ -654,12 +732,25 @@ class PropSimulator:
         n_days = pool.n_days
         max_trades = pool.max_trades_per_day
 
-        for _ in range(cfg.funded_horizon_days):
+        for day_i in range(cfg.funded_horizon_days):
             active = np.flatnonzero(alive_mask)
             if active.size == 0:
                 break
 
-            sampled_days = rng.integers(0, n_days, size=active.size)
+            if not use_block or prev_day_idx is None:
+                sampled_days = rng.integers(0, n_days, size=active.size)
+            elif day_i == 0:
+                sampled_days = rng.integers(0, n_days, size=active.size)
+                prev_day_idx[active] = sampled_days
+            else:
+                prev_a = prev_day_idx[active]
+                jump = (prev_a < 0) | (rng.random(active.size) < p_jump)
+                sampled_days = np.where(
+                    jump,
+                    rng.integers(0, n_days, size=active.size),
+                    (prev_a + 1) % n_days,
+                )
+                prev_day_idx[active] = sampled_days
             bal_a = balance[active]
             eq_a = equity[active]
             hwm_a = hwm[active]
@@ -686,6 +777,7 @@ class PropSimulator:
                         day_cluster_size[s_days, slot],
                         cost_jitter_r,
                         leg_weights=leg_w_sub,
+                        fat_tail_df=fat_tail_df,
                     )
 
                 eq_s = eq_a[sub]
@@ -726,6 +818,8 @@ class PropSimulator:
         aggregate_overlapping_mae: bool = False,
         use_trade_risk_usd: bool = False,
         span_multiday_overlaps: bool = False,
+        block_length: float = 1.0,
+        fat_tail_df: float | None = None,
     ) -> list[PropSimSummary]:
         """Run deterministic block-day bootstrap Monte Carlo sweeps across risk tiers.
 
@@ -741,11 +835,20 @@ class PropSimulator:
           (superseding ``aggregate_overlapping_mae``, which is ignored in that
           mode) while booking realized PnL and cost jitter strictly on
           ``exit_qt_day_id``.
+        - Setting ``block_length > 1.0`` enables a Politis-Romano stationary
+          day-block bootstrap to preserve drawdown/volatility clustering;
+          ``block_length == 1.0`` preserves exact i.i.d. day sampling.
+        - Setting ``fat_tail_df > 2.0`` replaces uniform cost jitter with
+          unit-variance Student-t jitter scaled by ``cost_jitter_r``.
         """
         if cost_jitter_r < 0.0:
             raise ValueError(f"cost_jitter_r must be >= 0, got {cost_jitter_r}")
         if max_challenge_days < 1:
             raise ValueError(f"max_challenge_days must be >= 1, got {max_challenge_days}")
+        if block_length < 1.0:
+            raise ValueError(f"block_length must be >= 1.0, got {block_length}")
+        if fat_tail_df is not None and (not math.isfinite(fat_tail_df) or fat_tail_df <= 2.0):
+            raise ValueError(f"fat_tail_df must be finite and > 2.0, got {fat_tail_df}")
 
         pool = _build_day_pool(
             trades,
@@ -788,9 +891,22 @@ class PropSimulator:
                 blowup_rate,
                 pass_rate_60d,
                 median_days_to_pass,
-            ) = self._simulate_challenge(pool, risk_pct, cost_jitter_r, max_challenge_days, rng)
+            ) = self._simulate_challenge(
+                pool,
+                risk_pct,
+                cost_jitter_r,
+                max_challenge_days,
+                rng,
+                block_length=block_length,
+                fat_tail_df=fat_tail_df,
+            )
             funded_blowup_rate, funded_median_return_pct = self._simulate_funded(
-                pool, risk_pct, cost_jitter_r, rng
+                pool,
+                risk_pct,
+                cost_jitter_r,
+                rng,
+                block_length=block_length,
+                fat_tail_df=fat_tail_df,
             )
             passes_g4 = bool(
                 combined_pass_rate >= 0.85

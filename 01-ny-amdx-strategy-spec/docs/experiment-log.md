@@ -638,3 +638,64 @@ Dedicated v3 Registry: [experiment_registry_v3.jsonl](file:///c:/Users/Admin/Dow
   1. **Breakout Mean-Reversion Chop Ex-Swap (`7 / 8` configs negative even BEFORE swap):** All trailing-stop (`trail_2d_hl`, `trail_3d_hl`, `trail_atr_1_5`) and weekend-flat variants lost `-3.40R` to `-21.28R` at `1×` ex-swap (`EURUSD 1× PF 0.677–0.929`, `GBPUSD 0.622–0.835`; only `USDJPY` barely positive `1.033–1.152` at `1×` and `< 1.0` at `2×`). Even `fx_07_wknd_flat` (which cut `1×` swap from `$8,863.10 USD` to `$4,166.30 USD` and `AvgN` from `4.62` to `1.62`, while raising `MaxCorr` to `+0.378` via synchronized Friday `15:00 NY` flattening) still lost `-9.87R` ex-swap (`-$6,634.27 USD` net, `1× PF 0.921`).
   2. **Overnight Swap Drag Kills Fixed-RR Multi-Day FX (`fx_06_rr30`):** The sole ex-swap positive config (`exit_mode = "rr_3_0"`, `+35.19R` ex-swap `1×`, `+22.98R` ex-swap `2×`) held `6.06` average nights (`2,938` total nights across `485` trades), incurring **`$10,653.43 USD` (`42.61R`, `0.088R/trade`)** in conservative `0.8 bps/night` swap at `1×` (`$21,035.94 USD` / `84.14R` at `2×`), flipping `+35.19R` ex-swap into **`-7.42R` (`-$1,854.84 USD`, `1× PF 0.980`, `2× PF 0.850`)** net.
 * **Implication for Next Research Direction:** Avoid overnight-swap-exposed multi-day FX breakouts; future diversification sleeves should either eliminate overnight swap entirely (e.g., intraday multi-timezone index sessions such as London Open `Euro Stoxx 50` / Tokyo Open `Nikkei 225`, or intraday zero-swap FX sessions flattened before rollover) OR explicitly evaluate frozen `QT-Specialist v2.1` on Locked OOS only upon explicit user sign-off.
+
+---
+
+## 15. Iteration 9 — Institutional Validation Upgrade (`awesome-quant` Methods) & `QT-Specialist v2.1` Deep Audit (`2020–2024`)
+
+New Modules: [overfitting.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/quant_lab/validation/overfitting.py) (`PSR`, `MinTRL`, `N_eff`, `CPCV/PBO`, `Romano-Wolf StepM`) | [baseline_lift.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/quant_lab/validation/baseline_lift.py) (causal random-entry timing baseline lift + week-clustered 95% CIs) | [prop_simulator.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/quant_lab/validation/prop_simulator.py) (`prop_config_preset`, `block_length`, Student-t `fat_tail_df`)  
+Tests: [test_validation_upgrade.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_validation_upgrade.py) | Runner: [run_validation_audit_v2_1.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_validation_audit_v2_1.py)  
+Audit Reports: [qt_specialist_v2_1_validation_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_validation_audit.json) | [qt_specialist_v2_1_validation_audit.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_validation_audit.md)  
+**Zero New Selection Trials & Unchanged Registries (SHA-256 Verified):** `v1` (`N_v1 = 70`, `OOS = 0`), `v2` (`N_v2 = 17`, `OOS = 0`), and `v3` (`N_v3 = 8`, `OOS = 0`) remain byte-for-byte untouched; **`2025–2026` Locked OOS remains 100% SEALED**. All routines are implemented in pure `numpy`/`scipy`/`pandas` (zero new PyPI dependencies).
+
+### 15.1 Effective Trials (`N_eff`), CPCV / PBO & Romano-Wolf StepM (`QT-Dual v2` IS `2020–2023`, `0.00e+00` Reconstruction Parity)
+All `17` `v2` selection trials were reconstructed cleanly from `experiment_registry_v2.jsonl` (`max_es_pf_diff = 0.00e+00`, `max_comb_sr_diff = 0.00e+00`) and evaluated across `1,043` aligned weekdays (`S = 10`, `252` exact purged CPCV splits, `purge_days = 1`; Romano-Wolf `1,000` stationary block bootstraps, `block_length = 5.0`).
+
+| Trial Matrix | Raw `N` | `N_eff` | Mean Off-Diag Corr | CPCV PBO | P(OOS Loss) | Mean IS→OOS SR | Top Trial (Raw p / RW Adj p) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `v2_es_q1x_only` | `8` | **`1.74`** | `0.700` | **`0.087`** | `0.028` | `1.25 → 1.11` | `q1x_02_with_tdo` (`0.003` / **`0.017`**) |
+| `v2_es_all_17` | `17` | **`3.75`** | `0.302` | **`0.071`** | `0.028` | `1.25 → 1.11` | `q1x_02_with_tdo` (`0.003` / **`0.046`**) |
+| `v2_combined_nq_es_all_17` | `17` | `3.76` | `0.303` | `0.226` | `0.234` | `0.75 → 0.28` | `q1x_02_with_tdo` (`0.060` / `0.442`) |
+
+### 15.2 PSR, MinTRL & `N_eff`-Adjusted DSR (`QT-Specialist v2.1`, `2020–2024` Real Ticks, `USD`, `0.50%/leg`, `1×` Costs)
+
+| Broker | Leg | SR (Ann) | Skew / Kurt | PSR (`N=1`) | MinTRL (`N=1`) | DSR (`N_eff=2` / `N_eff=4`) | DSR (`N_v2=17`) | DSR (Pooled `N=87`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IC Markets** | `combined` | `1.365` | `+2.65 / 16.6` | **`0.9997`** | **`1.17 yrs`** | `0.9980` / **`0.9886`** | `0.9185` | `0.2767` |
+| **IC Markets** | `es_q1x_v1` | `0.721` | `+1.20 / 6.9` | `0.9539` | `4.94 yrs` | `0.8733` / `0.7212` | `0.4116` | `0.0202` |
+| **IC Markets** | `nq_amdx_v8` | `1.129` | `+5.17 / 39.0` | **`0.9991`** | **`1.45 yrs`** | `0.9933` / **`0.9654`** | `0.8054` | `0.0975` |
+| **Pepperstone** | `combined` | `1.103` | `+2.54 / 14.9` | **`0.9969`** | **`1.87 yrs`** | `0.9846` / `0.9418` | `0.7612` | `0.1092` |
+| **Pepperstone** | `es_q1x_v1` | `0.523` | `+1.18 / 6.9` | `0.8875` | `9.51 yrs` | `0.7502` / `0.5492` | `0.2483` | `0.0063` |
+| **Pepperstone** | `nq_amdx_v8` | `0.967` | `+5.11 / 36.9` | `0.9952` | `2.09 yrs` | `0.9754` / `0.9084` | `0.6564` | `0.0454` |
+
+### 15.3 Random-Entry Timing Baseline Lift (`1,000` perms, week-clustered 95% CI, `2020–2024`, `1×` Costs)
+
+| Series | Matched | Long % | Obs Exp R (PF) | 50/50 Null Exp R | 50/50 Lift R [95% CI] | 50/50 `p` | Drift Null Exp R | Drift Lift R [95% CI] | Drift `p` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `es_q1x_py_1x` | `354/354` | `62.4%` | `+0.122 (1.283)` | `-0.028` | `+0.153 [+0.051, +0.248]` | **`0.0020`** | `+0.012` | `+0.115 [+0.015, +0.215]` | **`0.0230`** |
+| `es_q1x_st_ic_1x` | `357/357` | `62.2%` | `+0.099 (1.220)` | `-0.033` | `+0.132 [+0.024, +0.232]` | **`0.0120`** | `+0.003` | `+0.095 [-0.003, +0.203]` | **`0.0420`** |
+| `nq_v8_py_1x` | `168/168` | `25.6%` | `+0.441 (1.936)` | `-0.023` | **`+0.457 [+0.198, +0.718]`** | **`0.0010`** | `-0.033` | **`+0.473 [+0.217, +0.736]`** | **`0.0010`** |
+| `nq_v8_st_ic_1x` | `172/172` | `22.1%` | `+0.402 (1.841)` | `-0.013` | **`+0.412 [+0.159, +0.703]`** | **`0.0010`** | `-0.037` | **`+0.440 [+0.174, +0.701]`** | **`0.0010`** |
+
+### 15.4 Fat-Tail & Stationary Block-Bootstrap Prop MC (`10,000` paths, `0.50%/leg`, `2020–2024`, `USD`)
+
+| Broker | Preset (`daily/max, P1/P2`) | Stress (`blk, df`) | `500d` Pass / Blow / fBlow (G4) | `1000d` Pass / Blow / fBlow (G4) |
+| :--- | :--- | :--- | :---: | :---: |
+| **IC Markets** | `ftmo_strict` (`4/8, 8/5`) | `iid` (`1, None`) | `78.1% / 5.4% / 9.3%` (FAIL) | `93.2% / 6.2% / 9.4%` (**PASS**) |
+| **IC Markets** | `ftmo_strict` (`4/8, 8/5`) | `block10` (`10, None`) | `76.7% / 2.5% / 5.0%` (FAIL) | `95.6% / 3.2% / 4.9%` (**PASS**) |
+| **IC Markets** | `ftmo_strict` (`4/8, 8/5`) | `block20_t35` (`20, 3.5`) | `70.5% / 1.8% / 4.4%` (FAIL) | `94.5% / 2.5% / 4.2%` (**PASS**) |
+| **IC Markets** | `ftmo_swing` (`5/10, 10/5`) | `block10_t35` (`10, 3.5`) | `69.4% / 0.6% / 5.0%` (FAIL) | **`96.8% / 0.9% / 4.9%` (PASS)** |
+| **IC Markets** | `fundednext_2step` (`5/10, 8/5`) | `block10_t35` (`10, 3.5`) | `76.2% / 0.8% / 5.2%` (FAIL) | **`97.3% / 1.1% / 5.1%` (PASS)** |
+| **Pepperstone** | `ftmo_strict` (`4/8, 8/5`) | `iid` (`1, None`) | `67.4% / 9.8% / 13.4%` (FAIL) | `86.4% / 12.0% / 12.7%` (**PASS**) |
+| **Pepperstone** | `ftmo_strict` (`4/8, 8/5`) | `block10` (`10, None`) | `61.7% / 10.0% / 12.2%` (FAIL) | `83.5% / 12.9% / 11.6%` (**FAIL**) |
+| **Pepperstone** | `ftmo_strict` (`4/8, 8/5`) | `block20_t35` (`20, 3.5`) | `58.4% / 10.0% / 12.5%` (FAIL) | `81.0% / 14.0% / 12.3%` (**FAIL**) |
+| **Pepperstone** | `ftmo_swing` (`5/10, 10/5`) | `block10_t35` (`10, 3.5`) | `56.1% / 4.1% / 11.5%` (FAIL) | **`87.3% / 6.0% / 11.7%` (PASS)** |
+| **Pepperstone** | `fundednext_2step` (`5/10, 8/5`) | `block10_t35` (`10, 3.5`) | `63.3% / 4.5% / 11.9%` (FAIL) | **`88.5% / 6.6% / 11.7%` (PASS)** |
+
+*(Full `iid` rows for `ftmo_swing` and `fundednext_2step` are archived in [qt_specialist_v2_1_validation_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_validation_audit.json).)*
+
+### 15.5 Key Synthesis — What This Deep Audit Changes
+1. **Timing Edge Is Real (Not Bull-Market Beta):** `NQ NY-AMDX v8` beats matched random-entry timing by **`+0.44R` to `+0.47R` per trade (`p = 0.001`)** with only `22–26%` Long trades. `ES QT-Q1X v1` also beats 50/50 and drift-matched baselines (`p = 0.002–0.042`), though its `62%` Long tilt accounts for roughly a quarter of raw expectancy and its week-clustered drift-matched CI barely touches zero on ST IC (`[-0.003, +0.203]`).
+2. **Low In-Sample Overfitting for `ES QT-Q1X`:** Within the correlated `v2` trial family (`N_eff = 1.74` Q1X / `3.75` all-17), CPCV PBO is only **`7.1–8.7%`** and `q1x_02_with_tdo` remains significant under Romano-Wolf StepM (`p = 0.017` / `0.046`). Combined IC Markets `DSR(N_eff=4) = 0.9886` passes, whereas strict pooled `N = 87` DSR (`0.2767` IC / `0.1092` Pep) still **fails** — meaning `2025–2026` Locked OOS remains the decisive arbiter.
+3. **Prop-Firm Account Selection Insight:** Tight `4%/8%` `ftmo_strict` accounts fail `1000d` G4 on Pepperstone under block/fat-tail clustering (`81.0%–83.5%`, `12.9%–14.0%` blowup). **`5%/10%` Swing / news-permissive accounts** (`ftmo_swing`, `fundednext_2step`) pass `1000d` G4 on **both brokers even under `block10_t35` heavy-tail stress** (`96.8–97.3%` IC / `87.3–88.5%` Pep; `0.9–6.6%` blowup).
+4. **Locked OOS (`2025–2026`) Remains 100% SEALED (`OOS = 0`).**
