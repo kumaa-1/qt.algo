@@ -175,7 +175,12 @@ class BacktestSimulator:
     def _swap_pts_for_close(self, pos: _OpenPosition, exit_ts_ms: int) -> float:
         if not self.allow_overnight or self.cost_cfg.swap_bps_per_night <= 0.0:
             return 0.0
-        nights_held = max(0, qt_day_id_from_ts_ms(exit_ts_ms) - int(pos.qt_day_id))
+        exit_day_id = (
+            self.local_clock_fn(exit_ts_ms)[0]
+            if self.local_clock_fn is not None
+            else qt_day_id_from_ts_ms(exit_ts_ms)
+        )
+        nights_held = max(0, exit_day_id - int(pos.qt_day_id))
         return self.cost_model.swap_pts(pos.entry_price, nights_held)
 
     def _close_leg(

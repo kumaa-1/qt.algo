@@ -365,7 +365,9 @@ def _evaluate_single_baseline_lift(
     assert_range_allowed(start_date, end_date)
     if management_mode not in ("set_and_forget", "be_1r"):
         raise ValueError(f"Unsupported management_mode: {management_mode!r}")
-    if local_clock_fn is not None and entry_window_local_min is not None:
+    if local_clock_fn is not None:
+        if entry_window_local_min is None:
+            raise ValueError("entry_window_local_min is required when local_clock_fn is provided")
         win_lo, win_hi = int(entry_window_local_min[0]), int(entry_window_local_min[1])
         if win_lo >= win_hi:
             raise ValueError(f"Invalid entry_window_local_min: {entry_window_local_min!r}")
@@ -378,11 +380,7 @@ def _evaluate_single_baseline_lift(
     if n_cluster_boot < 10:
         raise ValueError(f"n_cluster_boot must be >= 10, got {n_cluster_boot}")
 
-    cost_model = (
-        CostModel(cost_cfg, spread_fn=spread_fn)
-        if local_clock_fn is not None
-        else CostModel(cost_cfg)
-    )
+    cost_model = CostModel(cost_cfg, spread_fn=spread_fn)
     norm = normalize_bars_df(bars)
     start_ms = date_to_utc_ms(start_date)
     end_excl_ms = date_to_utc_ms(end_date, end_of_day=True)

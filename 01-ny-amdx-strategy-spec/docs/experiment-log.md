@@ -781,7 +781,7 @@ Data coverage: `1,798` IC Markets trading days/symbol (`2020-01-02..2026-12-18`,
 
 ## 18. Iteration 12 — Non-US Cash-Open Expansion v4 Stage 1 Python IS Screen (2020–2023, N_v4 = 12, 0 OOS)
 
-> **Pre-Registered Falsification / Clean Stop:** Evaluated strictly on `2020-01-01..2023-12-31` (`< 2024-01-01` hard seal; late-2019 bars used strictly for ATR/PDC warmup). **`0 / 12`** configs cleared portfolio promotion and **`0 / 36`** standalone market-trial cells passed Cross-Market Rule 0. Pre-registered gate **STOPPED** before StrategyTune TypeScript porting, `2024` WF, or `2025–2026` Locked OOS (`OOS = 0`).
+> **Pre-Registered Falsification / Clean Stop:** Evaluated strictly on `2020-01-01..2023-12-31` (`< 2024-01-01` hard seal; 2019-12-31 warmup bars on FTSE100/NK225; STOXX50 begins 2020-01-02T07:00Z). **`0 / 12`** configs cleared portfolio promotion and **`0 / 36`** standalone market-trial cells passed Cross-Market Rule 0. Pre-registered gate **STOPPED** before StrategyTune TypeScript porting, `2024` WF, or `2025–2026` Locked OOS (`OOS = 0`).
 
 Runner: [run_nonus_cash_open_v4.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_nonus_cash_open_v4.py) | Tests: [test_nonus_cash_open_v4_stage1.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_nonus_cash_open_v4_stage1.py)  
 Reports: [nonus_cash_open_v4_stage1_is.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/nonus_cash_open_v4_stage1_is.md) | [JSON](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/nonus_cash_open_v4_stage1_is.json)  

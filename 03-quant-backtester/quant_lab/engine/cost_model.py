@@ -90,6 +90,11 @@ class CostModel:
         ``1.5x`` adds ``0.5x``, and ``2.0x`` adds ``1.0x`` extra spread.
         """
         spread_factor = max(0.0, self.cfg.stress_multiplier - 1.0)
+        if self._spread_fn is not None and include_spread and spread_factor > 0.0:
+            raise ValueError(
+                "apply_cost_overlay_to_trades with spread_fn requires NY-clock fallback "
+                "to be disabled; pass include_spread=False or omit spread_fn"
+            )
 
         adjusted: list[TradeRecord] = []
         for trade in trades:

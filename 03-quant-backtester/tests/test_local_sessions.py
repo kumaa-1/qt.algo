@@ -639,3 +639,127 @@ def test_basket_baseline_lift_three_synthetic_legs() -> None:
     assert basket["null_drift_mean_expectancy_r"] == pytest.approx(expected_null)
     assert basket["null_drift_lift_r"] == pytest.approx(expected_obs - expected_null)
 
+
+def test_cost_model_overlay_rejects_local_spread_fn_with_incremental_spread() -> None:
+    from quant_lab.engine.cost_model import CostModel
+    from quant_lab.strategies.base import TradeRecord
+
+    spread_fn = make_local_spread_fn(LOCAL_SESSION_SPECS["STOXX50"], 2.0, 1.5)
+    entry_ts = _utc_ms(2023, 1, 10, 8, 30)
+    exit_ts = _utc_ms(2023, 1, 10, 10, 0)
+    trade = TradeRecord(
+        trade_id="T_OVERLAY",
+        side="Long",
+        grade="A+",
+        session_block="LONDON",
+        trade_num_in_day=1,
+        entry_ts_ms=entry_ts,
+        exit_ts_ms=exit_ts,
+        qt_day_id=make_local_clock_fn(LOCAL_SESSION_SPECS["STOXX50"])(entry_ts)[0],
+        entry_price=4000.0,
+        exit_price=4020.0,
+        sl_price=3990.0,
+        tp_price=4020.0,
+        sl_points=10.0,
+        target_rr=2.0,
+        risk_usd=250.0,
+        pnl_usd=500.0,
+        realized_r=2.0,
+        exit_reason="TP",
+    )
+
+    cm_stressed = CostModel(cost_config_for_symbol("STOXX50", stress_multiplier=1.5), spread_fn=spread_fn)
+    with pytest.raises(ValueError, match="apply_cost_overlay_to_trades with spread_fn"):
+        cm_stressed.apply_cost_overlay_to_trades([trade], include_spread=True)
+
+    # Disabling incremental spread still works cleanly
+    out = cm_stressed.apply_cost_overlay_to_trades([trade], include_spread=False)
+    assert len(out) == 1
+    assert out[0].costs_pts > 0.0
+
+    # At 1.0x (spread_factor == 0.0) no spread lookup is performed, so it does not raise
+    cm_1x = CostModel(cost_config_for_symbol("STOXX50", stress_multiplier=1.0), spread_fn=spread_fn)
+    out_1x = cm_1x.apply_cost_overlay_to_trades([trade], include_spread=True)
+    assert len(out_1x) == 1
+
+
+def test_simulator_swap_pts_uses_local_clock_day_id() -> None:
+    from quant_lab.config import StrategyConfig
+    from quant_lab.engine.sessions import qt_day_id_from_ts_ms
+    from quant_lab.engine.simulator import BacktestSimulator, _OpenPosition
+
+    nk_spec = LOCAL_SESSION_SPECS["NK225"]
+    nk_clock = make_local_clock_fn(nk_spec)
+    cost_cfg = CostConfig(
+        spread_ny_am=8.0,
+        spread_ny_open=12.0,
+        spread_ny_pm=8.0,
+        commission_rt_pts=2.0,
+        slippage_per_side_pts=3.0,
+        stress_multiplier=1.0,
+        spread_london=8.0,
+        swap_bps_per_night=1.0,
+    )
+    sim = BacktestSimulator(
+        strategy_cfg=StrategyConfig(),
+        cost_cfg=cost_cfg,
+        allow_overnight=True,
+        local_clock_fn=nk_clock,
+    )
+
+    # 2023-01-10 00:30 UTC = 09:30 JST (day D) | 2023-01-09 19:30 NY (QT day D)
+    entry_ts = _utc_ms(2023, 1, 10, 0, 30)
+    # 2023-01-10 15:30 UTC = 2023-01-11 00:30 JST (day D+1) | 2023-01-10 10:30 NY (still same QT day!)
+    exit_ts = _utc_ms(2023, 1, 10, 15, 30)
+    entry_local_day = nk_clock(entry_ts)[0]
+    exit_local_day = nk_clock(exit_ts)[0]
+    assert exit_local_day - entry_local_day == 1
+    assert qt_day_id_from_ts_ms(exit_ts) - entry_local_day != 1
+
+    pos = _OpenPosition(
+        trade_id="T_SWAP",
+        side="Long",
+        grade="A+",
+        session_block="ASIA",
+        trade_num_in_day=1,
+        entry_ts_ms=entry_ts,
+        qt_day_id=entry_local_day,
+        entry_price=30_000.0,
+        initial_sl=29_800.0,
+        current_sl=29_800.0,
+        tp_price=30_400.0,
+        sl_points=200.0,
+        target_rr=2.0,
+        risk_usd=250.0,
+        initial_units=1.25,
+        remaining_units=1.25,
+        htf_reaction_kind="STUB",
+        target_kind="RR",
+        entry_half_spread=6.0,
+        entry_slippage=3.0,
+    )
+    # 1 night at 1 bp on 30,000 = 3.0 pts (would be wrong if mixed with NY QT day id)
+    assert sim._swap_pts_for_close(pos, exit_ts) == pytest.approx(3.0)
+
+
+def test_baseline_lift_requires_entry_window_local_min_with_local_clock_fn() -> None:
+    from quant_lab.validation.baseline_lift import evaluate_random_entry_baseline_lift
+
+    spec = LOCAL_SESSION_SPECS["STOXX50"]
+    clock_fn = make_local_clock_fn(spec)
+    bars = _make_bars_df([(_utc_ms(2023, 1, 9, 8, 0), 4000.0, 4005.0, 3995.0, 4002.0, 100.0)])
+
+    with pytest.raises(ValueError, match="entry_window_local_min is required"):
+        evaluate_random_entry_baseline_lift(
+            bars,
+            [],
+            cost_config_for_symbol("STOXX50"),
+            label="missing_local_window",
+            start_date="2023-01-09",
+            end_date="2023-01-13",
+            n_permutations=100,
+            n_cluster_boot=100,
+            seed=42,
+            local_clock_fn=clock_fn,
+        )
+
