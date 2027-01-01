@@ -699,3 +699,54 @@ All `17` `v2` selection trials were reconstructed cleanly from `experiment_regis
 2. **Low In-Sample Overfitting for `ES QT-Q1X`:** Within the correlated `v2` trial family (`N_eff = 1.74` Q1X / `3.75` all-17), CPCV PBO is only **`7.1–8.7%`** and `q1x_02_with_tdo` remains significant under Romano-Wolf StepM (`p = 0.017` / `0.046`). Combined IC Markets `DSR(N_eff=4) = 0.9886` passes, whereas strict pooled `N = 87` DSR (`0.2767` IC / `0.1092` Pep) still **fails** — meaning `2025–2026` Locked OOS remains the decisive arbiter.
 3. **Prop-Firm Account Selection Insight:** Tight `4%/8%` `ftmo_strict` accounts fail `1000d` G4 on Pepperstone under block/fat-tail clustering (`81.0%–83.5%`, `12.9%–14.0%` blowup). **`5%/10%` Swing / news-permissive accounts** (`ftmo_swing`, `fundednext_2step`) pass `1000d` G4 on **both brokers even under `block10_t35` heavy-tail stress** (`96.8–97.3%` IC / `87.3–88.5%` Pep; `0.9–6.6%` blowup).
 4. **Locked OOS (`2025–2026`) Remains 100% SEALED (`OOS = 0`).**
+
+---
+
+## 16. Iteration 10 — Single-Shot `2025–2026` Locked OOS Verdict & 7-Year (`2020–2026`) Audit (`QT-Specialist v2.1`)
+
+> **Irreversible OOS Authorization:** Explicitly unlocked by the user on `2027-01-01` strictly as a **single-shot evaluation** of frozen `QT-Specialist v2.1` (`ES QT-Q1X Strategy v1` `j570j8lb6vgxvxn7lv8cosvw` + `NQ NY-AMDX Strategy v8` `nykh2x96ohuwacqpfzqlbh7u`, `0.50%/leg`, `$100,000 USD` start, zero parameter/code edits) in `5%/10%` Swing / news-permissive scope.
+
+Runner: [run_qt_specialist_v2_1_oos.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/scripts/run_qt_specialist_v2_1_oos.py) | Tests: [test_qt_specialist_v2_1_oos.py](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/tests/test_qt_specialist_v2_1_oos.py)  
+Reports: [qt_specialist_v2_1_oos_2025_2026_audit.json](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_oos_2025_2026_audit.json) | [qt_specialist_v2_1_oos_2025_2026_audit.md](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_oos_2025_2026_audit.md)  
+7-Year Tear Sheets: IC Markets ([HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_ic_markets_7yr_2020_2026.html) | [MD](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_ic_markets_7yr_2020_2026.md)) & Pepperstone ([HTML](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_pepperstone_7yr_2020_2026.html) | [MD](file:///c:/Users/Admin/Downloads/Project%201/projects/03-quant-backtester/reports/qt_specialist_v2_1_pepperstone_7yr_2020_2026.md))  
+Registries: `v1` (`N=70`, **`OOS=0`**, SHA-256 unchanged) | `v3` (`N=8`, **`OOS=0`**, SHA-256 unchanged) | `v2` (`selection=17` unchanged, **`2` diagnostic `OOS` rows logged**: `v2_1_oos_2025_2026_icmarkets`, `v2_1_oos_2025_2026_pepperstone`, zero `"deflated_sharpe_ratio"` keys).
+
+### 16.1 Single-Shot Locked OOS (`2025-01-01..2026-12-20`) Real-Tick Results (`USD`, `0.50%/leg`)
+
+**OOS Scorecard Verdict (`5%/10%` Swing Scope): `FAIL`**
+* `oos_1x_pf_both_ge_1_15`: **`FAIL`** (`IC = 0.902`, `Pep = 0.841`)
+* `oos_broker_count_diff_le_10pct`: **`PASS`** (`0.43%`, `232` vs `233`)
+* `oos_es_news_zero`: **`PASS`** (`ES = 0` on both brokers; `0` overnight holds, `0` late exits)
+* `oos_inactivity_le_5pct`: **`PASS`** (`0.20%` on both brokers, max gap `34d`)
+
+| Broker | Leg / Portfolio | Trades | WR (`1×`) | PF Raw | PF `1×` | PF `2×` | Net Raw (`USD`) | Net `1×` (`USD`) | Net `2×` (`USD`) | SR (`1×`) | DD (`1×`) | `±5m` News |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **IC Markets** | `ES QT-Q1X v1` | `146` | `47.3%` | `1.049` | `0.990` | `0.879` | `+$1,396.05` | `-$302.82` | `-$3,818.52` | `-0.037` | `4.88%` | **`0`** |
+| **IC Markets** | `NQ NY-AMDX v8` | `86` | `17.4%` | `0.850` | `0.810` | `0.734` | `-$3,998.81` | `-$5,262.36` | `-$7,982.52` | `-0.475` | `8.95%` | `5` |
+| **IC Markets** | **Combined (`0.50%/leg`)** | **`232`** | `36.2%` | **`0.952`** | **`0.902`** | **`0.808`** | **`-$2,639.93`** | **`-$5,611.33`** | **`-$11,866.17`** | **`-0.402`** | **`10.72%`** | `ES=0, NQ=5` |
+| **Pepperstone** | `ES QT-Q1X v1` | `147` | `46.9%` | `0.991` | `0.935` | `0.830` | `-$259.73` | `-$1,970.03` | `-$5,509.36` | `-0.243` | `7.08%` | **`0`** |
+| **Pepperstone** | `NQ NY-AMDX v8` | `86` | `16.3%` | `0.774` | `0.736` | `0.663` | `-$5,786.80` | `-$7,071.45` | `-$9,815.76` | `-0.681` | `10.29%` | `4` |
+| **Pepperstone** | **Combined (`0.50%/leg`)** | **`233`** | `35.6%` | **`0.889`** | **`0.841`** | **`0.750`** | **`-$6,131.08`** | **`-$9,135.85`** | **`-$15,440.16`** | **`-0.697`** | **`12.79%`** | `ES=0, NQ=4` |
+
+* **Per-Year OOS (`1×` `USD`):**
+  * IC Markets: `ES` `2025` `+$248.05` (`PF 1.014`) / `2026` `-$550.86` (`PF 0.954`); `NQ v8` `2025` `-$2,829.47` (`PF 0.809`) / `2026` `-$2,432.89` (`PF 0.811`); Combined `2025` `-$2,626.09` (`PF 0.919`) / `2026` `-$2,985.24` (`PF 0.881`).
+  * Pepperstone: `ES` `2025` `-$715.37` (`PF 0.960`) / `2026` `-$1,254.65` (`PF 0.900`); `NQ v8` `2025` `-$4,728.76` (`PF 0.691`) / `2026` `-$2,342.69` (`PF 0.795`); Combined `2025` `-$5,480.96` (`PF 0.835`) / `2026` `-$3,654.89` (`PF 0.849`).
+* **`NQ v8` OOS `±5m` Macro Overlaps:** IC Markets (`5`): `2025-02-12` CPI, `2025-06-18` FOMC, `2025-12-16` NFP, `2026-03-18` FOMC, `2026-09-04` NFP. Pepperstone (`4`): same minus `2025-02-12` CPI.
+
+### 16.2 Full 7-Year (`2020–2026`) Audit, DSR Collapse & Prop MC Reversal (`USD`, `0.50%/leg`, `1×` Costs)
+
+| Broker | Leg / Portfolio | Trades | PF Raw | PF `1×` | PF `2×` | Net `1×` (`USD`) | SR (`1×`) | DD (`1×`) | Pos Yrs | `30d` Inact | `PSR (N=1)` | `DSR (N_eff=4 / N_v2=17 / N=87)` |
+| :--- | :--- | :---: | :---: | :---: | :---: | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IC Markets** | **Combined** | `761` | `1.353` | `1.261` | `1.090` | `+$46,584.81` | `+0.891` | `7.15%` | `5/7` | `0.32%` | `0.9949` (`2.95y`) | `0.8878 / 0.5850 / 0.0206` |
+| **Pepperstone** | **Combined** | `756` | `1.266` | `1.180` | `1.020` | `+$32,601.65` | `+0.638` | `9.45%` | `4/7` | `0.30%` | `0.9642` (`6.02y`) | `0.6824 / 0.3072 / 0.0034` |
+
+* **7-Year `G6` Multi-Broker Parity (`PF >= 1.25`):** `0.66%` trade diff (`761` vs `756`), **`FAIL`** because Pepperstone `1× PF = 1.180 < 1.25`. Pepperstone `max_yr_share = 60.8%` (`2023`, **`G7` FAIL**); IC Markets `43.3%` (`G7` PASS).
+* **7-Year Stress Prop MC (`10,000` paths, `0.50%/leg`):** **`0 / 14` preset/stress combinations pass `500d` OR `1000d` G4** (`ftmo_swing` `1000d` `block10_t35`: IC `79.4% / 7.9% / 11.7%`, Pep `61.6% / 19.6% / 16.8%`; `fundednext_2step` `1000d` `block10_t35`: IC `83.4% / 7.7% / 11.6%`, Pep `66.6% / 19.6% / 17.3%`).
+* **7-Year Combined Yearly Trajectory (`1×` `USD`):**
+  * IC Markets: `2020 +$1,164` | `2021 +$9,190` | `2022 +$18,096` | `2023 +$20,179` | `2024 +$3,566` | `2025 -$2,626` | `2026 -$2,985`.
+  * Pepperstone: `2020 +$2,223` | `2021 +$6,917` | `2022 +$15,557` | `2023 +$19,826` | `2024 -$2,786` | `2025 -$5,481` | `2026 -$3,655`.
+
+### 16.3 Bottom-Line Quant Lesson (Do NOT Deploy `QT-Specialist v2.1` Live)
+1. **Strict Pooled DSR Was Right:** Every single-broker execution invariant held (`0.43%` broker parity, `0` ES news/overnight violations), confirming this is **NOT** a bug or data quirk — it is a genuine **`2024–2026` alpha decay / regime shift**. Both `ES QT-Q1X v1` and `NQ NY-AMDX v8` peaked in the high-volatility `2022–2023` tightening/bear-to-recovery regime and decayed monotonically across `2024`, `2025`, and `2026`.
+2. **Do NOT Retune `QT-Specialist v2.1` on `2025–2026`:** `2025–2026` is now **SPENT** as an OOS split for `v2.1`. Retuning parameters on `2025–2026` would destroy statistical integrity.
+3. **Go/No-Go Decision:** **NO-GO for prop-firm capital deployment on `QT-Specialist v2.1`.** Archive `v2.1` as a completed, rigorously falsified R&D line; any future work must start with a **structurally new hypothesis** (and recognize that `2025–2026` is now historical for `ES`/`NQ`!).
