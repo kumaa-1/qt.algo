@@ -522,14 +522,14 @@ def test_2x_cost_stress_strictly_lowers_net_pnl_without_double_multiplication() 
     assert float(res_2x.stats["net_pnl"]) < float(res_1x.stats["net_pnl"])
 
     # Verify single (not double) multiplication of stress_multiplier on spread at 09:45 CET:
-    # 09:45 CET is outside [09:00, 09:30) open spread window -> spread_ny_am = 1.5 pts (1x) vs 3.0 pts (2x).
+    # 09:45 CET is outside [09:00, 09:30) open spread window -> spread_ny_am = 1.6 pts (1x) vs 3.2 pts (2x).
     # Entry at 09:45 bar open (4014.0) adds 0.5 * spread + slippage_per_side (0.5 at 1x, 1.0 at 2x):
-    # Long 1x entry = 4014 + 0.75 + 0.5 = 4015.25; Long 2x entry = 4014 + 1.50 + 1.0 = 4016.50.
+    # Long 1x entry = 4014 + 0.80 + 0.5 = 4015.30; Long 2x entry = 4014 + 1.60 + 1.0 = 4016.60.
     t1 = res_1x.trades[0]
     t2 = res_2x.trades[0]
     assert t1.side == "Long"
-    assert t1.entry_price == pytest.approx(4015.25)
-    assert t2.entry_price == pytest.approx(4016.50)
+    assert t1.entry_price == pytest.approx(4015.30)
+    assert t2.entry_price == pytest.approx(4016.60)
 
 
 @pytest.mark.parametrize(

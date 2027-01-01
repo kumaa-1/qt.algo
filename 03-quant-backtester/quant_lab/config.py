@@ -142,13 +142,13 @@ def cost_config_for_symbol(
         )
     if symbol == "STOXX50":
         return CostConfig(
-            spread_ny_am=1.5,
+            spread_ny_am=1.6,
             spread_ny_open=2.0,
-            spread_ny_pm=1.5,
+            spread_ny_pm=1.6,
             commission_rt_pts=0.3,
             slippage_per_side_pts=0.5,
             stress_multiplier=stress_multiplier,
-            spread_london=1.5,
+            spread_london=1.6,
             swap_bps_per_night=0.0,
         )
     if symbol == "FTSE100":

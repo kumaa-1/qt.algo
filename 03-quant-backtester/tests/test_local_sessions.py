@@ -265,13 +265,13 @@ def test_make_local_spread_fn_window_and_stress() -> None:
 def test_nonus_cost_presets_and_config_defaults() -> None:
     stoxx = cost_config_for_symbol("STOXX50")
     assert stoxx == CostConfig(
-        spread_ny_am=1.5,
+        spread_ny_am=1.6,
         spread_ny_open=2.0,
-        spread_ny_pm=1.5,
+        spread_ny_pm=1.6,
         commission_rt_pts=0.3,
         slippage_per_side_pts=0.5,
         stress_multiplier=1.0,
-        spread_london=1.5,
+        spread_london=1.6,
         swap_bps_per_night=0.0,
     )
 
