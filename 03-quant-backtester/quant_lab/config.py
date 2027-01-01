@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from quant_lab.engine.local_sessions import LocalSymbol
 from quant_lab.engine.macro_calendar import MacroBlackoutMode
 
 
@@ -72,7 +73,16 @@ class CostConfig:
 
 
 def cost_config_for_symbol(
-    symbol: Literal["NAS100", "SP500", "USDJPY", "EURUSD", "GBPUSD"],
+    symbol: Literal[
+        "NAS100",
+        "SP500",
+        "USDJPY",
+        "EURUSD",
+        "GBPUSD",
+        "STOXX50",
+        "FTSE100",
+        "NK225",
+    ],
     *,
     stress_multiplier: float = 1.0,
 ) -> CostConfig:
@@ -129,6 +139,39 @@ def cost_config_for_symbol(
             stress_multiplier=stress_multiplier,
             spread_london=0.003,
             swap_bps_per_night=0.8,
+        )
+    if symbol == "STOXX50":
+        return CostConfig(
+            spread_ny_am=1.5,
+            spread_ny_open=2.0,
+            spread_ny_pm=1.5,
+            commission_rt_pts=0.3,
+            slippage_per_side_pts=0.5,
+            stress_multiplier=stress_multiplier,
+            spread_london=1.5,
+            swap_bps_per_night=0.0,
+        )
+    if symbol == "FTSE100":
+        return CostConfig(
+            spread_ny_am=1.5,
+            spread_ny_open=2.0,
+            spread_ny_pm=1.5,
+            commission_rt_pts=0.4,
+            slippage_per_side_pts=0.5,
+            stress_multiplier=stress_multiplier,
+            spread_london=1.5,
+            swap_bps_per_night=0.0,
+        )
+    if symbol == "NK225":
+        return CostConfig(
+            spread_ny_am=8.0,
+            spread_ny_open=12.0,
+            spread_ny_pm=8.0,
+            commission_rt_pts=2.0,
+            slippage_per_side_pts=3.0,
+            stress_multiplier=stress_multiplier,
+            spread_london=8.0,
+            swap_bps_per_night=0.0,
         )
     raise ValueError(f"Unsupported symbol: {symbol!r}")
 
@@ -198,6 +241,25 @@ class QtFxSwingConfig:
     base_risk_pct: float = 0.25
     max_trades_per_day: int = 1
     macro_blackout_mode: MacroBlackoutMode = "none"
+    min_completed_day_bars: int = 4
+
+
+@dataclass(frozen=True)
+class NonUsCashOpenConfig:
+    """Configuration for the Non-US Cash Open v4 sleeve (STOXX50, FTSE100, NK225)."""
+
+    symbol: LocalSymbol
+    box_bars: int = 2
+    min_box_atr: float = 0.06
+    max_box_atr: float = 0.35
+    sl_anchor: Literal["box_opposite", "box_mid"] = "box_opposite"
+    filter_mode: Literal["none", "with_ldo", "with_prev_close"] = "none"
+    exit_mode: Literal["rr_2_0", "rr_3_0", "time_eod"] = "rr_2_0"
+    sl_buffer_atr: float = 0.005
+    min_sl_atr: float = 0.03
+    max_sl_atr: float = 0.30
+    base_risk_pct: float = 0.25
+    max_trades_per_day: int = 1
     min_completed_day_bars: int = 4
 
 

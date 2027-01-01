@@ -1,0 +1,320 @@
+"""Unit tests for Non-US Cash Open v4 Task 1: local clocks, cost presets, and LocalSessionTracker."""
+
+from dataclasses import FrozenInstanceError
+from datetime import datetime, timezone
+
+import pytest
+
+from quant_lab.config import CostConfig, NonUsCashOpenConfig, cost_config_for_symbol
+from quant_lab.engine.local_sessions import (
+    LOCAL_SESSION_SPECS,
+    LSE_HALF_DAYS,
+    LocalSessionInfo,
+    LocalSessionSpec,
+    LocalSessionTracker,
+    get_eu_cet_offset,
+    get_jst_offset,
+    get_uk_gmt_offset,
+    make_local_clock_fn,
+    make_local_spread_fn,
+)
+from quant_lab.engine.sessions import get_us_eastern_offset
+
+
+def _utc_sec(y: int, m: int, d: int, hh: int = 0, mm: int = 0, ss: int = 0) -> int:
+    return int(datetime(y, m, d, hh, mm, ss, tzinfo=timezone.utc).timestamp())
+
+
+def _utc_ms(y: int, m: int, d: int, hh: int = 0, mm: int = 0, ss: int = 0) -> int:
+    return _utc_sec(y, m, d, hh, mm, ss) * 1000
+
+
+def test_eu_cet_offset_transitions() -> None:
+    # Exact 2023 spring-forward & fall-back boundaries (01:00 UTC)
+    spring_2023 = _utc_sec(2023, 3, 26, 1, 0, 0)
+    assert get_eu_cet_offset(spring_2023 - 1) == 1  # 2023-03-26 00:59:59 UTC
+    assert get_eu_cet_offset(spring_2023) == 2  # 2023-03-26 01:00:00 UTC
+
+    fall_2023 = _utc_sec(2023, 10, 29, 1, 0, 0)
+    assert get_eu_cet_offset(fall_2023 - 1) == 2  # 2023-10-29 00:59:59 UTC
+    assert get_eu_cet_offset(fall_2023) == 1  # 2023-10-29 01:00:00 UTC
+
+    # Verify all last-Sunday transitions 2020-2026
+    transitions = [
+        (2020, 3, 29, 10, 25),
+        (2021, 3, 28, 10, 31),
+        (2022, 3, 27, 10, 30),
+        (2023, 3, 26, 10, 29),
+        (2024, 3, 31, 10, 27),
+        (2025, 3, 30, 10, 26),
+        (2026, 3, 29, 10, 25),
+    ]
+    for year, sm, sd, fm, fd in transitions:
+        assert datetime(year, sm, sd, tzinfo=timezone.utc).weekday() == 6
+        assert datetime(year, fm, fd, tzinfo=timezone.utc).weekday() == 6
+        s_ts = _utc_sec(year, sm, sd, 1, 0, 0)
+        f_ts = _utc_sec(year, fm, fd, 1, 0, 0)
+        assert get_eu_cet_offset(s_ts - 1) == 1
+        assert get_eu_cet_offset(s_ts) == 2
+        assert get_eu_cet_offset(f_ts - 1) == 2
+        assert get_eu_cet_offset(f_ts) == 1
+
+
+def test_uk_gmt_offset_transitions_and_us_dst_mismatch() -> None:
+    spring_2023 = _utc_sec(2023, 3, 26, 1, 0, 0)
+    assert get_uk_gmt_offset(spring_2023 - 1) == 0  # 2023-03-26 00:59:59 UTC
+    assert get_uk_gmt_offset(spring_2023) == 1  # 2023-03-26 01:00:00 UTC
+
+    fall_2023 = _utc_sec(2023, 10, 29, 1, 0, 0)
+    assert get_uk_gmt_offset(fall_2023 - 1) == 1  # 2023-10-29 00:59:59 UTC
+    assert get_uk_gmt_offset(fall_2023) == 0  # 2023-10-29 01:00:00 UTC
+
+    # Mismatch vs US DST on 2023-03-13 12:00:00 UTC (US sprung forward Mar 12; EU/UK still winter)
+    mismatch_ts = _utc_sec(2023, 3, 13, 12, 0, 0)
+    assert get_us_eastern_offset(mismatch_ts) == -4
+    assert get_uk_gmt_offset(mismatch_ts) == 0
+    assert get_eu_cet_offset(mismatch_ts) == 1
+
+
+def test_jst_offset_constant() -> None:
+    for month in (3, 7, 10, 12):
+        assert get_jst_offset(_utc_sec(2023, month, 15, 12, 0, 0)) == 9
+
+
+def test_lse_half_days_and_clock_fn() -> None:
+    expected_half_days = frozenset(
+        {
+            "2020-12-24",
+            "2020-12-31",
+            "2021-12-24",
+            "2021-12-31",
+            "2024-12-24",
+            "2024-12-31",
+            "2025-12-24",
+            "2025-12-31",
+            "2026-12-24",
+            "2026-12-31",
+        }
+    )
+    assert LSE_HALF_DAYS == expected_half_days
+
+    ftse_spec = LOCAL_SESSION_SPECS["FTSE100"]
+    assert ftse_spec.cash_open_min == 480
+    assert ftse_spec.entry_end_min == 690
+    assert ftse_spec.eod_flat_min == 960
+    assert ftse_spec.half_days == LSE_HALF_DAYS
+    assert ftse_spec.half_day_flat_min == 735
+    assert ftse_spec.min_completed_day_bars == 4
+
+    stoxx_spec = LOCAL_SESSION_SPECS["STOXX50"]
+    assert stoxx_spec == LocalSessionSpec(
+        symbol="STOXX50",
+        cash_open_min=540,
+        entry_end_min=750,
+        eod_flat_min=1020,
+        open_spread_window_min=30,
+        half_days=frozenset(),
+        half_day_flat_min=None,
+        min_completed_day_bars=4,
+    )
+
+    nk_spec = LOCAL_SESSION_SPECS["NK225"]
+    assert nk_spec == LocalSessionSpec(
+        symbol="NK225",
+        cash_open_min=540,
+        entry_end_min=675,
+        eod_flat_min=885,
+        open_spread_window_min=30,
+        half_days=frozenset(),
+        half_day_flat_min=None,
+        min_completed_day_bars=4,
+    )
+
+    ftse_clock = make_local_clock_fn(ftse_spec)
+    for date_str, (y, m, d) in (
+        ("2021-12-24", (2021, 12, 24)),
+        ("2021-12-31", (2021, 12, 31)),
+    ):
+        day_id_1200, hh_1200, mm_1200, d_1200, flat_1200 = ftse_clock(_utc_ms(y, m, d, 12, 0))
+        day_id_1215, hh_1215, mm_1215, d_1215, flat_1215 = ftse_clock(_utc_ms(y, m, d, 12, 15))
+        assert d_1200 == date_str
+        assert d_1215 == date_str
+        assert day_id_1200 == day_id_1215
+        assert (hh_1200, mm_1200) == (12, 0)
+        assert (hh_1215, mm_1215) == (12, 15)
+        assert flat_1200 is False
+        assert flat_1215 is True
+
+    # Non-half-day (2021-12-23) stays open at 12:15 GMT and flattens at 16:00 GMT
+    assert ftse_clock(_utc_ms(2021, 12, 23, 12, 15))[4] is False
+    assert ftse_clock(_utc_ms(2021, 12, 23, 15, 45))[4] is False
+    assert ftse_clock(_utc_ms(2021, 12, 23, 16, 0))[4] is True
+
+
+def test_local_session_tracker_stub_days_pdc_ldo_and_wilder_atr14() -> None:
+    spec = LOCAL_SESSION_SPECS["STOXX50"]
+    tracker = LocalSessionTracker(spec)
+
+    assert tracker.ldo() is None
+    assert tracker.pdc() is None
+    assert tracker.daily_atr14() is None
+
+    # Helper: feed CET winter bar (UTC = CET - 1)
+    def feed_cet(y: int, m: int, d: int, hh: int, mm: int, o: float, h: float, lo: float, c: float) -> LocalSessionInfo:
+        return tracker.update(_utc_ms(y, m, d, hh - 1, mm), o, h, lo, c)
+
+    # Day 1 (2023-01-02): stub day with only 3 bars (< 4)
+    info0 = feed_cet(2023, 1, 2, 9, 0, 4000.0, 4010.0, 3995.0, 4005.0)
+    assert isinstance(info0, LocalSessionInfo)
+    with pytest.raises(FrozenInstanceError):
+        info0.local_hour = 10  # type: ignore[misc]
+    assert info0.local_date == "2023-01-02"
+    assert info0.local_hour == 9
+    assert info0.local_minute == 0
+    assert info0.local_min_of_day == 540
+    assert info0.is_eod_flat is False
+    assert tracker.ldo() == pytest.approx(4000.0)
+
+    feed_cet(2023, 1, 2, 9, 15, 4005.0, 4015.0, 4000.0, 4012.0)
+    feed_cet(2023, 1, 2, 16, 45, 4012.0, 4020.0, 4010.0, 4018.0)
+
+    # Day 2 (2023-01-03): rollover from 3-bar stub MUST NOT roll ATR or set PDC
+    info_d2 = feed_cet(2023, 1, 3, 8, 0, 4025.0, 4030.0, 4020.0, 4028.0)
+    assert info_d2.local_date == "2023-01-03"
+    assert tracker.ldo() == pytest.approx(4025.0)
+    assert tracker.pdc() is None
+    assert tracker.daily_atr14() is None
+
+    # Complete Day 2 with pre-flat bars through 16:45 plus post-flat bars 17:00 & 17:15
+    feed_cet(2023, 1, 3, 9, 0, 4028.0, 4040.0, 4022.0, 4035.0)
+    feed_cet(2023, 1, 3, 12, 0, 4035.0, 4050.0, 4010.0, 4045.0)  # day H=4050, L=4010
+    info_1645 = feed_cet(2023, 1, 3, 16, 45, 4045.0, 4048.0, 4030.0, 4037.5)
+    assert info_1645.is_eod_flat is False
+    info_1700 = feed_cet(2023, 1, 3, 17, 0, 4037.5, 4042.0, 4032.0, 4041.0)
+    assert info_1700.is_eod_flat is True
+    feed_cet(2023, 1, 3, 17, 15, 4041.0, 4044.0, 4038.0, 4043.0)
+
+    # Day 3 (2023-01-04): rolls Day 2 -> PDC must be 16:45 close (4037.5), NOT 17:15 close (4043.0)
+    feed_cet(2023, 1, 4, 9, 0, 4044.0, 4055.0, 4040.0, 4050.0)
+    assert tracker.ldo() == pytest.approx(4044.0)
+    assert tracker.pdc() == pytest.approx(4037.5)
+    assert tracker.daily_atr14() == pytest.approx(4050.0 - 4010.0)  # 40.0
+
+    # Day 3 is also a 3-bar stub day -> must NOT overwrite PDC or roll ATR
+    feed_cet(2023, 1, 4, 9, 15, 4050.0, 4100.0, 4000.0, 4090.0)
+    feed_cet(2023, 1, 4, 16, 45, 4090.0, 4095.0, 4085.0, 4092.0)
+
+    # Day 4 (2023-01-05): check PDC & ATR unchanged from Day 2
+    feed_cet(2023, 1, 5, 9, 0, 4042.0, 4046.0, 4038.0, 4041.0)
+    assert tracker.pdc() == pytest.approx(4037.5)
+    assert tracker.daily_atr14() == pytest.approx(40.0)
+
+    # Reset and verify exact Wilder 14-day ATR across 15 valid completed days
+    tracker_w = LocalSessionTracker(spec)
+    daily_ohlc = [
+        (4000.0 + i * 5.0, 4020.0 + i * 7.0, 3990.0 + i * 3.0, 4010.0 + i * 6.0)
+        for i in range(15)
+    ]
+    base_day = datetime(2023, 1, 2, tzinfo=timezone.utc)
+    expected_trs: list[float] = []
+    prev_c: float | None = None
+    for idx, (o, h, lo, c) in enumerate(daily_ohlc):
+        d_cur = base_day.replace(day=2 + idx)
+        # 4 valid bars per day in CET winter
+        for bar_i, hour in enumerate((9, 10, 11, 16)):
+            bar_o = o if bar_i == 0 else (o + c) * 0.5
+            bar_h = h if bar_i == 1 else bar_o + 1.0
+            bar_lo = lo if bar_i == 2 else bar_o - 1.0
+            bar_c = c if bar_i == 3 else bar_o
+            tracker_w.update(_utc_ms(d_cur.year, d_cur.month, d_cur.day, hour - 1, 45), bar_o, bar_h, bar_lo, bar_c)
+
+        if prev_c is None:
+            tr = h - lo
+        else:
+            tr = max(h - lo, abs(h - prev_c), abs(lo - prev_c))
+        expected_trs.append(tr)
+        prev_c = c
+
+    # Trigger rollover of Day 15 by feeding Day 16 bar 1
+    d16 = base_day.replace(day=2 + 15)
+    tracker_w.update(_utc_ms(d16.year, d16.month, d16.day, 8, 0), 4100.0, 4105.0, 4095.0, 4102.0)
+
+    # First 14 days give seed mean, 15th day applies Wilder smoothing
+    atr14 = sum(expected_trs[:14]) / 14.0
+    atr15 = (atr14 * 13.0 + expected_trs[14]) / 14.0
+    assert tracker_w.daily_atr14() == pytest.approx(atr15)
+
+
+def test_make_local_spread_fn_window_and_stress() -> None:
+    stoxx_spec = LOCAL_SESSION_SPECS["STOXX50"]  # cash_open_min=540 (09:00), window=30m
+    spread_fn = make_local_spread_fn(stoxx_spec, open_spread=2.0, session_spread=1.5, stress_multiplier=1.0)
+    assert spread_fn(8, 45) == pytest.approx(1.5)
+    assert spread_fn(8, 59) == pytest.approx(1.5)
+    assert spread_fn(9, 0) == pytest.approx(2.0)
+    assert spread_fn(9, 15) == pytest.approx(2.0)
+    assert spread_fn(9, 29) == pytest.approx(2.0)
+    assert spread_fn(9, 30) == pytest.approx(1.5)
+    assert spread_fn(12, 0) == pytest.approx(1.5)
+
+    stressed_fn = make_local_spread_fn(stoxx_spec, open_spread=2.0, session_spread=1.5, stress_multiplier=1.5)
+    assert stressed_fn(9, 0) == pytest.approx(3.0)
+    assert stressed_fn(9, 15) == pytest.approx(3.0)
+    assert stressed_fn(9, 30) == pytest.approx(2.25)
+
+
+def test_nonus_cost_presets_and_config_defaults() -> None:
+    stoxx = cost_config_for_symbol("STOXX50")
+    assert stoxx == CostConfig(
+        spread_ny_am=1.5,
+        spread_ny_open=2.0,
+        spread_ny_pm=1.5,
+        commission_rt_pts=0.3,
+        slippage_per_side_pts=0.5,
+        stress_multiplier=1.0,
+        spread_london=1.5,
+        swap_bps_per_night=0.0,
+    )
+
+    ftse = cost_config_for_symbol("FTSE100")
+    assert ftse == CostConfig(
+        spread_ny_am=1.5,
+        spread_ny_open=2.0,
+        spread_ny_pm=1.5,
+        commission_rt_pts=0.4,
+        slippage_per_side_pts=0.5,
+        stress_multiplier=1.0,
+        spread_london=1.5,
+        swap_bps_per_night=0.0,
+    )
+
+    nk = cost_config_for_symbol("NK225")
+    assert nk == CostConfig(
+        spread_ny_am=8.0,
+        spread_ny_open=12.0,
+        spread_ny_pm=8.0,
+        commission_rt_pts=2.0,
+        slippage_per_side_pts=3.0,
+        stress_multiplier=1.0,
+        spread_london=8.0,
+        swap_bps_per_night=0.0,
+    )
+
+    nk_15x = cost_config_for_symbol("NK225", stress_multiplier=1.5)
+    assert nk_15x.stress_multiplier == pytest.approx(1.5)
+    assert nk_15x.swap_bps_per_night == pytest.approx(0.0)
+
+    cfg = NonUsCashOpenConfig(symbol="STOXX50")
+    assert cfg.box_bars == 2
+    assert cfg.min_box_atr == pytest.approx(0.06)
+    assert cfg.max_box_atr == pytest.approx(0.35)
+    assert cfg.sl_anchor == "box_opposite"
+    assert cfg.filter_mode == "none"
+    assert cfg.exit_mode == "rr_2_0"
+    assert cfg.sl_buffer_atr == pytest.approx(0.005)
+    assert cfg.min_sl_atr == pytest.approx(0.03)
+    assert cfg.max_sl_atr == pytest.approx(0.30)
+    assert cfg.base_risk_pct == pytest.approx(0.25)
+    assert cfg.max_trades_per_day == 1
+    assert cfg.min_completed_day_bars == 4
+    with pytest.raises(FrozenInstanceError):
+        cfg.box_bars = 3  # type: ignore[misc]
